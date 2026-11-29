@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="/static/favicon.png?v={{ asset_v }}">
+  <title>agent observatory — Space Hub</title>
+  <link rel="stylesheet" href="/static/app.css?v={{ asset_v }}">
+  {# Flow diagrams, page states and debugging steps: docs/architecture/space_hub_tab.md #}
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+  <style>
+    /* ---- the ship fills the stage behind the text; data-state picks the page ---- */
+    .hub-stage { --hub-void: #04090b; --hub-ice: #7ef9ff; --hub-pale: #dffcff; --hub-mist: #9fe9ef;
+      --hub-amber: #ffb066; --hub-fault: #ff3b57; --hub-fault-text: #ff8a9c; --hub-line: rgba(126,249,255,.22);
+      --hub-display: "Chakra Petch", "Segoe UI", system-ui, sans-serif;
+      --hub-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      position: relative; overflow: hidden; isolation: isolate; display: grid; grid-template-rows: 1fr auto;
+      min-height: max(600px, calc(100vh - 57px)); background: var(--hub-void); color: var(--hub-pale); }
+    .hub-stars, .hub-grid-bg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; pointer-events: none; }
+    .hub-grid-bg { background-image: linear-gradient(rgba(126,249,255,.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(126,249,255,.045) 1px, transparent 1px); background-size: 44px 44px; }
+    .hub-bracket { position: absolute; width: 46px; height: 46px; border: 0 solid var(--hub-ice); opacity: .62; pointer-events: none; }
+    .hub-bracket.tl { top: 14px; left: 14px; border-width: 2px 0 0 2px; }
+    .hub-bracket.tr { top: 14px; right: 14px; border-width: 2px 2px 0 0; }
+    .hub-bracket.bl { bottom: 14px; left: 14px; border-width: 0 0 2px 2px; }
+    .hub-bracket.br { bottom: 14px; right: 14px; border-width: 0 2px 2px 0; }
+
+    .hub-ship { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+    .hub-hull { position: absolute; inset: 0; }
+    .hub-hull img { width: 100%; height: 100%; display: block; object-fit: cover; transform: scaleX(-1); }
+    .hub-hull.cold img { filter: brightness(.62) saturate(.72); opacity: .8; transition: filter 1.2s, opacity 1.2s; }
+    @property --hub-p { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
+    .hub-hull.hot { --hub-p: 0%; opacity: .62; }
+    .hub-stage[data-state="offline"] .hub-hull.hot, .hub-stage[data-state="absent"] .hub-hull.hot {
+      -webkit-mask-image: linear-gradient(90deg, transparent calc(var(--hub-p) - 20%), #000 calc(var(--hub-p) - 4%), transparent var(--hub-p));
+      mask-image: linear-gradient(90deg, transparent calc(var(--hub-p) - 20%), #000 calc(var(--hub-p) - 4%), transparent var(--hub-p));
+      animation: hub-sweep 11s linear infinite; }
+    .hub-stage[data-state="starting"] .hub-hull.hot { opacity: .72;
+      -webkit-mask-image: linear-gradient(90deg, #000 calc(var(--hub-p) - 10%), transparent var(--hub-p));
+      mask-image: linear-gradient(90deg, #000 calc(var(--hub-p) - 10%), transparent var(--hub-p));
+      animation: hub-wipe 3.1s .2s cubic-bezier(.45, .05, .35, 1) both; }
+    .hub-stage[data-state="failed"] .hub-hull.hot { opacity: 0; }
+    @keyframes hub-sweep { 0% { --hub-p: -5%; } 62%, 100% { --hub-p: 125%; } }
+    @keyframes hub-wipe { from { --hub-p: 0%; } to { --hub-p: 125%; } }
+
+    .hub-deck { display: flex; align-items: center; min-width: 0; padding-block: 40px;
+      padding-left: max(16px, clamp(30px, 3.6vw, 68px)); padding-right: 16px; }
+    .hub-console { width: min(470px, 100%); min-width: 0; display: flex; flex-direction: column; gap: 18px; }
+    .hub-status { margin: 0; display: flex; align-items: center; gap: 10px; font: 500 12px/1.3 var(--hub-mono);
+      letter-spacing: .15em; text-transform: uppercase; color: var(--hub-amber); }
+    .hub-lamp { flex: none; width: 9px; height: 9px; border-radius: 50%; background: currentColor;
+      box-shadow: 0 0 10px currentColor; animation: hub-lamp 2.4s ease-in-out infinite; }
+    @keyframes hub-lamp { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+    .hub-stage[data-state="starting"] .hub-status { color: var(--hub-ice); }
+    .hub-stage[data-state="failed"] .hub-status { color: var(--hub-fault-text); }
+    .hub-stage[data-state="failed"] .hub-lamp { animation: none; }
+    .hub-stage[data-state="absent"] .hub-status { color: var(--hub-ice); }
+    .hub-stage[data-state="absent"] .hub-lamp { animation: none; }
+    .hub-stage h1 { margin: 0; font: 700 clamp(40px, 4vw, 62px)/1 var(--hub-display); letter-spacing: .015em;
+      text-transform: uppercase; color: #fff; text-shadow: 0 0 26px rgba(126,249,255,.32); text-wrap: balance; }
+    .hub-stage[data-state="absent"] .hub-console { width: min(500px, 100%); }
+    .hub-stage[data-state="absent"] h1 { font-size: clamp(34px, 3.3vw, 50px); line-height: 1.02; }
+    .hub-lede { margin: 0; max-width: 42ch; font: 400 15px/1.6 var(--hub-mono); color: #cfeef2; }
+    .hub-fault { margin: 0; padding: 11px 13px; border: 1px solid var(--hub-fault); background: #24090f;
+      color: var(--hub-fault-text); font: 400 13px/1.5 var(--hub-mono); overflow-wrap: anywhere; }
+    .hub-start-form { margin: 0; }
+    .hub-start { display: inline-flex; align-items: center; gap: 14px; padding: 18px 26px; border: 1px solid var(--hub-ice);
+      border-radius: 0; background: var(--hub-ice); color: #04140c; font: 700 17px/1 var(--hub-display);
+      letter-spacing: .17em; text-transform: uppercase; cursor: pointer; box-shadow: 0 0 34px rgba(126,249,255,.36);
+      transition: box-shadow .2s, background .2s, transform .12s; }
+    .hub-start:hover:not(:disabled) { background: var(--hub-pale); box-shadow: 0 0 52px rgba(126,249,255,.62); }
+    .hub-start:active:not(:disabled) { transform: translateY(1px); }
+    .hub-start:focus-visible, .hub-copy:focus-visible, .hub-site:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+    .hub-start:disabled { cursor: default; background: #06181b; color: var(--hub-ice); box-shadow: 0 0 22px rgba(126,249,255,.18); }
+    .hub-chev { font-family: var(--hub-mono); letter-spacing: -.1em; }
+    .hub-stage[data-state="starting"] .hub-start .hub-chev { animation: hub-lamp 1s linear infinite; }
+    .hub-manual { display: flex; flex-direction: column; gap: 7px; }
+    .hub-manual-label { font: 400 12px/1.4 var(--hub-mono); color: var(--hub-mist); }
+    .hub-cmd { display: flex; align-items: stretch; min-width: 0; border: 1px solid var(--hub-line); background: rgba(7,22,25,.82); }
+    .hub-cmd code { flex: 1; min-width: 0; padding: 11px 13px; overflow-x: auto; white-space: nowrap; background: none;
+      font: 500 14px/1.3 var(--hub-mono); color: #fff; }
+    .hub-copy { flex: none; padding: 0 14px; border: 0; border-left: 1px solid var(--hub-line); border-radius: 0; background: transparent;
+      color: var(--hub-ice); font: 500 11px var(--hub-mono); letter-spacing: .12em; cursor: pointer; }
+    .hub-copy:hover { background: rgba(126,249,255,.1); }
+    .hub-stage[data-state="starting"] .hub-manual { visibility: hidden; }
+
+    .hub-rack { border-top: 1px solid var(--hub-line); padding-block: 14px 22px;
+      padding-inline: max(16px, clamp(30px, 3.6vw, 68px)); }
+    .hub-rack-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 10px; }
+    .hub-rack h2 { margin: 0 auto 0 0; font: 500 11px/1.3 var(--hub-mono); letter-spacing: .18em; text-transform: uppercase; color: var(--hub-mist); }
+    .hub-site { display: inline-flex; align-items: center; gap: 10px; padding: 8px 14px; border: 1px solid var(--hub-ice); color: var(--hub-ice);
+      font: 700 12px/1 var(--hub-display); letter-spacing: .15em; text-transform: uppercase; transition: background .2s, box-shadow .2s; }
+    .hub-site:hover { color: var(--hub-ice); text-decoration: none; background: rgba(126,249,255,.14); box-shadow: 0 0 20px rgba(126,249,255,.3); }
+    /* no add-on: the website link is the page's one action */
+    .hub-sold { font: 400 12px/1.4 var(--hub-mono); color: var(--hub-mist); }
+    .hub-stage[data-state="absent"] .hub-site { padding: 13px 20px; background: var(--hub-ice); color: #04140c; font-size: 14px;
+      box-shadow: 0 0 28px rgba(126,249,255,.34); }
+    .hub-stage[data-state="absent"] .hub-site:hover { color: #04140c; background: var(--hub-pale); box-shadow: 0 0 44px rgba(126,249,255,.55); }
+    .hub-rack ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px 18px; }
+    .hub-rack li { display: flex; gap: 8px; min-width: 0; font: 400 11.5px/1.45 var(--hub-mono); letter-spacing: .03em; color: #cfeef2; }
+    .hub-rack li b { flex: none; font-weight: 500; color: var(--hub-ice); font-variant-numeric: tabular-nums; }
+    /* a dark halo keeps small text readable where it crosses a bright hull line */
+    .hub-status, .hub-lede, .hub-manual-label, .hub-rack h2, .hub-rack li, .hub-sold { text-shadow: 0 0 3px var(--hub-void), 0 0 8px var(--hub-void), 0 0 14px var(--hub-void); }
+    @media (max-width: 1500px) { .hub-rack ol { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    @media (max-width: 1100px) { .hub-rack ol { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 620px) { .hub-hull img { object-fit: contain; }
+      .hub-rack ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .hub-start { width: 100%; justify-content: center; font-size: 15px; }
+      .hub-stage[data-state="absent"] .hub-site { width: 100%; justify-content: center; }
+      .hub-bracket { width: 26px; height: 26px; } }
+    @media (prefers-reduced-motion: reduce) {
+      .hub-hull.hot, .hub-lamp, .hub-chev { animation: none !important; }
+      .hub-stage[data-state="offline"] .hub-hull.hot, .hub-stage[data-state="absent"] .hub-hull.hot { opacity: 0; }
+      .hub-stage[data-state="starting"] .hub-hull.hot { -webkit-mask-image: none; mask-image: none; } }
+  </style>
+</head>
+<body>
+  <header class="health">
+    <span class="brand"><img class="logo" src="/static/holo-army.png?v={{ asset_v }}" alt="Holo Army">Agent Observatory<span class="sub">Space Hub</span></span>
+    <nav class="nav">
+{% with nav_active = "space_hub" %}{% include "_navbar.html" %}{% endwith %}
+    </nav>
+    <span class="spacer"></span>
+    <span class="update-pill" id="update-indicator" title="Observatory update status" style="display:none"><span class="update-dot"></span><span class="update-label">Update available</span></span>
+  </header>
+
+  <main class="hub-stage" id="hub-stage" data-state="{{ ('failed' if start_error else 'offline') if installed else 'absent' }}" data-start-wait="{{ start_wait_s|default('8') }}">
+    <canvas class="hub-stars" id="hub-stars" aria-hidden="true"></canvas>
+    <div class="hub-grid-bg" aria-hidden="true"></div>
+    <div class="hub-ship" role="img" aria-label="The Space Hub ship seen from above">
+      <div class="hub-hull cold"><img src="/static/observatory_art/space_hub_ship.webp?v={{ asset_v }}" alt=""></div>
+      <div class="hub-hull hot"><img src="/static/observatory_art/space_hub_ship.webp?v={{ asset_v }}" alt=""></div>
+    </div>
+    <i class="hub-bracket tl"></i><i class="hub-bracket tr"></i><i class="hub-bracket bl"></i><i class="hub-bracket br"></i>
+
+    <section class="hub-deck" aria-labelledby="hub-title">
+      {% if installed %}
+      <div class="hub-console" aria-live="polite">
+        <p class="hub-status"><span class="hub-lamp" aria-hidden="true"></span><span id="hub-status-text">Installed · bridge offline</span></p>
+        <h1 id="hub-title">{% if start_error %}The bridge didn’t start.{% else %}Your ship is docked.{% endif %}</h1>
+        <p class="hub-lede" id="hub-lede">{% if start_error %}Run the command below to see the full error, or try again.{% else %}Space Hub is installed. Start its bridge to open the command deck.{% endif %}</p>
+        {% if start_error %}
+        <p class="hub-fault" role="alert">{{ start_error }}</p>
+        {% endif %}
+        <form class="hub-start-form" id="hub-start-form" method="post" action="/space-hub/start">
+          <button class="hub-start" id="hub-start" type="submit"><span id="hub-start-label">{% if start_error %}Try again{% else %}Start Space Hub{% endif %}</span><span class="hub-chev" aria-hidden="true">&gt;&gt;&gt;</span></button>
+        </form>
+        {% if start_error %}
+        <div class="hub-manual">
+          <span class="hub-manual-label">Run this from the Agent Observatory directory:</span>
+          <div class="hub-cmd"><code id="hub-cmd">{{ start_command|default("space_hub/bin/hubctl serve start") }}</code><button class="hub-copy" id="hub-copy" type="button">COPY</button></div>
+        </div>
+        {% endif %}
+      </div>
+      {% else %}
+      <div class="hub-console">
+        <p class="hub-status"><span class="hub-lamp" aria-hidden="true"></span>Optional pro workspace</p>
+        <h1 id="hub-title">See the whole crew, not just the terminals.</h1>
+        <p class="hub-lede">A spaceship command deck for your whole crew.</p>
+      </div>
+      {% endif %}
+    </section>
+
+    <section class="hub-rack" aria-labelledby="hub-rack-title">
+      <div class="hub-rack-head">
+        <h2 id="hub-rack-title">{% if installed %}12 formations on board{% else %}Twelve formations for different kinds of work{% endif %}</h2>
+        {% if not installed %}<span class="hub-sold">Sold separately</span>{% endif %}
+        <a class="hub-site" href="https://agentobservatory.pages.dev/space-hub" target="_blank" rel="noopener">Space Hub website <span class="hub-chev" aria-hidden="true">&gt;&gt;&gt;</span></a>
+      </div>
+      <ol>
+        <li><b>01</b>Twin Branch</li><li><b>02</b>Trident</li><li><b>03</b>Quad Branch</li><li><b>04</b>Planner Twin</li>
+        <li><b>05</b>Planner Trident</li><li><b>06</b>Planner Quad</li><li><b>07</b>Twin Research + Coding</li><li><b>08</b>Quad Research + Coding</li>
+        <li><b>09</b>Squad Duel</li><li><b>10</b>Bake-off Race</li><li><b>11</b>Debate Channel</li><li><b>12</b>Audit Channel</li>
+      </ol>
+    </section>
+  </main>
+  <script>
+  (function () {
+    var stage = document.getElementById('hub-stage');
+    var byId = function (id) { return document.getElementById(id); };
+
+    {% if installed %}
+    // The form still posts normally; this only shows progress while the server waits for the bridge.
+    byId('hub-start-form').addEventListener('submit', function () {
+      stage.dataset.state = 'starting';
+      byId('hub-status-text').textContent = 'Starting bridge';
+      byId('hub-title').textContent = 'Powering up.';
+      byId('hub-lede').textContent = 'Waiting for the bridge to answer. This takes up to ' + stage.dataset.startWait + ' seconds.';
+      byId('hub-start-label').textContent = 'Starting';
+      setTimeout(function () { byId('hub-start').disabled = true; }, 0);
+      var fault = stage.querySelector('.hub-fault');
+      if (fault) fault.hidden = true;
+    });
+    // Coming back with the browser's Back button must not leave the page stuck on "Starting".
+    window.addEventListener('pageshow', function (event) { if (event.persisted) location.reload(); });
+
+    // The command is only on the page after a failed start.
+    var copy = byId('hub-copy');
+    if (copy) copy.addEventListener('click', function () {
+      var btn = this;
+      var done = function (ok) { btn.textContent = ok ? 'OK' : 'FAIL'; setTimeout(function () { btn.textContent = 'COPY'; }, 1400); };
+      var fallback = function () {
+        var sel = window.getSelection(), range = document.createRange();
+        range.selectNodeContents(byId('hub-cmd')); sel.removeAllRanges(); sel.addRange(range);
+        done(false);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(byId('hub-cmd').textContent).then(function () { done(true); }, fallback);
+      } else { fallback(); }
+    });
+    {% endif %}
+
+    function drawStars() {
+      var cv = byId('hub-stars'), r = cv.getBoundingClientRect();
+      if (!r.width) return;
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cv.width = r.width * dpr; cv.height = r.height * dpr;
+      var g = cv.getContext('2d'), seed = 7;
+      var rnd = function () { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+      var n = Math.round(r.width * r.height / 5200);
+      for (var i = 0; i < n; i++) {
+        var a = .12 + rnd() * rnd() * .75;
+        g.fillStyle = rnd() > .82 ? 'rgba(176,220,255,' + a + ')' : 'rgba(223,252,255,' + a + ')';
+        var s = (rnd() > .94 ? 1.5 : .8) * dpr;
+        g.fillRect(rnd() * cv.width, rnd() * cv.height, s, s);
+      }
+    }
+    if (window.ResizeObserver) new ResizeObserver(drawStars).observe(stage);
+    drawStars();
+  })();
+  </script>
+  <script src="/static/update_pill.js?v={{ asset_v }}"></script>
+</body>
+</html>

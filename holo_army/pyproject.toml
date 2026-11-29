@@ -1,0 +1,36 @@
+[project]
+name = "holo-army"
+version = "0.0.1"
+description = "Holo Army — a clean-provenance local-LLM coding-agent harness. Internal package: holo_army.wavefront."
+requires-python = ">=3.10"
+# Declared explicitly: without it a built wheel inherits nothing and misstates the repository's
+# terms. Licence text comes from the suite root, one level up.
+license = "GPL-3.0-only"
+license-files = ["../LICENSE"]
+dependencies = ["openai>=1.40", "httpx>=0.27", "rich>=13"]
+
+# The soldier binary the observatory spawns (WAVEFRONT_ARGV = ["wavefront", "--headless"]). The pane
+# label is the MODEL NAME, never "wavefront"/"claude" (operator rule); this is just the executable.
+[project.scripts]
+wavefront = "holo_army.wavefront.__main__:main"
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+# ".." (suite root) makes `holo_army.wavefront` importable; "." (this dir) keeps the
+# sibling `tests` package resolvable (tests/test_ha_0_3 does `from tests.conftest import ...`).
+# "." is FIRST so `tests` binds to holo_army/tests, never another sibling's tests/ dir.
+pythonpath = [".", ".."]
+testpaths = ["tests"]
+addopts = "-q"
+
+[build-system]
+# >=77 for the PEP 639 SPDX `license` string above; 61-76 reject it at metadata validation.
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+# Only ship the `holo_army` package — never the throwaway `sandbox/` test repos or `tests/`.
+[tool.setuptools.packages.find]
+where = [".."]
+include = ["holo_army*"]

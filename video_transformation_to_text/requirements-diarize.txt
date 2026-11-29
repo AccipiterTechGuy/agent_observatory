@@ -1,0 +1,27 @@
+# Optional extra for --diarize (speaker diarization / who-spoke-when). Install with:
+#   pip install -r requirements-diarize.txt
+# CPU + ONNX-only diarization — NO PyTorch, NO HuggingFace token, NO system deps.
+# Audio is decoded via the vtt-owned PyAV decoder (vtt/audio_decode.py).
+# Floor matches requirements-parakeet.txt (same package, same venv): sherpa-onnx
+# < 1.12.14 silently drops words on the Parakeet v3 model (k2-fsa #2605), and
+# PyPI has no wheels between 1.10.46 and 1.12.26.
+sherpa-onnx>=1.12.26,<2
+av>=11
+
+# --- Models (NOT auto-downloaded — drop two ONNX files into models/diarization/) ---
+# --diarize globs models/diarization/ for two .onnx files: a pyannote *segmentation*
+# model (file name contains "segmentation") + a speaker-embedding model. Get them from
+# the sherpa-onnx model repo (k2-fsa/sherpa-onnx releases on GitHub):
+#
+# 1) Segmentation — pyannote segmentation 3.0:
+#    https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-segmentation-models/sherpa-onnx-pyannote-segmentation-3-0.tar.bz2
+#    (extract; use its model.onnx — rename to e.g. segmentation.onnx so the glob finds it)
+#
+# 2) Speaker embedding — a 3D-Speaker or wespeaker ONNX, e.g.:
+#    https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recognition-models/3dspeaker_speech_eres2net_base_sv_zh-cn_3dspeaker_16k.onnx
+#
+# Then place both .onnx files in models/diarization/, e.g.:
+#   mkdir -p models/diarization
+#   tar xf sherpa-onnx-pyannote-segmentation-3-0.tar.bz2
+#   cp sherpa-onnx-pyannote-segmentation-3-0/model.onnx models/diarization/segmentation.onnx
+#   cp 3dspeaker_speech_eres2net_base_sv_zh-cn_3dspeaker_16k.onnx models/diarization/embedding.onnx

@@ -1,0 +1,16 @@
+╭──────────────────────────────────────────────────────────╮
+│ >_ OpenAI Codex (v0.144.4)                               │
+│                                                          │
+│ model:       gpt-5.6-sol high   /model to change         │
+│ directory:   /tmp/train-calibration-scratch              │
+│ permissions: YOLO mode                                   │
+╰──────────────────────────────────────────────────────────╯
+
+  Tip: New Use /fast to enable our fastest inference with increased plan usage.
+
+• You have 2 usage limit resets available. Run /usage to use one.
+
+
+› Explain this codebase
+
+  gpt-5.6-sol high · /tmp/train-calibration-scratch

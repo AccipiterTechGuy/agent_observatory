@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<!-- Behavioural harness for the /crew drawer's Focused/All preset SCOPE (static/crew_prompt_boxes.js).
+     The card's contract: clicking .cpb-preset-toggle on a NON-active preset while Focused scope hides
+     it must switch scope to "all" so that row becomes visible and its .cpb-preset-body displays.
+     A hidden row cannot receive a real pointer click (display:none), so the gesture is driven with
+     element.click() — the same DOM click event a user/test dispatch produces. Results in #results. -->
+<meta charset="utf-8">
+<title>crew prompt boxes — preset scope harness</title>
+<style>
+  .cpb-body, .cpb-preset-body { display: none; }
+  .cpb-preset.open > .cpb-preset-body { display: block; }
+  .cpb-presets.scope-active .cpb-preset:not(.active-preset-row) { display: none !important; }
+</style>
+<body>
+<div class="cpb-toolbar">
+  <div class="cpb-scope-seg">
+    <button id="scope-btn-active" class="cpb-scope-btn active" type="button">Focused: S1 (Active)</button>
+    <button id="scope-btn-all" class="cpb-scope-btn" type="button">All Presets (S1–S7)</button>
+  </div>
+</div>
+<div id="host" class="cpb-presets"></div>
+<pre id="results">{"error":"harness did not finish"}</pre>
+
+<script>
+// ---- fake API: the seven boxed presets; S1–S6 one box each, S7 its real four slots ----------
+var CALLS = [];
+var PRESETS = [];
+for (var n = 1; n <= 7; n++) {
+  var slots = n === 7 ? ["CO", "TE", "AU", "SU"] : ["CO"];
+  PRESETS.push({
+    code: "S" + n, label: "Preset " + n, engine: "A", order: slots, wired: true,
+    boxes: slots.map(function (slot) {
+      return { slot: slot, role: slot, flavour: "", title: slot, served_when: "",
+               body: "BODY S" + n + " " + slot, default: "BUILTIN", seeded_default: "SEED S" + n + " " + slot };
+    }),
+  });
+}
+window.fetch = function (url, opts) {
+  var method = (opts && opts.method) || "GET";
+  var sent = opts && opts.body ? JSON.parse(opts.body) : null;
+  CALLS.push({ url: String(url), method: method, body: sent });
+  return Promise.resolve({ ok: true, json: function () {
+    return Promise.resolve(method === "POST"
+      ? { ok: true, body: sent.body }
+      : { ok: true, max_chars: 8000, presets: PRESETS });
+  } });
+};
+function posts() { return CALLS.filter(function (c) { return c.method === "POST"; }); }
+function tick() { return new Promise(function (r) { setTimeout(r, 0); }); }
+</script>
+
+<script src="../../static/crew_prompt_boxes.js"></script>
+
+<script>
+function visibleCodes() {
+  return Array.prototype.map.call(document.querySelectorAll(".cpb-preset"),
+    function (p) {
+      return getComputedStyle(p).display !== "none" ? p.getAttribute("data-preset") : null;
+    }).filter(function (c) { return c; });
+}
+function activeCodes() {
+  return Array.prototype.map.call(document.querySelectorAll(".cpb-preset.active-preset-row"),
+    function (p) { return p.getAttribute("data-preset"); });
+}
+function openCodes() {
+  return Array.prototype.map.call(document.querySelectorAll(".cpb-preset.open"),
+    function (p) { return p.getAttribute("data-preset"); });
+}
+function preset(code) { return document.querySelector('.cpb-preset[data-preset="' + code + '"]'); }
+function bodyDisplay(code) {
+  return getComputedStyle(preset(code).querySelector(".cpb-preset-body")).display;
+}
+
+async function main() {
+  var R = {};
+  var editor = window.CrewPromptBoxes.mount({ host: document.getElementById("host") });
+  await editor.load();
+  await tick();
+
+  R.rendered = Array.prototype.map.call(document.querySelectorAll(".cpb-preset"),
+    function (p) { return p.getAttribute("data-preset"); });
+
+  editor.setScope("S1", true);        // the drawer's default: Focused on the active preset
+  await tick();
+  R.before_visible = visibleCodes();
+  R.before_active = activeCodes();
+  R.before_open = openCodes();
+  R.before_host_class = document.getElementById("host").className;
+  R.before_active_btn = document.getElementById("scope-btn-active").className;
+  R.before_all_btn = document.getElementById("scope-btn-all").className;
+
+  // THE GESTURE: click a NON-active preset's toggle while Focused scope hides its row.
+  preset("S3").querySelector(".cpb-preset-toggle").click();
+  await tick();
+  R.after_visible = visibleCodes();
+  R.after_active = activeCodes();
+  R.after_open = openCodes();
+  R.after_host_class = document.getElementById("host").className;
+  R.after_active_btn = document.getElementById("scope-btn-active").className;
+  R.after_all_btn = document.getElementById("scope-btn-all").className;
+  R.after_s3_body_display = bodyDisplay("S3");
+  R.after_s1_body_display = bodyDisplay("S1");
+
+  // Back to Focused through the scope button: only the active preset row is visible again.
+  document.getElementById("scope-btn-active").click();
+  await tick();
+  R.focus_visible = visibleCodes();
+  R.focus_active = activeCodes();
+  R.focus_open = openCodes();
+  R.focus_host_class = document.getElementById("host").className;
+
+  // S7, Focused: its own row opens, nothing else shows.
+  editor.setScope("S7", true);
+  await tick();
+  R.s7_visible = visibleCodes();
+  R.s7_open = openCodes();
+  R.s7_hint = !!document.querySelector(".cpb-norow");
+  R.s7_slots = Array.prototype.map.call(preset("S7").querySelectorAll(".cpb-box"),
+    function (b) { return b.getAttribute("data-slot"); });
+
+  // S7's explicit save, through the operator's gestures on one box.
+  var au = preset("S7").querySelector('.cpb-box[data-slot="AU"]');
+  var ta = au.querySelector("textarea");
+  ta.value = "TYPED";
+  ta.dispatchEvent(new Event("input", { bubbles: true }));
+  ta.dispatchEvent(new Event("change", { bubbles: true }));
+  ta.dispatchEvent(new Event("blur"));
+  await tick();
+  R.s7_posts_after_typing = posts().length;
+
+  au.querySelector(".cpb-clear").click();
+  await tick();
+  R.s7_clear_value = ta.value;
+  R.s7_posts_after_clear = posts().length;
+
+  preset("S7").querySelector(".cpb-load-defaults").click();
+  await tick();
+  R.s7_load_value = ta.value;
+  R.s7_posts_after_load = posts().length;
+
+  // Back to the saved text in every box except AU, so Save has exactly one changed box.
+  preset("S7").querySelectorAll(".cpb-box").forEach(function (b) {
+    var slot = b.getAttribute("data-slot"), t = b.querySelector("textarea");
+    t.value = slot === "AU" ? "SAVED TEXT" : "BODY S7 " + slot;
+    t.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await tick();
+  preset("S7").querySelector(".cpb-save").click();
+  await tick(); await tick(); await tick();
+  R.s7_posts_after_save = posts().map(function (c) { return c.body; });
+
+  document.getElementById("results").textContent = JSON.stringify(R, null, 1);
+}
+
+main().catch(function (e) {
+  document.getElementById("results").textContent =
+    JSON.stringify({ error: String(e && e.stack || e) });
+});
+</script>
+</body>
+</html>

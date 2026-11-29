@@ -1,0 +1,4 @@
+interface:
+  display_name: "Crew Train Runner"
+  short_description: "Create, fit, queue, and run Crew Train cards"
+  default_prompt: "Use $crew-train to create, fit, and safely queue a Crew Train card."

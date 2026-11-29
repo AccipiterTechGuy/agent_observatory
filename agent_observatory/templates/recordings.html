@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="/static/favicon.png?v={{ asset_v }}">
+  <title>recording — {{ sid }}</title>
+  <!-- All styling is local. No CDN / external fetch (read-only observer). No new JS (§7e). -->
+  <link rel="stylesheet" href="/static/app.css?v={{ asset_v }}">
+  <style>
+    .rec-wrap { margin: 12px; }
+    .rec-meta { font-size: 11px; color: var(--text-3); margin: 0 0 8px; display: flex; gap: 14px; flex-wrap: wrap; }
+    .rec-meta b { color: var(--text-2); }
+    .rec-badge { font-weight: 800; font-size: 10.5px; padding: 2px 7px; border-radius: 5px; }
+    .rec-open { background: var(--ok-bg); color: var(--ok); }
+    .rec-closed { background: var(--warn-bg); color: var(--warn); }
+    .rec-crashed { background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--bad); }
+    .rec-crash { margin: 8px 0; padding: 9px; border: 1px solid color-mix(in srgb, var(--bad) 50%, transparent);
+                 border-radius: 8px; color: var(--bad); background: color-mix(in srgb, var(--bad) 7%, transparent); }
+    .rec-crash pre { margin: 7px 0 0; max-height: 240px; overflow: auto; white-space: pre-wrap;
+                     color: var(--text-1); font: 11px/1.35 ui-monospace, monospace; }
+    .rec-body { font-family: ui-monospace, monospace; font-size: 12px; white-space: pre-wrap;
+                background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+                padding: 12px; color: var(--text-1); overflow: auto; }
+    /* "when said" chip — server-rendered per turn on its marker line (conversation view only).
+       --text-3 is the palette's timestamps floor: muted but contrast-checked on the dark bg. */
+    .rec-chip { font-size: 11px; color: var(--text-3); border: 1px solid var(--border-lt);
+                border-radius: 5px; padding: 0 5px; margin-left: 4px; white-space: nowrap; }
+    .rec-delivery { font-size: 11px; color: var(--bad); margin-left: 8px; font-weight: 700; }
+    .rec-note { font-size: 11px; color: var(--text-3); margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <header class="health">
+    <span class="brand"><img class="logo" src="/static/holo-army.png?v={{ asset_v }}" alt="Holo Army">Agent Observatory<span class="sub">pane recording</span></span>
+    <nav class="nav">
+{% with nav_active = "recordings" %}{% include "_navbar.html" %}{% endwith %}
+    </nav>
+    <span class="spacer"></span>
+    <span class="update-pill" id="update-indicator" title="Observatory update status" style="display:none"><span class="update-dot"></span><span class="update-label">Update available</span></span>
+  </header>
+
+  <main class="rec-wrap">
+    <h2 style="margin:0 0 4px;font-size:14px;">{{ meta.get('label') or sid }}</h2>
+    <div class="rec-meta">
+      {% if is_open %}<span class="rec-badge rec-open">OPEN</span>{% elif meta.get('state') == 'crashed' %}<span class="rec-badge rec-crashed">CRASHED</span>{% else %}<span class="rec-badge rec-closed">CLOSED</span>{% endif %}
+      <span>sid <b>{{ sid }}</b></span>
+      {% if meta.get('kind') %}<span>kind <b>{{ meta.get('kind') }}</b></span>{% endif %}
+      {% if meta.get('crew_id') %}<span>crew <b>{{ meta.get('crew_id') }}</b></span>{% endif %}
+      {% if meta.get('cwd') %}<span>cwd <b>{{ meta.get('cwd') }}</b></span>{% endif %}
+      {% if meta.get('truncated') %}<span class="rec-badge rec-closed">TRUNCATED</span>{% endif %}
+    </div>
+    {% if meta.get('state') == 'crashed' %}
+    {% set exit_context = meta.get('exit_context') or {} %}
+    <section class="rec-crash" id="crash-tail">
+      <b>Unexpected process exit</b> — {{ exit_context.get('reason') or 'unknown reason' }};
+      pid {{ exit_context.get('pid') if exit_context.get('pid') is not none else 'unknown' }},
+      exit {{ exit_context.get('exit_code') if exit_context.get('exit_code') is not none else 'unknown' }}.
+      Recorder tail: <code>{{ meta.get('recorder_tail_pointer') or 'unavailable' }}</code>
+      <pre>{{ (meta.get('crash_tail') or []) | join('\n') }}</pre>
+    </section>
+    {% endif %}
+    <!-- Conversation view: per-line rows; a turn's marker line gets its "when said" chip inline
+         (text escaped by Jinja; the raw replay below keeps the single pre-joined body verbatim). -->
+    {% if view == "conversation" and body_rows %}
+    <pre class="rec-body">{% for row in body_rows %}{{ row.text }}{% if row.chip %} <span class="rec-chip" title="{{ row.chip_title }}">{{ row.chip }}</span>{% endif %}{% if row.delivery_note %} <span class="rec-delivery">{{ row.delivery_note }}</span>{% endif %}
+{% endfor %}</pre>
+    {% else %}
+    <pre class="rec-body">{{ body }}</pre>
+    {% endif %}
+    <div class="rec-note">
+      {% if view == "conversation" %}
+      <b>Conversation view (whole chat)</b> — the clean single-source transcript of this pane's
+      chat (<code>{{ chat_id }}</code>): send-box user turns + assistant scrape, exactly as the
+      live Conversation feed serves it. Each turn's chip is WHEN it was said (user turns: the real
+      send-box time; assistant: the sweep-append time — hover for the full date + zone).
+      A recording segment shows the WHOLE chat's conversation,
+      not just the captured window.
+      <a href="/recordings/{{ sid }}?view=raw">raw replay</a>
+      {% else %}
+      <b>Raw replay (pane-driven)</b> — no send-box-driven chat maps to this recording, so this is
+      the faithful PTY capture{% if parsed %} (parsed screen-scrape, observatory recording — best-effort, not the agent's own transcript; the ❯ user rows are the terminal's own echo, the only user context that exists here){% else %} (raw recorded lines){% endif %}.
+      <a href="/recordings/{{ sid }}?view=raw">reload</a>
+      {% endif %}
+    </div>
+  </main>
+  <script src="/static/update_pill.js?v={{ asset_v }}"></script>
+</body>
+</html>

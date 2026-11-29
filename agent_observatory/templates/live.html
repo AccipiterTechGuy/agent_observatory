@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="/static/favicon.png?v={{ asset_v }}">
+  <title>agent observatory — live terminals</title>
+  <!-- All styling/scripts are local. No CDN / external network fetch (read-only observer). -->
+  <link rel="stylesheet" href="/static/app.css?v={{ asset_v }}">
+</head>
+<body class="live-body" data-asset-v="{{ asset_v }}">
+  <!-- ============================================================ header / nav -->
+  <header class="health">
+    <span class="brand"><img class="logo" src="/static/holo-army.png?v={{ asset_v }}" alt="Holo Army">Agent Observatory<span class="sub">live terminals</span></span>
+    <nav class="nav">
+{% with nav_active = "live" %}{% include "_navbar.html" %}{% endwith %}
+    </nav>
+    <span class="stat">terminals <b id="h-terms">0</b></span>
+    <span class="stat">active <b id="h-active">0</b></span>
+    <span class="stat asking-stat" id="h-asking-wrap" style="display:none">asking <b id="h-asking">0</b></span>
+    <!-- LLM Lab status: is a model loaded in VRAM? (polled cheaply via /api/lab/ping) -->
+    <span class="lab-pill" id="lab-indicator" title="LLM Lab status" style="display:none"><span class="lab-dot"></span><span class="lab-label">—</span></span>
+    <span class="spacer"></span>
+    <span class="stat muted" id="h-updated">—</span>
+    <!-- colors/theme moved to /settings ("Status Colors") -->
+    <span class="update-pill" id="update-indicator" title="Observatory update status" style="display:none"><span class="update-dot"></span><span class="update-label">Update available</span></span>
+    <button class="btn restart-ui" title="restart the observatory UI service">Restart UI</button>
+    <!-- spawn a new agent session (ptyd_client.spawn, loopback only) -->
+    <button class="btn new-term" data-agent="claude" title="open a new Claude pane">+ Claude</button>
+    <button class="btn new-term" data-agent="codex"  title="open a new Codex pane">+ Codex</button>
+    <button class="btn new-term" data-agent="opencode" title="open a new opencode pane">+ opencode</button>
+    <button class="btn new-term" data-agent="qwen" title="open Qwen in YOLO mode — all actions auto-approved">+ Qwen</button>
+    <button class="btn new-term" data-agent="antigravity" title="open Antigravity with permissions skipped — all actions auto-approved">+ <span class="ag-word" aria-label="Antigravity"><span class="ag-blue" aria-hidden="true">A</span><span class="ag-red" aria-hidden="true">n</span><span class="ag-yellow" aria-hidden="true">t</span><span class="ag-green" aria-hidden="true">i</span><span class="ag-blue" aria-hidden="true">g</span><span class="ag-red" aria-hidden="true">r</span><span class="ag-yellow" aria-hidden="true">a</span><span class="ag-green" aria-hidden="true">v</span><span class="ag-blue" aria-hidden="true">i</span><span class="ag-red" aria-hidden="true">t</span><span class="ag-yellow" aria-hidden="true">y</span></span></button>
+    <button class="btn new-term" data-agent="hermes" title="open a new Hermes pane">+ Hermes</button>
+    <button class="btn new-term" data-agent="grok" title="open a new Grok pane">+ Grok</button>
+    <button class="btn new-term" data-agent="kimi" title="open a new Kimi Code pane">+ Kimi</button>
+    <!-- Claude Code harness on the LOCAL model the LAB has loaded (gated by lab_indicator.js) -->
+    <button class="btn spawn-local" disabled title="start a model on the LAB page first">+ Local LLM</button>
+    <span class="composer-status" id="term-status"></span>
+  </header>
+
+  <!-- ============================================================ live split -->
+  <main class="live">
+    <!-- LEFT: recent chat-history panel ON TOP, then the list of every open pane -->
+    <div class="live-left">
+      <section class="chat-history" id="chat-history-panel" hidden>
+        <div class="ch-head">
+          <button class="ch-collapse" id="ch-collapse" title="hide / show recent chats" aria-expanded="true">
+            <span class="ch-chevron">▾</span> History
+          </button>
+          <span class="ch-consumer" id="ch-consumer" hidden title="ledger consumer status"></span>
+          <label class="ch-count-wrap" title="how many recent chats to show">
+            <select class="ch-count" id="ch-count" aria-label="recent chat count">
+              <option value="5">5</option>
+              <option value="10">10</option>
+              <option value="15">15</option>
+              <option value="20">20</option>
+            </select>
+          </label>
+        </div>
+        <div class="ch-list" id="ch-list"></div>
+        <div class="ch-actions" id="ch-actions" hidden>
+          <button class="ch-inject" id="ch-inject-full" disabled title="paste the whole conversation into the selected pane">⤵ Inject</button>
+          <button class="ch-inject compact" id="ch-inject-compact" disabled title="compact via the Local LLM (saves a _compacted file), then paste into the selected pane">✦ Compact</button>
+          <button class="ch-inject compacted" id="ch-inject-compacted" hidden disabled title="paste the saved compacted summary (no Local LLM needed)">⎘ Inject compacted</button>
+          <span class="ch-inject-status" id="ch-inject-status"></span>
+        </div>
+      </section>
+      <section class="avatar-display-controls" aria-label="Terminal avatar display">
+        <label for="avatar-size">Avatar size</label>
+        <select id="avatar-size" aria-label="Terminal avatar size">
+          <option value="default">Large</option>
+          <option value="two-thirds">Medium</option>
+          <option value="half">Tiny</option>
+          <option value="mini">Mini</option>
+          <option value="hidden">Hidden</option>
+        </select>
+      </section>
+      <aside class="term-list" id="term-list">
+        <div class="empty-note">loading terminals…</div>
+      </aside>
+    </div>
+
+    <!-- RIGHT: one LARGE terminal view + write box -->
+    <section class="term-view">
+      <!-- (The P0 big red STOP button was removed from the Live page; interrupt the agent
+           with the Esc key button in the key-group below. The /api/pane/{addr}/stop endpoint
+           and the Talk page's STOP button are unaffected.) -->
+      <div class="term-view-head">
+        <div class="tv-title" id="tv-title">select a terminal</div>
+        <!-- transcript filter: Conversation (just the messages) vs All (incl tool calls) -->
+        <div class="tx-filter" id="tx-filter" role="group" aria-label="transcript filter">
+          <button class="seg on" data-tx="chat" title="conversation only — hide tool calls / results">💬 Conversation</button>
+          <button class="seg" data-tx="all" title="full transcript incl. tool calls &amp; results">≡ All</button>
+        </div>
+        <div class="tv-meta">
+          <span class="pane-state" id="tv-state" style="display:none"><span class="dot"></span><span class="ps-label"></span></span>
+          <span class="note" id="tv-addr"></span>
+          <span class="note muted" id="tv-refresh"></span>
+        </div>
+      </div>
+      <div class="term-screen history" id="term-screen">— no terminal selected —</div>
+      <!-- WRITE surface: gated on pane-id existence (server re-checks before sending). -->
+      <div class="composer" id="composer" style="display:none">
+        <!-- When the agent is ASKING, its menu options appear here as buttons; clicking one
+             navigates the pane's selector (arrow keys) and presses Enter via the gated send. -->
+        <div class="prompt-bar" id="prompt-bar" style="display:none">
+          <span class="prompt-q">this agent is asking — pick an answer:</span>
+          <div class="prompt-opts" id="prompt-opts"></div>
+          <div class="prompt-actions">
+            <button class="prompt-opt enter" id="prompt-enter"
+                    title="press Enter — confirm the highlighted option">⏎ Enter (confirm highlighted)</button>
+          </div>
+        </div>
+        <!-- image chips for THIS pane's draft (paste / drop / 📎): uploaded to the private store,
+             typed as path(s) by the server only when Send is pressed -->
+        <div class="attach-rail" id="attach-rail" hidden aria-live="polite"></div>
+        <div class="composer-row">
+          <input type="text" id="composer-input" placeholder="type a line to send to this terminal… (paste or drop a screenshot to attach it)"
+                 autocomplete="off" spellcheck="false">
+          <button class="btn cmd attach" id="composer-attach" type="button"
+                  title="attach an image (PNG, JPEG or WebP) — or paste one with Ctrl+V, or drop it here">📎</button>
+          <input type="file" id="composer-file" multiple accept="image/png,image/jpeg,image/webp" hidden>
+          <button class="btn send" id="composer-send" title="type the line + Enter">Send ⏎</button>
+        </div>
+        <div class="composer-keys">
+          <!-- GROUP 1 · keystrokes sent straight to the pane -->
+          <div class="key-group" aria-label="keys">
+            <button class="btn key" data-key="enter"  title="press Enter">Enter</button>
+            <button class="btn key" data-key="escape" title="press Esc">Esc</button>
+            <button class="btn key" data-key="up"     title="press Up">↑</button>
+            <button class="btn key" data-key="down"   title="press Down">↓</button>
+            <button class="btn key" data-key="left"   title="press Left (e.g. move between question tabs)">←</button>
+            <button class="btn key" data-key="right"  title="press Right (e.g. move between question tabs)">→</button>
+            <button class="btn key" data-key="space"  title="press Space — toggle a checkbox in a multi-select prompt">␣ Space</button>
+          </div>
+          <span class="composer-sep"></span>
+          <!-- GROUP 2 · pane actions -->
+          <div class="key-group" aria-label="actions">
+            <!-- put the latest image's PATH into the COMPOSER INPUT (visible) so the
+                 operator can review + add a prompt, then press Send. Not sent directly.
+                 single-click = newest photo; double-click = choose the folder. -->
+            <div class="photo-wrap">
+              <button class="btn cmd" id="btn-photo"
+                      title="single-click: put the latest photo's path in the box (review &amp; Send) · double-click: choose the folder">📷 photo</button>
+              <div class="photo-panel" id="photo-panel" hidden></div>
+            </div>
+            <button class="btn cmd" id="btn-exit" title="send the /exit command to this CLI">/exit</button>
+          </div>
+          <span class="composer-sep"></span>
+          <!-- GROUP 3 · destructive (interrupt + kill) -->
+          <div class="key-group" aria-label="danger">
+            <button class="btn key danger" data-key="ctrl-c" title="press Ctrl-C — interrupt">Ctrl-C</button>
+            <button class="btn cmd danger" id="btn-close" title="close (kill) this terminal — destructive">✕ close</button>
+          </div>
+          <span class="composer-status" id="composer-status"></span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- INDEPENDENT panel BELOW the terminal: what code the agent modified (read-only git
+       diff of its cwd). Grows the page (page scrollbar); does NOT touch the terminal. -->
+  <section class="changes" id="changes" hidden>
+    <div class="changes-head">
+      <span class="ch-title">Modified code</span>
+      <span class="ch-meta" id="ch-meta"></span>
+    </div>
+    <pre class="changes-body" id="changes-body"></pre>
+  </section>
+
+  <script src="/static/pane_num.js?v={{ asset_v }}"></script>
+  <script src="/static/attach_composer.js?v={{ asset_v }}"></script>
+  <script src="/static/app.js?v={{ asset_v }}"></script>
+  <script src="/static/update_pill.js?v={{ asset_v }}"></script>
+  <script src="/static/lab_indicator.js?v={{ asset_v }}"></script>
+  <script>
+    // Live page: terminal-centric session view.
+    window.Observatory.startLive({
+      paneLines: {{ live_pane_lines }},
+      paneScrollback: {{ live_pane_scrollback }}
+    });
+  </script>
+</body>
+</html>

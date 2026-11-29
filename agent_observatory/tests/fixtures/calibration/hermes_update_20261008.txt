@@ -1,0 +1,59 @@
+
+██╗  ██╗███████╗██████╗ ███╗   ███╗███████╗███████╗       █████╗  ██████╗ ███████╗███╗   ██╗████████╗
+██║  ██║██╔════╝██╔══██╗████╗ ████║██╔════╝██╔════╝      ██╔══██╗██╔════╝ ██╔════╝████╗  ██║╚══██╔══╝
+███████║█████╗  ██████╔╝██╔████╔██║█████╗  ███████╗█████╗███████║██║  ███╗█████╗  ██╔██╗ ██║   ██║
+██╔══██║██╔══╝  ██╔══██╗██║╚██╔╝██║██╔══╝  ╚════██║╚════╝██╔══██║██║   ██║██╔══╝  ██║╚██╗██║   ██║
+██║  ██║███████╗██║  ██║██║ ╚═╝ ██║███████╗███████║      ██║  ██║╚██████╔╝███████╗██║ ╚████║   ██║
+╚═╝  ╚═╝╚══════╝╚═╝  ╚═╝╚═╝     ╚═╝╚══════╝╚══════╝      ╚═╝  ╚═╝ ╚═════╝ ╚══════╝╚═╝  ╚═══╝   ╚═╝
+
+╭────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── Hermes Agent v0.21.3 (2026.9.14) · upstream 5cac7908 ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│                                               Available Tools                                                                                                                                                                                                                                            │
+│  ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⣀⡀⠀⣀⣀⠀⢀⣀⡀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀               browser: browser_vault_enter_code, ...                                                                                                                                                                                                                     │
+│  ⠀⠀⠀⠀⠀⠀⢀⣠⣴⣾⣿⣿⣇⠸⣿⣿⠇⣸⣿⣿⣷⣦⣄⡀⠀⠀⠀⠀⠀⠀               browser-use: browser_exec                                                                                                                                                                                                                                  │
+│  ⠀⢀⣠⣴⣶⠿⠋⣩⡿⣿⡿⠻⣿⡇⢠⡄⢸⣿⠟⢿⣿⢿⣍⠙⠿⣶⣦⣄⡀⠀               clarify: clarify                                                                                                                                                                                                                                           │
+│  ⠀⠀⠉⠉⠁⠶⠟⠋⠀⠉⠀⢀⣈⣁⡈⢁⣈⣁⡀⠀⠉⠀⠙⠻⠶⠈⠉⠉⠀⠀               code_execution: execute_code                                                                                                                                                                                                                               │
+│  ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣴⣿⡿⠛⢁⡈⠛⢿⣿⣦⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀               computer_use: computer_use                                                                                                                                                                                                                                 │
+│  ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠿⣿⣦⣤⣈⠁⢠⣴⣿⠿⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀               delegation: delegate_task                                                                                                                                                                                                                                  │
+│  ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠉⠻⢿⣿⣦⡉⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀               file: patch, read_file, search_files, write_file                                                                                                                                                                                                           │
+│  ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠘⢷⣦⣈⠛⠃⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀               image_gen: image_generate                                                                                                                                                                                                                                  │
+│  ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢠⣴⠦⠈⠙⠿⣦⡄⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀               (and 9 more toolsets...)                                                                                                                                                                                                                                   │
+│  ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠸⣿⣤⡈⠁⢤⣿⠇⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀                                                                                                                                                                                                                                                                          │
+│  ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠉⠛⠷⠄⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀               Available Skills                                                                                                                                                                                                                                           │
+│  ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⣀⠑⢶⣄⡀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀               autonomous-ai-agents: claude-code, computer-use, hermes-agent                                                                                                                                                                                              │
+│  ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣿⠁⢰⡆⠈⡿⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀               creative: architecture-diagram, ascii-art, baoyu-comic, baoyu-infographic, claude-design, comfyui, design-md, excalidraw, ideation, manim-video, p5js, pixel-art, +3 more                                                                                  │
+│  ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠳⠈⣡⠞⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀               devops: hermes-kanban-workflows, multi-agent-crew-workflows, sdlc-review                                                                                                                                                                                   │
+│  ⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀               email: email-inbox-triage, himalaya                                                                                                                                                                                                                        │
+│                                               general: agent-observatory-dev, local-git-bootstrap, local-llm-agent-stack, sandbox-tool-exercise, three-d-mesh-from-views, yuanbao                                                                                                                        │
+│  MiniMax-M3 · Nous Research                   media: music-generation, youtube-content                                                                                                                                                                                                                   │
+│  ⚠ YOLO mode — all approval prompts bypassed  mlops: dspy, evaluating-llms-harness, huggingface-hub, llama-cpp, rag-retriever-tuning, segment-anything-model, serving-llms-vllm, unsloth-finetune-workflow, +1 more                                                                                      │
+│  /tmp/train-calibration-scratch               note-taking: obsidian                                                                                                                                                                                                                                      │
+│  Session: 20261008_184134_37e3a0              productivity: airtable, box, document-to-action-items, docx, google-workspace, linear, meeting-action-items, messaging-platforms, notion, pdf, powerpoint, +4 more                                                                                         │
+│                                               red-teaming: godmode, obliteratus                                                                                                                                                                                                                          │
+│                                               research: arxiv, blogwatcher, competitor-news-monitor, grounded-citations, llm-wiki, polymarket, research-paper-writing                                                                                                                                    │
+│                                               social-media: xurl                                                                                                                                                                                                                                         │
+│                                               software-development: dogfood, github, inspecting-hermes-desktop-dom, plan, python-curses-tui, software-engineering-workflow, tauri-rust-core-svelte-shell, +2 more                                                                                        │
+│                                               web: blocked-page-recovery                                                                                                                                                                                                                                 │
+│                                                                                                                                                                                                                                                                                                          │
+│                                               25 tools · 76 skills · /help for commands                                                                                                                                                                                                                  │
+│                                               ⚠ 12262 commits behind — run hermes update to update                                                                                                                                                                                                       │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+Welcome to Hermes Agent! Type your message or /help for commands.
+✦ Tip: The compressor does a cheap pre-pass: tool outputs over 200 chars are replaced with placeholders before the LLM runs.
+
+╭─ ⚙ Model Picker — Select Provider ──────────────╮
+│                                                 │
+│ Current: MiniMax-M3 on MiniMax (minimax.io)     │
+│                                                 │
+│   Mixture of Agents (1 model)                   │
+│ ❯ MiniMax (minimax.io) (3 models)  ← current    │
+│   GitHub Copilot (53 models)                    │
+│   Anthropic (17 models)                         │
+│   Cancel                                        │
+│                                                 │
+╰─────────────────────────────────────────────────╯
+
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ Explain this error and how to fix it
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────

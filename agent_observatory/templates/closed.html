@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="/static/favicon.png?v={{ asset_v }}">
+  <title>agent observatory — closed</title>
+  <!-- All styling/scripts are local. No CDN / external network fetch (read-only observer). -->
+  <link rel="stylesheet" href="/static/app.css?v={{ asset_v }}">
+  <style>
+    /* Archive tabs */
+    .archive-tabs {
+      display: flex;
+      gap: 6px;
+      margin: 16px 12px;
+      background: rgba(255, 255, 255, 0.02);
+      padding: 4px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      max-width: fit-content;
+    }
+    .archive-tab {
+      background: transparent;
+      border: none;
+      color: rgba(255, 255, 255, 0.6);
+      padding: 8px 16px;
+      font-size: 13.5px;
+      font-weight: 600;
+      border-radius: 6px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+    }
+    .archive-tab:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.04);
+    }
+    .archive-tab.active {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.08);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    }
+
+    /* Sections toggling */
+    .archive-section {
+      display: none !important;
+      margin: 12px !important;
+    }
+    .archive-section.active {
+      display: block !important;
+    }
+    main.live.archive-section.active {
+      display: grid !important;
+      height: calc(100vh - 120px) !important;
+      min-height: 580px;
+    }
+
+    /* Panels & Cards */
+    .panel {
+      background: rgba(22, 28, 38, 0.6) !important;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.08) !important;
+      border-radius: 12px !important;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+      padding: 20px !important;
+    }
+    .panel h2 {
+      margin: 0 0 16px 0 !important;
+      font-size: 15px !important;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: #8fd0ff !important;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .panel h2::before {
+      content: "";
+      width: 4px;
+      height: 12px;
+      background: #5aa6ff;
+      border-radius: 2px;
+      box-shadow: 0 0 8px rgba(90, 166, 255, 0.6);
+    }
+
+    /* Grid layout inside sections */
+    .ch-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 16px;
+      align-items: stretch;
+      min-height: 500px;
+    }
+    .ch-list, .pr-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 520px;
+      overflow-y: auto;
+      padding-right: 6px;
+    }
+    .ch-row, .pr-row {
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 8px;
+      padding: 10px 14px;
+      cursor: pointer;
+      background: rgba(255, 255, 255, 0.02);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      transition: all 0.2s ease;
+      color: rgba(255, 255, 255, 0.85);
+      text-decoration: none;
+    }
+    .ch-row:hover, .pr-row:hover {
+      background: rgba(255, 255, 255, 0.05);
+      border-color: rgba(255, 255, 255, 0.12);
+      transform: translateX(2px);
+    }
+    .ch-row.sel {
+      border-color: #5aa6ff;
+      background: rgba(90, 166, 255, 0.08);
+      box-shadow: 0 0 10px rgba(90, 166, 255, 0.15);
+    }
+    .ch-log {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      white-space: pre-wrap;
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 8px;
+      padding: 16px;
+      max-height: 520px;
+      overflow-y: auto;
+      color: rgba(255, 255, 255, 0.85);
+      margin: 0;
+    }
+
+    /* Badges */
+    .statusbadge, .pr-badge {
+      font-weight: 700;
+      font-size: 10px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      letter-spacing: 0.5px;
+    }
+    .sb-done, .pr-open {
+      background: rgba(79, 209, 181, 0.15) !important;
+      color: #4fd1b5 !important;
+      border: 1px solid rgba(79, 209, 181, 0.3);
+    }
+    .sb-blocked {
+      background: rgba(238, 75, 43, 0.15) !important;
+      color: #ff6b6b !important;
+      border: 1px solid rgba(238, 75, 43, 0.3);
+    }
+    .sb-aborted, .pr-closed {
+      background: rgba(217, 119, 87, 0.15) !important;
+      color: #e89171 !important;
+      border: 1px solid rgba(217, 119, 87, 0.3);
+    }
+    
+    /* Hint text */
+    .panel .hint {
+      font-size: 11.5px;
+      color: rgba(255, 255, 255, 0.45);
+    }
+
+    /* TRAIN-MODULE: 🗄 CREW TRAIN HISTORY (T3a.1) — relocated from the standalone
+       /train_history page into this tab strip; styles moved verbatim. */
+    :root { --train-holo: #5fd0ff; }
+    .th-sub { font-size: 12px; color: var(--text-3); letter-spacing: .2px; margin: -6px 0 12px 2px; }
+    .th-wrap { margin: 0; }
+    .th-hint { font-size: 12px; color: var(--text-3); padding: 10px 4px; }
+    .th-row {
+      border: 1px solid var(--border); border-radius: 9px; margin-bottom: 8px;
+      background: rgba(255,255,255,.02); overflow: hidden;
+    }
+    .th-row-head {
+      display: flex; align-items: center; gap: 12px; padding: 10px 14px;
+      cursor: pointer; flex-wrap: wrap;
+    }
+    .th-row-head:hover { background: rgba(255,255,255,.03); }
+    .th-caret { font-size: 10px; color: var(--text-3); transition: transform .15s ease; width: 10px; }
+    .th-row.open .th-caret { transform: rotate(90deg); }
+    .th-runid { font-family: var(--mono); font-size: 12px; color: var(--text-2); }
+    .th-title { font-size: 13px; color: var(--text-1); font-weight: 600; }
+    .th-slug { font-size: 11px; color: var(--text-3); font-family: var(--mono); }
+    .th-badge {
+      font-weight: 800; font-size: 10.5px; padding: 2px 8px; border-radius: 5px;
+      white-space: nowrap;
+    }
+    .th-badge-shipped { background: var(--ok-bg); color: var(--ok); }
+    .th-badge-blocked { background: rgba(255,90,90,.14); color: #ff8a8a; }
+    .th-badge-unknown { background: rgba(255,255,255,.06); color: var(--text-3); }
+    .th-times { font-size: 11px; color: var(--text-3); white-space: nowrap; }
+    .th-verdict-tail {
+      font-size: 11.5px; color: var(--text-2); font-family: var(--mono);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 120px;
+    }
+    .th-spacer { flex: 1; }
+    .th-detail { display: none; border-top: 1px solid var(--border); padding: 12px 14px 16px; }
+    .th-row.open .th-detail { display: block; }
+    .th-detail h4 { margin: 10px 0 6px; font-size: 12px; color: var(--text-2); }
+    .th-detail h4:first-child { margin-top: 0; }
+    .th-log {
+      font-family: var(--mono); font-size: 11.5px; white-space: pre-wrap;
+      background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px; color: var(--text-1); max-height: 420px; overflow: auto;
+    }
+    .th-log .th-entry { padding: 3px 0; border-bottom: 1px dashed rgba(255,255,255,.05); }
+    .th-log .th-entry:last-child { border-bottom: none; }
+    .th-log .th-entry-comment { color: var(--text-3); }
+    .th-log .th-entry-role { color: var(--train-holo); }
+    .th-json {
+      font-family: var(--mono); font-size: 11.5px; white-space: pre-wrap;
+      background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px; color: var(--text-2); max-height: 240px; overflow: auto;
+    }
+    .th-recordings { display: flex; gap: 8px; flex-wrap: wrap; }
+    .th-recordings a {
+      font-size: 11px; font-family: var(--mono); color: var(--train-holo);
+      border: 1px solid var(--border); border-radius: 6px; padding: 3px 8px;
+      text-decoration: none;
+    }
+    .th-recordings a:hover { background: rgba(95,208,255,.1); }
+    .th-loading, .th-error { font-size: 11.5px; color: var(--text-3); padding: 6px 0; }
+
+    /* TRAIN-MODULE: 🗄 CLOSED SESSION HISTORY — the right panel's store views (🔧/📝),
+       beside 🚂 Train History; visual language mirrors the .th-* detail styles above.
+       The per-row "history ▸" expander is gone (one reading surface): these entry styles
+       now dress the entries rendered straight into #closed-body. */
+    .tx-filter .seg.off { color: var(--text-3); opacity: .55; cursor: default; }
+    .tx-filter .seg.off:hover { color: var(--text-3); background: transparent; }
+    .cs-hist-entry { padding: 3px 0; border-bottom: 1px dashed rgba(255,255,255,.05); white-space: pre-wrap; }
+    .cs-hist-entry:last-child { border-bottom: none; }
+    .cs-hist-role { color: var(--train-holo); }
+    .cs-hist-when { color: var(--text-3); }
+    .cs-hist-body { white-space: pre-wrap; margin: 4px 0 0; font-family: var(--mono); }
+    .cs-hist-empty { font-size: 11.5px; color: var(--text-3); padding: 4px 0; }
+  </style>
+</head>
+<body>
+  <!-- ============================================================ header / nav -->
+  <header class="health">
+    <span class="brand"><img class="logo" src="/static/holo-army.png?v={{ asset_v }}" alt="Holo Army">Agent Observatory<span class="sub">closed / archive</span></span>
+    <nav class="nav">
+{% with nav_active = "closed" %}{% include "_navbar.html" %}{% endwith %}
+    </nav>
+    <span class="stat">units <b id="h-total">0</b></span>
+    <span class="stat">needs-fix <b id="h-needsfix">0</b></span>
+    <span class="stat">workflows <b id="h-workflows">0</b></span>
+    <span class="spacer"></span>
+    <span class="stat muted" id="h-updated">—</span>
+    <span class="update-pill" id="update-indicator" title="Observatory update status" style="display:none"><span class="update-dot"></span><span class="update-label">Update available</span></span>
+    <button class="btn restart-ui" title="restart the observatory UI service">Restart UI</button>
+    <span class="ws connecting" id="ws-pill">
+      <span class="ws-dot"></span><span id="ws-label">connecting…</span>
+    </span>
+  </header>
+
+  <!-- ============================================================ archive sub-tabs -->
+  <div class="archive-tabs">
+    <button class="archive-tab active" data-target="crew-history">👥 Crew History</button>
+    <button class="archive-tab" data-target="pane-recordings">📹 Pane Recordings</button>
+    <button class="archive-tab" data-target="closed-live-section">🗄️ Closed Sessions</button>
+    <button class="archive-tab" data-target="train-history-section">🚂 Train History</button>
+  </div>
+
+  <!-- ============================================================ crew history -->
+  <section class="panel archive-section active" id="crew-history">
+    <h2>Crew Deck — history</h2>
+    <div class="ch-grid">
+      <div class="ch-list" id="ch-list"><div class="hint">loading finished crews…</div></div>
+      <pre class="ch-log" id="ch-log">— select a finished crew on the left —</pre>
+    </div>
+  </section>
+
+  <!-- ============================================================ pane recordings -->
+  <section class="panel archive-section" id="pane-recordings">
+    <h2>Pane recordings</h2>
+    <div class="pr-list" id="pr-list"><div class="hint">loading recordings…</div></div>
+  </section>
+
+  <!-- ============================================================ closed split -->
+  <main class="live closed-live archive-section" id="closed-live-section">
+    <!-- LEFT: the avatar-density control over the closed-session list (same .live-left /
+         .avatar-display-controls shell the Live page uses — one visual language, one CSS).
+         PHOTOS ONLY here, so the choice is exactly two: Hidden | Mini. -->
+    <div class="live-left">
+      <section class="avatar-display-controls" aria-label="Closed session avatar display">
+        <label for="closed-avatar-size">Avatar</label>
+        <select id="closed-avatar-size" aria-label="Closed session avatar size">
+          <option value="mini">Mini</option>
+          <option value="hidden">Hidden</option>
+        </select>
+      </section>
+      <!-- PART 3 — the DISCOVERY layer over the list: agent chips (multi-select, the SAME
+           palette the rows use), a neutral "shells" chip that is OFF by default (test shells
+           out of sight — the hidden count is stated below, one click away), and free-text
+           search. Chips AND search compose. -->
+      <section class="cs-filter" aria-label="Closed session filters">
+        <div class="cs-chips" id="cs-chips" role="group" aria-label="Filter by agent kind"></div>
+        <div class="cs-filter-row">
+          <input type="search" id="cs-search" class="cs-search" autocomplete="off"
+                 placeholder="search topic / name…" aria-label="Search closed sessions">
+          <button class="cs-bulk" id="cs-bulk" type="button" hidden>🧹 delete filtered…</button>
+        </div>
+        <div class="cs-filter-note" id="cs-filter-note"></div>
+        <div class="cs-bulk-panel" id="cs-bulk-panel" hidden>
+          <label class="cs-bulk-scope">only sessions older than
+            <input type="number" id="cs-bulk-days" min="0" max="3650" step="1" value="7"> days
+          </label>
+          <div class="cs-bulk-arm" id="cs-bulk-arm"></div>
+          <div class="cs-bulk-status" id="cs-bulk-status"></div>
+        </div>
+      </section>
+      <aside class="term-list" id="closed-list" tabindex="0">
+        <div class="empty-note">loading closed sessions…</div>
+      </aside>
+    </div>
+    <section class="term-view">
+      <div class="term-view-head">
+        <div class="tv-title" id="closed-title">select a closed session</div>
+        <div class="tx-filter" id="cx-filter" role="group" aria-label="transcript filter">
+          <button class="seg on" data-tx="chat">💬 Conversation</button>
+          <button class="seg" data-tx="tool">🔧 Tool calls</button>
+          <button class="seg" data-tx="code">📝 Code</button>
+          <button class="seg" data-tx="all">≡ All</button>
+          <button class="seg" data-tx="compacted" hidden>⎘ compacted</button>
+        </div>
+        <!-- PART 3 — the export / summarise strip. ⎘ copies the RENDERED view's text, ⬇ downloads
+             the raw store file behind it, ✦ Compact summarises via the LOCAL LLM into the same
+             `_compacted` sidecar the live page writes (gated on a loaded /lab model, same
+             tooltip). Injecting a summary into a pane stays the LIVE page's job. -->
+        <div class="cs-view-actions" id="cs-view-actions">
+          <button class="cs-act" id="cs-copy" type="button" title="copy this view's text">⎘</button>
+          <button class="cs-act" id="cs-download" type="button" title="download the raw store file">⬇</button>
+          <button class="cs-act" id="cs-compact" type="button" title="compact via the Local LLM">✦ Compact</button>
+          <span class="cs-act-status" id="cs-act-status"></span>
+        </div>
+        <div class="tv-meta"><span class="note muted" id="closed-meta"></span></div>
+      </div>
+      <pre class="term-screen history" id="closed-body">— select a closed session on the left —</pre>
+    </section>
+  </main>
+
+  <!-- ============================================================ train history -->
+  <!-- TRAIN-MODULE: 🗄 CREW TRAIN HISTORY (T3a.1) — relocated here from the standalone
+       /train_history page (T3a). Markup + train_history.js reused as-is. -->
+  <section class="panel archive-section" id="train-history-section">
+    <h2>Crew Train History</h2>
+    <div class="th-sub">every departed run · newest first · read-only</div>
+    <main class="th-wrap" id="th-wrap">
+      <div class="th-hint" id="th-hint">loading runs…</div>
+    </main>
+  </section>
+
+  <script src="/static/app.js?v={{ asset_v }}"></script>
+  <script src="/static/update_pill.js?v={{ asset_v }}"></script>
+  <script>
+    // Closed page: closed PANE sessions (the recordings registry, open:false) + the
+    // selected session's four views (💬 Conversation / 🔧 Tool calls / 📝 Code / ≡ All).
+    window.Observatory.startClosed();
+  </script>
+  <script>
+    // Crew history: finished crews (done/aborted/blocked) live here, not on /crew.
+    // Every field is crew.md frontmatter an agent can write: escaped for text AND quoted
+    // attributes, a class name keeps only [\w-] (security audit 2026-11-14, item 3).
+    (function () {
+      function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
+      function api(p) { return fetch(p).then(function (r) { return r.json(); }).catch(function () { return {}; }); }
+      var selId = null;
+      // Awaited poll (capacity card 2): the next load is scheduled only after this one answered.
+      function awaitedEvery(fn, ms, immediate) {
+        function tick() { var p; try { p = fn(); } catch (e) { p = null; }
+          Promise.resolve(p).then(arm, arm); }
+        function arm() { setTimeout(tick, ms); }
+        if (immediate) tick(); else arm();
+      }
+      function load() {
+        return api("/api/crew").then(function (d) {
+          var crews = (d.crews || []).filter(function (c) { return ["done", "aborted", "blocked"].indexOf(c.status) >= 0; });
+          crews.sort(function (a, b) { return (b.crew_id || "").localeCompare(a.crew_id || ""); });
+          var box = document.getElementById("ch-list");
+          if (!crews.length) { box.innerHTML = '<div class="hint">no finished crews yet.</div>'; return; }
+          box.innerHTML = crews.map(function (c) {
+            return '<div class="ch-row' + (c.crew_id === selId ? " sel" : "") + '" data-id="' + esc(c.crew_id) + '">' +
+              '<span class="statusbadge sb-' + String(c.status).replace(/[^\w-]/g, "") + '">' + esc(String(c.status).toUpperCase()) + "</span>" +
+              "<b>" + esc(c.preset) + "</b> " +
+              '<span class="hint">' + (c.order || []).map(esc).join("→") + "</span> " +
+              esc(String(c.goal || "").slice(0, 80)) +
+              '<span class="hint" style="margin-left:auto">' + esc(c.crew_id) + "</span></div>";
+          }).join("");
+          Array.prototype.slice.call(box.querySelectorAll(".ch-row")).forEach(function (r) {
+            r.onclick = function () { selId = r.getAttribute("data-id"); showLog(selId); load(); };
+          });
+        });
+      }
+      function showLog(id) {
+        api("/api/crew/" + encodeURIComponent(id)).then(function (d) {
+          document.getElementById("ch-log").textContent = (d.log_tail || []).join("\n") || "(no log)";
+        });
+      }
+      // The first load IS the chain's first call: a bare load() beside the timer could still be
+      // outstanding when the first timed one starts (audit, rework #1).
+      awaitedEvery(function () { if (!selId) return load(); }, 8000, true);
+    })();
+  </script>
+  <script>
+    // Pane recordings: the observatory's own per-pane transcripts (§7e). Read-only list,
+    // each row a link to the server-rendered /recordings/{sid} page. Inline (app.js untouched).
+    (function () {
+      function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;"); }
+      // Awaited poll (capacity card 2): the next load is scheduled only after this one answered.
+      function awaitedEvery(fn, ms, immediate) {
+        function tick() { var p; try { p = fn(); } catch (e) { p = null; }
+          Promise.resolve(p).then(arm, arm); }
+        function arm() { setTimeout(tick, ms); }
+        if (immediate) tick(); else arm();
+      }
+      function load() {
+        return fetch("/api/recordings").then(function (r) { return r.json(); }).catch(function () { return {}; })
+          .then(function (d) {
+            var recs = d.recordings || [];
+            var box = document.getElementById("pr-list");
+            if (!box) { return; }
+            if (!recs.length) { box.innerHTML = '<div class="hint">no pane recordings yet.</div>'; return; }
+            box.innerHTML = recs.map(function (rec) {
+              var sid = rec.file_sid || rec.sid;
+              var cls = rec.open ? "pr-open" : "pr-closed";
+              var lab = rec.open ? "OPEN" : "CLOSED";
+              return '<a class="pr-row" href="/recordings/' + encodeURIComponent(sid) + '">' +
+                '<span class="pr-badge ' + cls + '">' + lab + "</span>" +
+                "<b>" + esc(rec.label || rec.sid || sid) + "</b>" +
+                (rec.kind ? ' <span class="hint">' + esc(rec.kind) + "</span>" : "") +
+                (rec.crew_id ? ' <span class="hint">crew ' + esc(rec.crew_id) + "</span>" : "") +
+                (rec.truncated ? ' <span class="pr-badge pr-closed">TRUNCATED</span>' : "") +
+                '<span class="hint" style="margin-left:auto">' + esc(rec.sid || sid) + "</span></a>";
+            }).join("");
+          });
+      }
+      awaitedEvery(load, 8000, true);
+    })();
+  </script>
+  <script src="/static/train_history.js?v={{ asset_v }}"></script>
+  <script>
+    // Archive tabs switcher logic
+    (function() {
+      const tabs = document.querySelectorAll('.archive-tab');
+      const sections = document.querySelectorAll('.archive-section');
+      function activate(targetId) {
+        const tab = document.querySelector('.archive-tab[data-target="' + targetId + '"]');
+        const target = document.getElementById(targetId);
+        if (!tab || !target) return false;
+        tabs.forEach(t => t.classList.remove('active'));
+        sections.forEach(s => s.classList.remove('active'));
+        tab.classList.add('active');
+        target.classList.add('active');
+        return true;
+      }
+      tabs.forEach(tab => {
+        tab.addEventListener('click', () => { activate(tab.getAttribute('data-target')); });
+      });
+
+      // TRAIN-MODULE: 🗄 CREW TRAIN HISTORY (T3a.1) — a redirect from /train_history
+      // (deep link or plain nav) lands here with ?tab=train-history; the browser keeps
+      // any #<run_id> fragment across the redirect, so train_history.js's own
+      // hashchange/openFromHash logic still auto-opens the run detail.
+      const params = new URLSearchParams(location.search);
+      if (params.get("tab") === "train-history") {
+        activate("train-history-section");
+      }
+    })();
+  </script>
+</body>
+</html>

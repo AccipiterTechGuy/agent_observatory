@@ -1,0 +1,10 @@
+# Test-runner dependencies for the ptyd gate's OPTIONAL own-venv lane. Separate from
+# requirements.txt for the same reason as the observatory's: `suitectl install --tier core`
+# builds the production venv and should not put a test runner in it.
+#
+# THE CANONICAL GATES RUN ON THE SYSTEM python3 — stated in ONE place: "Running the
+# tests" in docs/testing.md. This file exists only for running THIS component's
+# tests under its own venv (a fresh checkout has no venvs at all):
+#   ./.venv/bin/python -m pip install -r requirements-dev.txt
+#   ./.venv/bin/python -m pytest -q
+pytest==9.0.3

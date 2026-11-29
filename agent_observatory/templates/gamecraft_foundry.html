@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="/static/favicon.png?v={{ asset_v }}">
+  <title>agent observatory — Gamecraft Foundry</title>
+  <link rel="stylesheet" href="/static/app.css?v={{ asset_v }}">
+  {# Flow diagram, page states and debugging steps: docs/architecture/gamecraft_foundry_tab.md #}
+  <style>
+    /* One quiet card on the page background. data-state picks the words: absent | offline. */
+    .gcf-stage { --gcf-forge: #ffb454; --gcf-line: rgba(255,180,84,.28);
+      display: grid; place-items: center; min-height: calc(100vh - 57px); padding: 32px 16px; box-sizing: border-box;
+      background: radial-gradient(900px 420px at 50% 38%, rgba(255,180,84,.07), transparent 70%), var(--bg); }
+    .gcf-card { width: min(620px, 100%); min-width: 0; display: flex; flex-direction: column; gap: 16px;
+      padding: clamp(22px, 4vw, 40px); border: 1px solid var(--gcf-line); border-radius: 10px; background: var(--col-bg); }
+    .gcf-card p.gcf-status { margin: 0; display: flex; align-items: center; gap: 10px; font: 600 12px/1.3 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      letter-spacing: .14em; text-transform: uppercase; color: var(--gcf-forge); }
+    .gcf-lamp { flex: none; width: 9px; height: 9px; border-radius: 50%; background: currentColor; box-shadow: 0 0 10px currentColor; }
+    .gcf-stage[data-state="offline"] .gcf-card p.gcf-status { color: var(--info); }
+    .gcf-card h1 { margin: 0; font-size: clamp(26px, 4.2vw, 38px); line-height: 1.12; color: var(--text); text-wrap: balance; }
+    .gcf-card p { margin: 0; max-width: 60ch; font-size: 16px; line-height: 1.6; color: var(--text-2); }
+    .gcf-card p.gcf-note { font-size: 14px; color: var(--text-3); }
+    .gcf-manual { display: flex; flex-direction: column; gap: 7px; }
+    .gcf-manual-label { font-size: 13px; color: var(--text-3); }
+    .gcf-cmd { display: block; min-width: 0; padding: 11px 13px; overflow-x: auto; white-space: nowrap; border: 1px solid var(--border-lt);
+      border-radius: 6px; background: var(--bg); color: var(--text); font: 500 14px/1.3 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+    .gcf-again { align-self: flex-start; padding: 10px 18px; border: 1px solid var(--gcf-forge); border-radius: 6px; color: var(--gcf-forge);
+      font-weight: 700; text-decoration: none; }
+    .gcf-again:hover { background: rgba(255,180,84,.12); color: var(--gcf-forge); text-decoration: none; }
+    .gcf-again:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+  </style>
+</head>
+<body>
+  <header class="health">
+    <span class="brand"><img class="logo" src="/static/holo-army.png?v={{ asset_v }}" alt="Holo Army">Agent Observatory<span class="sub">Gamecraft Foundry</span></span>
+    <nav class="nav">
+{% with nav_active = "gcf" %}{% include "_navbar.html" %}{% endwith %}
+    </nav>
+    <span class="spacer"></span>
+    <span class="update-pill" id="update-indicator" title="Observatory update status" style="display:none"><span class="update-dot"></span><span class="update-label">Update available</span></span>
+  </header>
+
+  <main class="gcf-stage" id="gcf-stage" data-state="{{ 'offline' if installed else 'absent' }}">
+    <section class="gcf-card" aria-labelledby="gcf-title">
+      {% if installed %}
+      <p class="gcf-status"><span class="gcf-lamp" aria-hidden="true"></span>Installed · not running</p>
+      <h1 id="gcf-title">Gamecraft Foundry is installed.</h1>
+      <p>It is not running yet. Start it, then open this tab again.</p>
+      <div class="gcf-manual">
+        <span class="gcf-manual-label">Run this from the Agent Observatory directory:</span>
+        <code class="gcf-cmd" id="gcf-cmd">{{ start_command|default("python3 gamecraft_foundry/foundryctl.py serve start") }}</code>
+      </div>
+      <a class="gcf-again" href="/gcf">Try again</a>
+      {% else %}
+      <p class="gcf-status"><span class="gcf-lamp" aria-hidden="true"></span>Optional add-on</p>
+      <h1 id="gcf-title">Gamecraft Foundry is coming soon.</h1>
+      <p>Thank you for your interest. Gamecraft Foundry is a workshop where an agent crew builds a game with you: the plan, the art, the sound, the code and the review in one place.</p>
+      <p class="gcf-note">It is not part of this install yet. Nothing is missing or broken on your side, and this tab will open the Foundry as soon as the add-on is installed.</p>
+      {% endif %}
+    </section>
+  </main>
+  <script src="/static/update_pill.js?v={{ asset_v }}"></script>
+</body>
+</html>

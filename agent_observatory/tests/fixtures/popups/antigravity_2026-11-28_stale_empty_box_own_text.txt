@@ -1,0 +1,59 @@
+ent-observatory-nexARCHITECTURE.md system map and link it from AGENTS.mdt.tssrc/config/consent.ts
+src/server/http/secursrc/server/store/salesStore.ts
+                 tests/integration/server.test.mjs:939-943                                                                ARCHITECTURE.md
+tests/unit/cleanSource.test.src/server/paypal/orders.ts
+                            src/server/paypal/reservations.ts
+                          src/server/http/router.ts
+                          src/server/mail/confirmations.ts into outbox, sendConfirmation, sendNotice, sendUnmatchedReceipt, scheduler confirmations, and extracted src/server/store/legalVersions.ts (+ FRAGILE header on src/config/consent.ts
+                     src/server/http/securityLog.ts
+                                                                                                                                               ARCHITECTURE.md
+                   tests/unit/cleanSource.test.ts
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                                                                    l.
+• admin/: paypal
+
+⣾  ✓ 8/8 steps · Generating...
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+>
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+esc to cancel         -keys.mjs (1,578/1,745 — split HTML/CSS templates, HTTP routes, .env parser/writer, and dashboard sections into modules; update install-mac-launchers.sh hash/copy list accordingly), security-log-file.mjs (407/453), ideas_store.py (318/380), ideas-file.mjs (315/393), website-igh
+      control.mjs (314/407).
+  • Unsure dead code left untouched:
+      • src/lib/lovable-error-reporting.ts: no-op since Lovable is disconnected, but still imported by out-of-scope src/routes/__root.tsx. Recommend removing both in the routes card.
+  • Logic-change proposals (not made in this move-only refactor):
+      • src/server/store/ideasStore.ts (readStoreRaw): uses st.mtimeMs for its read cache, whereas salesIo.ts uses stat(file, { bigint: true }) keyed on dev:ino:size:mtimeNs:ctimeNs. Low risk on APFS/ext4, but matching salesIo.ts would harden against sub-millisecond external writes by
+      admin/ideas_store.py.
+      • plans/nomac-mission/tools/{hud_smoke,ui_smoke}.mjs: format with Prettier or add plans/ to eslint.config.js ignores so npm run lint exits 0 repo-wide.
+  • Security / privacy / legal check: No in-scope security, privacy, or legal issues found or introduced during this refactor; all PAYPAL-CRITICAL invariants, CSP rules, consent/legal versions, raw-body webhook checks, and retention timers remain intact.
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> Your turn on coding session 2026-11-27_0007 (coder). Run `/home/user/Projects/agent_observatory/train_runs/2026-11-27_0007/bin/coder status` to see new log entries, do your part in /home/user/Projects/agent-observatory-nexus/.train-worktrees/2026-11-27_0007, then log your result with
+  `/home/user/Projects/agent_observatory/train_runs/2026-11-27_0007/bin/coder`.
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                                                                                                                                                                                                 auto · Gemini 4 Neon · high

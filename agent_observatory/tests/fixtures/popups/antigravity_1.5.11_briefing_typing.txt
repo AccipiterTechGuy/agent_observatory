@@ -1,0 +1,17 @@
+     ▄▀▀▄
+    ▀▀▀▀▀▀
+   ▀▀▀▀▀▀▀▀
+  ▄▀▀    ▀▀▄
+ ▄▀▀      ▀▀▄
+ Welcome to the Antigravity CLI. You are currently not signed in.
+      ▄▀▀▄        Antigravity CLI 1.5.11
+     ▀▀▀▀▀▀       user@example.com (Google AI Pro)
+    ▀▀▀▀▀▀▀▀      Gemini 4 Hydrogen (Medium)
+   ▄▀▀    ▀▀▄     /tmp/train-calibration-scratch
+  ▄▀▀      ▀▀▄
+> /model
+  ⎿  Model set to Gemini 4 Hydrogen (Medium)
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> You have joined coding session 2026-11-18_0031 as the coder. FIRST run `/home/user/agent_observatory/train_runs/
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                                               auto · Gemini 4 Hydrogen · medium

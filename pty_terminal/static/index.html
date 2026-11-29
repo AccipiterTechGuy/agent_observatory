@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>pty_terminal — PTY-backed agent terminals (no tmux)</title>
+<link rel="stylesheet" href="/vendor/xterm.css" />
+<style>
+  :root { --bg:#0b0e14; --panel:#11151d; --line:#1e2430; --fg:#cdd6f4; --dim:#7782a0;
+          --accent:#7aa2f7; --green:#9ece6a; --red:#f7768e; --amber:#e0af68; }
+  * { box-sizing: border-box; }
+  html, body { height:100%; margin:0; background:var(--bg); color:var(--fg);
+    font:13px/1.4 ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace; }
+  #app { display:grid; grid-template-columns:280px 1fr; height:100vh; }
+  /* ---- left: session list ---- */
+  #side { background:var(--panel); border-right:1px solid var(--line);
+    display:flex; flex-direction:column; min-width:0; }
+  #side h1 { font-size:13px; margin:0; padding:12px 14px; letter-spacing:.5px;
+    border-bottom:1px solid var(--line); color:var(--accent); font-weight:600; }
+  #side h1 small { color:var(--dim); font-weight:400; display:block; margin-top:2px; }
+  #spawn { padding:10px 12px; border-bottom:1px solid var(--line); display:flex;
+    flex-direction:column; gap:6px; }
+  #spawn .row { display:flex; gap:6px; }
+  #spawn button { flex:1; cursor:pointer; background:#1b2230; color:var(--fg);
+    border:1px solid var(--line); border-radius:6px; padding:6px 4px; font:inherit; }
+  #spawn button:hover { border-color:var(--accent); }
+  #spawn input { background:#0c1018; color:var(--fg); border:1px solid var(--line);
+    border-radius:6px; padding:6px 8px; font:inherit; width:100%; }
+  #spawn .hint { color:var(--dim); font-size:11px; }
+  #list { flex:1; overflow:auto; }
+  .sess { padding:9px 12px; border-bottom:1px solid var(--line); cursor:pointer;
+    display:flex; flex-direction:column; gap:2px; }
+  .sess:hover { background:#161b26; }
+  .sess.active { background:#1b2536; border-left:2px solid var(--accent); padding-left:10px; }
+  .sess .top { display:flex; justify-content:space-between; align-items:center; gap:6px; }
+  .sess .name { font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .sess .dot { width:8px; height:8px; border-radius:50%; flex:none; }
+  .dot.alive { background:var(--green); } .dot.dead { background:var(--red); }
+  .sess .meta { color:var(--dim); font-size:11px; overflow:hidden; text-overflow:ellipsis;
+    white-space:nowrap; }
+  /* ---- right: terminal ---- */
+  #main { display:flex; flex-direction:column; min-width:0; min-height:0; }
+  #bar { display:flex; align-items:center; gap:8px; padding:8px 12px;
+    border-bottom:1px solid var(--line); background:var(--panel); }
+  #bar .title { font-weight:600; flex:1; overflow:hidden; text-overflow:ellipsis;
+    white-space:nowrap; }
+  #bar button { cursor:pointer; background:#1b2230; color:var(--fg);
+    border:1px solid var(--line); border-radius:6px; padding:5px 10px; font:inherit; }
+  #bar button:hover { border-color:var(--accent); }
+  #bar button.danger:hover { border-color:var(--red); color:var(--red); }
+  #term { flex:1; min-height:0; padding:6px 0 6px 8px; background:#0b0e14; }
+  #send { display:flex; gap:6px; padding:8px 12px; border-top:1px solid var(--line);
+    background:var(--panel); }
+  #send input { flex:1; background:#0c1018; color:var(--fg); border:1px solid var(--line);
+    border-radius:6px; padding:7px 10px; font:inherit; }
+  #send button { cursor:pointer; background:#1b2230; color:var(--fg);
+    border:1px solid var(--line); border-radius:6px; padding:7px 14px; font:inherit; }
+  #send button:hover { border-color:var(--accent); }
+  .empty { color:var(--dim); padding:40px; text-align:center; }
+  .status { color:var(--dim); font-size:11px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="side">
+    <h1>pty_terminal <small>PTY-backed · no tmux · :8121</small></h1>
+    <div id="spawn">
+      <div class="row">
+        <button data-cmd="bash">bash</button>
+        <button data-cmd="python3 -i">python3</button>
+        <button data-cmd="top">top</button>
+        <button data-cmd="vim">vim</button>
+      </div>
+      <input id="customcmd" placeholder="custom command + Enter (e.g. htop)" />
+      <input id="customcwd" placeholder="cwd (optional, e.g. ./sandbox)" />
+      <div class="hint" id="cap">—</div>
+    </div>
+    <div id="list"></div>
+  </aside>
+  <main id="main">
+    <div id="bar">
+      <span class="title" id="title">No session</span>
+      <span class="status" id="status"></span>
+      <button id="btn-esc" title="Send Escape">STOP (Esc)</button>
+      <button id="btn-kill" class="danger" title="SIGTERM">Kill</button>
+    </div>
+    <div id="term"></div>
+    <div id="send">
+      <input id="sendbox" placeholder="type a line, Enter sends it + newline to the PTY" />
+      <button id="sendbtn">Send ⏎</button>
+    </div>
+  </main>
+</div>
+<script src="/vendor/xterm.js"></script>
+<script src="/vendor/addon-fit.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

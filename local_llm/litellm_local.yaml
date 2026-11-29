@@ -1,0 +1,19 @@
+# LiteLLM proxy: Anthropic Messages API (/v1/messages) front -> llama.cpp (OpenAI) backend.
+# Lets the `claude` CLI (ANTHROPIC_BASE_URL=http://localhost:4000) run on a LOCAL model.
+# Backend is llama.cpp (NOT Ollama). Proxy + llama-server run OUTSIDE the observatory.
+#
+# WILDCARD passthrough: ANY model name the client sends is forwarded to the single
+# llama.cpp server (which serves whatever model is loaded — llama.cpp ignores the
+# requested name). So `claude` works no matter which model is loaded; point
+# ANTHROPIC_MODEL at the loaded model id for a correct label.
+#
+# Backend = the LLM Lab's llama-server on :8090 (start a model from /llm-lab/).
+# Until a local server is up there, claude-on-local has nothing to reach.
+model_list:
+  - model_name: "*"
+    litellm_params:
+      model: "openai/*"
+      api_base: http://localhost:8090/v1   # the LLM Lab's llama-server (start the Lab to serve here)
+      api_key: dummy
+litellm_settings:
+  drop_params: true

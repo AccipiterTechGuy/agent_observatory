@@ -1,0 +1,24 @@
+> synthetic hello
+◆ Synthetic hello reply.
+*   Type your message or @path/to/file
+Enter to steer · Ctrl+Q to queue · YOLO mode (shift + tab to cycle)
+> synthetic hello
+◆ Synthetic hello reply.
+> tell a synthetic lighthouse story
+◆ The synthetic lighthouse stood above a painted harbor.
+*   Type your message or @path/to/file
+Enter to steer · Ctrl+Q to queue · YOLO mode (shift + tab to cycle)
+> synthetic hello
+◆ Synthetic hello reply.
+> tell a synthetic lighthouse story
+◆ The synthetic lighthouse stood above a painted harbor.
+  Its measured beam crossed the water once.
+*   Type your message or @path/to/file
+Enter to steer · Ctrl+Q to queue · YOLO mode (shift + tab to cycle)
+> synthetic hello
+◆ Synthetic hello reply.
+> tell a synthetic lighthouse story
+◆ The synthetic lighthouse stood above a painted harbor.
+  Its measured beam crossed the water once, then returned exactly on schedule.
+*   Type your message or @path/to/file
+YOLO mode (shift + tab to cycle)

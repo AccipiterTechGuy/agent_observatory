@@ -1,0 +1,16 @@
+/*
++==============================================================================+
+|                 LLM LAB V2 — CSS COMPATIBILITY IMPORT SHIM                   |
+|                              assets/lab.css                                |
++==============================================================================+
+|  The page (lab.html) loads the three split modules directly:
+|    assets/lab_base.css        tokens, app/sidebar frame, scroll areas
+|    assets/lab_components.css  controls, cards, telemetry, chat stage
+|    assets/lab_themes.css      4 palettes, left-aligned roles, USER/LLM badges
+|  This file exists only so any legacy reference to /lab/assets/lab.css keeps
+|  resolving to the same design. It owns no rules of its own.
++==============================================================================+
+*/
+@import url("lab_base.css");
+@import url("lab_components.css");
+@import url("lab_themes.css");

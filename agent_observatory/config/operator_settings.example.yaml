@@ -1,0 +1,37 @@
+# Copy to operator_settings.yaml or edit through /settings.
+crew:
+  all_aboard_timeout_seconds: 86400
+  turn_timeout_seconds: 86400
+terminal_status:
+  finished_display_seconds: 12
+  long_idle_after_seconds: 2700
+  thinking_timeout_seconds: 45
+# Settings -> Live Agent CLI -> Terminal grid. max_live bounds browser WebSockets and repaint
+# CPU; scrollback is the per-tile memory knob. Detached snapshots use the cheap rendered screen.
+pane_grid:
+  max_live: 6
+  scrollback: 3000
+  detached_render: snapshot
+  attach_margin_px: 200
+  repaint_ms: 500
+gallery_settings:
+  revision: 0
+  terminal_bindings: {}
+# Agent spawn commands (Settings → Agent spawn commands): per-CLI spawn-argv OVERRIDES,
+# one shell-quoted command string per CLI per lane. ONLY overridden entries appear here —
+# an absent entry spawns with the code default (AGENT_ARGV / CREW_RUNTIMES in
+# observatory/config.py). "interactive" feeds the Live page's "+" buttons; "autonomous"
+# feeds BOTH the crew engines and the Crew Train (one shared table by design).
+# Precedence at spawn: env <CLI>_BIN > this override's argv tail > code default.
+# spawn_commands:
+#   interactive:
+#     claude: claude --permission-mode acceptEdits
+#   autonomous:
+#     kimi: kimi --auto
+# Conversation transcript source (Settings → Chat history): screen | provider.
+# "screen" = the ~8s screen sweep (today's behaviour, the default). "provider" = newly
+# spawned claude panes read their Conversation from claude's own session JSONL, bound at
+# spawn by a minted --session-id. Applies to panes spawned AFTER a change; a running pane
+# keeps the source it started with (no mid-session switching, either direction).
+chat_history:
+  transcript_source: screen

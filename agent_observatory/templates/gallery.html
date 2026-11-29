@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="/static/favicon.png?v={{ asset_v }}">
+  <title>agent observatory — CLI gallery</title>
+  <link rel="stylesheet" href="/static/app.css?v={{ asset_v }}">
+</head>
+<body class="holo-body gallery-page">
+  <header class="health">
+    <span class="brand"><img class="logo" src="/static/holo-army.png?v={{ asset_v }}" alt="Holo Army">Agent Observatory<span class="sub">CLI Gallery</span></span>
+    <nav class="nav">
+{% with nav_active = "gallery" %}{% include "_navbar.html" %}{% endwith %}
+    </nav>
+    <span class="stat">modes <b id="h-bots">0</b></span>
+    <span class="spacer"></span>
+    <span class="stat muted">CLI media sets and bot assignments</span>
+    <span class="update-pill" id="update-indicator" title="Observatory update status" style="display:none"><span class="update-dot"></span><span class="update-label">Update available</span></span>
+    <button class="btn restart-ui" title="restart the observatory UI service">Restart UI</button>
+  </header>
+
+  <main class="holo-deck" id="holo-deck">
+    <div class="empty-note">powering up the gallery…</div>
+  </main>
+
+  <script src="/static/app.js?v={{ asset_v }}"></script>
+  <script src="/static/update_pill.js?v={{ asset_v }}"></script>
+  <script>
+    // CLI Gallery: reusable media sets and terminal-agent assignments.
+    window.Observatory.startGallery({ assetV: "{{ asset_v }}" });
+  </script>
+</body>
+</html>

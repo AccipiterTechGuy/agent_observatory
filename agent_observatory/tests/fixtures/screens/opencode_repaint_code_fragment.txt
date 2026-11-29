@@ -1,0 +1,22 @@
+                       = snake[0]
+  ┃    47         new_head = ((head[0] + direction[0]) % h, (head[1] + direction[1]) % w)
+  ┃    48
+  ┃    49         if new_head in snake and new_head != snake[-1]:
+  ┃    50             game_over(stdscr, score, sh, sw)
+  ┃    51             return
+  ┃    52
+  ┃    53         snake.appendleft(new_head)
+  ┃    54
+  ┃    55         if new_head == food:
+  ┃    56             score += 1
+  ┃    57             food = place_food(snake, h, w)
+
+
+     Created snake.py — a terminal snake game using curses (no deps). Run with python snake.py, controls: arrows or WASD, q/esc to quit. Speed ramps up every 5 points.
+
+
+
+     The lighthouse had been abandoned for forty-seven years when Mara inherited it.
+
+     She'd never met her great-uncle Emil, but the solicitor's letter was clear: a stone tower on a cliff in northern Maine, a creaking keeper's cottage, and an obligation she hadn't asked for. The roads to get there were half-paved and then not paved at
+     all, the last mile a gravel track that her Civic handled only by gritting its teeth. When she finally killed the engine, the silence hit her like a physical thing — no neighbors, no highway, no hum of anything electrical except the wind through the

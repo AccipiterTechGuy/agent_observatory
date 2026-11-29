@@ -1,0 +1,17 @@
+     ▄▀▀▄
+    ▀▀▀▀▀▀
+   ▀▀▀▀▀▀▀▀
+  ▄▀▀    ▀▀▄
+ ▄▀▀      ▀▀▄
+ Welcome to the Antigravity CLI. You are currently not signed in.
+      ▄▀▀▄        Antigravity CLI 1.5.11
+     ▀▀▀▀▀▀       user@example.com (Google AI Pro)
+    ▀▀▀▀▀▀▀▀      Gemini 4 Argon (High)
+   ▄▀▀    ▀▀▄     /tmp/train-calibration-scratch
+  ▄▀▀      ▀▀▄
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> /model
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> /model  Set a model, or run a single prompt on another model
+  ↑/↓ Navigate · enter Select · tab Complete
+esc to cancel                                                                                                                       auto · Gemini 4 Argon · high

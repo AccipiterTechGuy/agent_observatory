@@ -1,0 +1,6 @@
+# Optional extra for --ocr (on-screen text). Install with:
+#   pip install -r requirements-ocr.txt
+# CPU + pip-only OCR (ONNX runtime) — no torch, no system tesseract. Frames are
+# sampled via PyAV, pinned explicitly as av>=11 in the base requirements.txt.
+rapidocr-onnxruntime>=1.4.4
+opencv-python-headless>=4.10,<5.0    # headless build so rapidocr doesn't pull GUI opencv

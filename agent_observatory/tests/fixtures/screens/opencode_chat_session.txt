@@ -1,0 +1,29 @@
+  ┃
+  ┃  In exactly two sentences, explain what a binary search is and its time complexity. Do not
+  ┃  create or edit any files. Just answer in chat.
+  ┃
+
+     + Thought: 307ms
+
+     A binary search is an algorithm that finds a target value in a sorted array by repeatedly
+     dividing the search interval in half, comparing the middle element to the target, and
+     discarding the half that cannot contain it. It runs in O(log n) time complexity because each
+     comparison eliminates half of the remaining elements.
+
+     ▣  Build · MiniMax-M3 · 2.6s
+
+  ┃
+  ┃  Now in one sentence, when is binary search NOT applicable?
+  ┃
+
+     + Thought: 210ms
+
+     Binary search is not applicable when the data is unsorted or stored in a structure without
+     efficient random access (such as a linked list), since it relies on ordered, indexable elements.
+
+     ▣  Build · MiniMax-M3 · 1.4s
+
+  ┃
+  ┃  Build · MiniMax-M3 MiniMax (minimax.io) · thinking
+  ╹▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+                                                       9.6K (2%) · $0.00  ctrl+p commands

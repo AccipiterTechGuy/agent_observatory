@@ -1,0 +1,15 @@
+# Keep custom samples, their provenance, and fine-tuned voices local.
+/samples/
+/finetuned/
+
+# Ignore stray media or model files dropped outside those directories.
+*.wav
+*.mp3
+*.flac
+*.m4a
+*.ogg
+*.opus
+*.pt
+*.ckpt
+*.safetensors
+*.onnx

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<!-- Behavioural harness for static/crew.js's roster state pill mapping (window.__crewStateLabel).
+     The supervisor defect: backend WAITING (a shell merely printing) was shown as ASKING. The
+     reference maps PROCESSING -> WORKING, anything else -> IDLE, and a real ASKING stays ASKING.
+     crew.js is a browser IIFE, so this loads it against a fake API and a minimal DOM. -->
+<meta charset="utf-8">
+<title>crew roster state pill mapping harness</title>
+<body>
+<select id="preset"></select>
+<input id="goal">
+<input id="repo">
+<input id="box">
+<div id="row-repo"></div>
+<div id="row-box"></div>
+<div id="row-research-mode"><select id="research-mode"></select></div>
+<div id="slots"></div>
+<div id="send-pair"></div>
+<div id="create-msg"></div>
+<div id="preset-desc"></div>
+<div id="brief-pop-host"></div>
+<div id="roster"></div>
+<span id="roster-count"></span>
+<div id="crews"></div>
+<span id="pt-quick-badge"></span>
+<span id="cpb-active-chip"></span>
+<button id="scope-btn-active"></button>
+<button id="scope-btn-all"></button>
+<div class="cpb-master" id="cpb-master"></div>
+<button class="cpb-toggle" id="cpb-toggle"></button>
+<div class="cpb-presets" id="cpb-presets"></div>
+<pre id="results">{"error":"harness did not finish"}</pre>
+
+<script>
+var CALLS = [];
+window.fetch = function (url, opts) {
+  var s = String(url);
+  CALLS.push({ url: s, method: (opts && opts.method) || "GET" });
+  var payload = {};
+  if (s === "/api/crew/presets") payload = {
+    presets: [{ code: "S5", label: "Full Pipeline", engine: "A", order: ["PL", "CO", "PO", "TE", "AU"],
+               min_agents: 5, topology: "linear", dynamic_roles: false }],
+    default: "S5",
+  };
+  else if (s === "/api/crew/roster") payload = { robots: [] };
+  else if (s === "/api/terminals") payload = { terminals: [] };
+  else if (s === "/api/crew") payload = { crews: [] };
+  else if (s === "/api/crew/briefing-files") payload = { files: [] };
+  else if (s === "/api/crew/prompt_boxes") payload = { ok: true, max_chars: 8000, presets: [] };
+  return Promise.resolve({ ok: true, json: function () { return Promise.resolve(payload); } });
+};
+function tick() { return new Promise(function (r) { setTimeout(r, 0); }); }
+</script>
+
+<script src="../../static/crew_prompt_boxes.js"></script>
+<script src="../../static/crew.js"></script>
+
+<script>
+async function main() {
+  await tick();
+  var f = window.__crewStateLabel;
+  if (!f) { document.getElementById("results").textContent =
+    JSON.stringify({ error: "crew.js did not expose __crewStateLabel" }); return; }
+  var R = {
+    WAITING: f("WAITING"),
+    ASKING: f("ASKING"),
+    PROCESSING: f("PROCESSING"),
+    THINKING: f("THINKING"),
+    IDLE: f("IDLE"),
+    WAITING_lower: f("waiting"),
+    GONE: f("GONE"),
+    empty: f(""),
+  };
+  document.getElementById("results").textContent = JSON.stringify(R, null, 1);
+}
+main().catch(function (e) {
+  document.getElementById("results").textContent =
+    JSON.stringify({ error: String(e && e.stack || e) });
+});
+</script>
+</body>
+</html>

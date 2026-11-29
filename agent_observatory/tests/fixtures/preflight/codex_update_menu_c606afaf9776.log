@@ -1,0 +1,6 @@
+[>4;0m[>7u  ✨ Update available!0.144.3 -> 0.144.4Release notes: https://github.com/openai/codex/releases/latest› 1. Update now (runs `npm install -g @openai/codex`)2.Skip3.SkipuntilnextversionPress enter to continue
+[>4;0m[>7u  ✨ Update available!0.144.3 -> 0.144.4Release notes: https://github.com/openai/codex/releases/latest› 1. Update now (runs `npm install -g @openai/codex`)2.Skip3.SkipuntilnextversionPress enter to continue[<1u[<u[>4;0m
+Updating Codex via `npm install -g @openai/codex`...
+⠙⠹⠸⠼⠴⠦⠧⠇⠏⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏⠋⠙⠹You have joined coding session 2026-07-14_0004 as the auditor. FIRST run `/home/user/agent_observatory_v1/train_runs/2026-07-14_0004/bin/auditor join` in your shell, then read /home/user/agent_observatory_v1/train_runs/2026-07-14_0004/briefing_auditor.md and follow it. Work only in /home/user/agent_observatory_v1/.train-worktrees/2026-07-14_0004. This wake IS your turn — begin now and file your ve⠸rdict via `/home/user/agent_observatory_v1/train_runs/2026-07-14_0004/bin/auditor` when done; no separate first turn prompt is coming.⠼⠴⠦⠧⠇⠏⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏
+changed 2 packages in 3s
+🎉 Update ran successfully! Please restart Codex.

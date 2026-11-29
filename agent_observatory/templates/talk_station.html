@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="/static/favicon.png?v={{ asset_v }}">
+  <title>HologramChat — agent observatory</title>
+  <!-- All styling/scripts are local. No CDN / external network fetch (read-only observer). -->
+  <link rel="stylesheet" href="/static/app.css?v={{ asset_v }}">
+  <style>
+    /* HologramChat activation page: the command-center scene (.talk-body::before)
+       with Observatory cards on top. The desktop app owns the conversation. */
+    .hc-wrap { max-width: 980px; margin: 0 auto; padding: 28px 20px 64px; display: flex;
+      flex-direction: column; gap: 16px; }
+    .hc-card { background: rgba(17,21,28,.82); border: 1px solid var(--border);
+      border-radius: 12px; padding: 18px 20px; }
+    .hc-hero { text-align: center; padding: 30px 22px 26px; }
+    .hc-hero h1 { margin: 0 0 6px; font-size: 28px; color: var(--accent); letter-spacing: .3px; }
+    .hc-hero p { margin: 0 auto 18px; max-width: 640px; color: var(--text-2); font-size: 14.5px; line-height: 1.55; }
+    .hc-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+    .hc-btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 10px;
+      border: 1px solid var(--border-lt); background: var(--card-bg); color: var(--text-2);
+      font: 600 14px/1 var(--sans); cursor: pointer; text-decoration: none; }
+    .hc-btn:hover { border-color: var(--accent); color: var(--text); }
+    .hc-btn.primary { border-color: rgba(90,166,255,.75); color: #fff;
+      background: linear-gradient(180deg, rgba(90,166,255,.28), rgba(90,166,255,.14)); }
+    .hc-btn.gold { border-color: rgba(230,184,74,.7); color: #E6B84A; }
+    .hc-chips { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 18px; }
+    .hc-chip { font: 600 12px/1 var(--sans); padding: 6px 11px; border-radius: 999px;
+      border: 1px solid var(--border-lt); background: rgba(27,34,48,.8); color: var(--text-3); }
+    .hc-chip::before { content: "●"; margin-right: 6px; }
+    .hc-chip.ok { color: var(--ok); border-color: rgba(56,217,154,.55); }
+    .hc-chip.bad { color: var(--bad); border-color: rgba(255,107,107,.6); }
+    .hc-chip.warn { color: var(--wait); border-color: rgba(255,180,84,.6); }
+    .hc-card h2 { margin: 0 0 10px; font-size: 12.5px; letter-spacing: 1px; text-transform: uppercase; color: #E6B84A; }
+    .hc-card p, .hc-card li { color: var(--text-2); font-size: 14px; line-height: 1.6; }
+    .hc-card ul { margin: 0; padding-left: 20px; }
+    .hc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+    .hc-setup { border-color: rgba(255,180,84,.55); }
+    .hc-setup code, .hc-card code { background: #0b0e16; padding: 1px 6px; border-radius: 6px; font-size: 12.5px; }
+    .hc-note { color: var(--text-3); font-size: 12.5px; }
+    .hc-retired { border-color: rgba(255,180,84,.55); color: var(--text-2); font-size: 14px; }
+  </style>
+</head>
+<body class="talk-body" data-asset-v="{{ asset_v }}">
+  <header class="health">
+    <span class="brand"><img class="logo" src="/static/holo-army.png?v={{ asset_v }}" alt="Holo Army">Agent Observatory<span class="sub">HologramChat</span></span>
+    <nav class="nav">
+{% with nav_active = "talk" %}{% include "_navbar.html" %}{% endwith %}
+    </nav>
+    <span class="spacer"></span>
+    <!-- repo convention (test_update_pill_everywhere): every page carries the
+         update pill, right-aligned after the header spacer -->
+    <span class="update-pill" id="update-indicator" title="Observatory update status" style="display:none"><span class="update-dot"></span><span class="update-label">Update available</span></span>
+    <script src="/static/update_pill.js?v={{ asset_v }}"></script>
+  </header>
+
+  <main class="hc-wrap">
+    {% if retired_notice %}<section class="hc-card hc-retired" id="hc-retired-notice" role="status">{{ retired_notice }}</section>{% endif %}
+    <section class="hc-card hc-hero">
+      <h1>HologramChat</h1>
+      <p>HologramChat lives on your desktop now: the floating talking heads, and the
+        <strong>Station</strong> — conversations, typed input, sessions, the local model, voices,
+        microphone and shortcuts — with native audio and global push-to-talk.</p>
+      <div class="hc-actions">
+        <button class="hc-btn primary" id="hc-open-station" type="button">Open HologramChat Station</button>
+        <button class="hc-btn" id="hc-open-heads" type="button">Show floating heads</button>
+        <button class="hc-btn" id="hc-restart" type="button" title="Stop the running heads and start this checkout's code again (after a code change). Same as: {{ station.restart_command }}">Restart heads</button>
+        <span class="hc-note" id="hc-restart-note"></span>
+      </div>
+      <div class="hc-chips" id="hc-chips">
+        <span class="hc-chip {{ 'ok' if station.installed else 'bad' }}" id="hc-chip-installed">{{ 'Installed' if station.installed else 'Not installed' }}</span>
+        <span class="hc-chip {{ 'ok' if station.url_handler.registered else 'bad' }}" id="hc-chip-handler">{{ 'Link handler registered' if station.url_handler.registered else 'Link handler missing' }}</span>
+        <span class="hc-chip {{ 'ok' if station.running else 'warn' }}" id="hc-chip-running">{% if station.running %}Running · {{ 'Station' if station.presentation.mode == 'station' else 'heads' }} mode{% else %}Not running{% endif %}</span>
+      </div>
+      <p class="hc-note" id="hc-runs-from">{% if station.running %}Runs from <code>{{ station.presentation.package or (station.process.cmdline | join(' ')) }}</code>{% if not station.runs_this_checkout %} — not this checkout's <code>{{ station.package_dir }}</code>: press Restart heads{% endif %}{% endif %}</p>
+    </section>
+
+    <section class="hc-card hc-setup" id="hc-setup"{% if station.installed and station.url_handler.registered %} hidden{% endif %}>
+      <h2>Setup needed</h2>
+      <p id="hc-setup-text">{% if not station.installed %}The HologramChat menu entry does not run this checkout's heads yet.{% else %}The <code>hologramchat:</code> link handler is not registered for this checkout, so the browser cannot hand this tab's link to the app.{% endif %}
+        The heads run straight from the repository — nothing is copied. Setting up writes the menu
+        entry and registers the link handler for your user (nothing system-wide, autostart stays as
+        it is), both running:</p>
+      <p><code>{{ station.launcher or station.install_command }}</code></p>
+      <div class="hc-actions" style="justify-content:flex-start">
+        <button class="hc-btn primary" id="hc-install" type="button">Set up</button>
+        <span class="hc-note" id="hc-install-note">or run <code>{{ station.install_command }}</code></span>
+      </div>
+      <p class="hc-note">Then press <strong>Open HologramChat Station</strong> again. The first time, your browser
+        may ask whether to open HologramChat links — allow it (and tick “always”). The app can always be
+        started from the applications menu (<strong>HologramChat</strong>, or its “Open HologramChat Station” action).</p>
+    </section>
+
+    <div class="hc-grid">
+      <section class="hc-card">
+        <h2>Two modes, one app</h2>
+        <ul>
+          <li><strong>Head mode</strong> — only the transparent floating head (or two), with its
+            round channel / push-to-talk / gear buttons, the grab handle and a small ✕.</li>
+          <li><strong>Station mode</strong> — the full HologramChat window; its heads sit locked in
+            place. <em>Back to heads</em> returns to head mode.</li>
+          <li>The gear on a head, this page and the <strong>HologramChat</strong> tab all switch the
+            <em>same</em> running app — never a second copy or a second microphone.</li>
+        </ul>
+      </section>
+      <section class="hc-card">
+        <h2>Still here in the Observatory</h2>
+        <ul>
+          <li>Head faces and voices: <a href="/gcg-gallery">HGC Gallery</a> (the desktop app uses the same assignment).</li>
+          <li>Speech settings (speaking engine, transcription, pause before send, voice services) and the local-baker switches: <a href="/settings">Settings</a> — the Station shows the same saved values.</li>
+          <li>Every shared API the app talks to, and Terminal / Live / Train / Crew / Lab.</li>
+        </ul>
+      </section>
+    </div>
+
+    <!-- The local-LLM head's "lab" backend answers through /api/holy/chat with the idea-baker
+         persona. Its editor used to live in the retired browser HologramChat; it moved here
+         (2026-10-30) so the persona stays editable. holy.js wires it; the tracked
+         system_prompt.md stays the built-in default and saves go to one local override. -->
+    <section class="hc-card holy-center" id="holy-center">
+      <h2>Local baker persona</h2>
+      <p class="hc-note">The system prompt the local-LLM head uses on the <em>Lab</em> backend. Changes apply to the next session.</p>
+      <details class="holy-sysprompt" id="holy-sysprompt">
+        <summary><span class="hs-caret">▸</span> System prompt (idea baker)</summary>
+        <div class="holy-sp-body">
+          <textarea id="holy-sp-text" class="holy-sp-text" spellcheck="false"
+                    placeholder="loading persona…"></textarea>
+          <div class="holy-sp-actions">
+            <button class="btn xs holy-sp-save" id="holy-sp-save" type="button">Save changes</button>
+            <button class="btn xs holy-sp-default" id="holy-sp-default" type="button">Load default</button>
+            <span class="note muted holy-sp-status" id="holy-sp-status"></span>
+          </div>
+        </div>
+      </details>
+    </section>
+  </main>
+  <script src="/static/holy.js?v={{ asset_v }}"></script>
+
+  <script>
+  (function () {
+    function chip(id, kind, text) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      el.className = 'hc-chip ' + kind;
+      el.textContent = text;
+    }
+    function paint(d) {
+      var h = d.url_handler || {}, p = d.presentation || {};
+      chip('hc-chip-installed', d.installed ? 'ok' : 'bad', d.installed ? 'Installed' : 'Not installed');
+      chip('hc-chip-handler', h.registered ? 'ok' : 'bad', h.registered ? 'Link handler registered' : 'Link handler missing');
+      chip('hc-chip-running', d.running ? 'ok' : 'warn', d.running
+        ? ('Running · ' + (p.mode === 'station' ? (p.station_iconified ? 'Station (minimized)' : 'Station') : 'heads') + ' mode')
+        : 'Not running');
+      var setup = document.getElementById('hc-setup');
+      if (setup) setup.hidden = !!(d.installed && h.registered);
+      var from = document.getElementById('hc-runs-from');
+      if (from) {
+        from.textContent = '';
+        if (d.running) {
+          from.appendChild(document.createTextNode('Runs from '));
+          var code = document.createElement('code');
+          code.textContent = p.package || ((d.process || {}).cmdline || []).join(' ');
+          from.appendChild(code);
+          if (!d.runs_this_checkout) {
+            from.appendChild(document.createTextNode(' — not this checkout (' + d.package_dir
+              + '): press Restart heads'));
+          }
+        }
+      }
+    }
+    function post(url, noteId, busy) {
+      var note = document.getElementById(noteId);
+      note.textContent = busy;
+      return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+        .then(function (r) { return r.json().then(function (d) { return { ok: r.ok && d.ok, d: d }; }); })
+        .catch(function (e) { return { ok: false, d: { error: e && e.message ? e.message : String(e) } }; })
+        .then(function (res) {
+          note.textContent = res.ok ? '' : ('failed: ' + ((res.d || {}).error || 'request failed'));
+          return res;
+        });
+    }
+    document.getElementById('hc-restart').addEventListener('click', function () {
+      post('/api/heads/restart', 'hc-restart-note', 'restarting…').then(function (res) {
+        if (!res.ok) return;
+        var before = res.d.previous_pid || 0, tries = 0;
+        var note = document.getElementById('hc-restart-note');
+        note.textContent = 'restarting…';
+        (function wait() {
+          fetch('/api/heads/status', { cache: 'no-store' }).then(function (r) { return r.json(); })
+            .then(function (d) {
+              paint(d);
+              if (d.running && d.pid && d.pid !== before) { note.textContent = 'restarted (pid ' + d.pid + ')'; return; }
+              if (++tries > 40) { note.textContent = 'no new instance after 30 s — check the heads log'; return; }
+              setTimeout(wait, 750);
+            }).catch(function () { setTimeout(wait, 750); });
+        })();
+      });
+    });
+    document.getElementById('hc-install').addEventListener('click', function () {
+      post('/api/heads/install', 'hc-install-note', 'setting up…').then(function (res) {
+        if (res.ok) document.getElementById('hc-install-note').textContent = 'done';
+        refresh();
+      });
+    });
+    function refresh() {
+      return fetch('/api/heads/status', { cache: 'no-store' }).then(function (r) { return r.json(); })
+        .then(paint).catch(function () {});
+    }
+    // Awaited poll (capacity card 2): the next refresh is scheduled only after this one answered.
+    function awaitedEvery(fn, ms) {
+      function tick() { var p; try { p = fn(); } catch (e) { p = null; }
+        Promise.resolve(p).then(arm, arm); }
+      function arm() { setTimeout(tick, ms); }
+      arm();
+    }
+    document.getElementById('hc-open-station').addEventListener('click', function () {
+      window.hologramchatActivate('station');
+    });
+    document.getElementById('hc-open-heads').addEventListener('click', function () {
+      window.hologramchatActivate('heads');
+    });
+    document.addEventListener('hologramchat:activated', refresh);
+    document.addEventListener('hologramchat:failed', refresh);
+    awaitedEvery(refresh, 5000);
+
+  })();
+  </script>
+</body>
+</html>

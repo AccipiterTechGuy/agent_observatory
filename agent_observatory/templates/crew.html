@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="/static/favicon.png?v={{ asset_v }}">
+  <title>agent observatory — crew deck</title>
+  <link rel="stylesheet" href="/static/app.css?v={{ asset_v }}">
+  <link rel="stylesheet" href="/static/vendor/xterm.css?v={{ asset_v }}">
+  <style>
+    /* /crew page — the four modular zones (Mission Briefing Deck, On-Demand Prompt Boxes
+       Drawer, Holographic Character Select Roster, Active Crews Pipeline). Built on app.css
+       tokens; the header (.health) + spawn cluster stay exactly as they were. */
+    .crew-wrap { max-width: 1872px; margin: 0 auto; padding: 16px 24px 32px;
+                 display: flex; flex-direction: column; gap: 16px; }
+
+    /* ---- ZONE 1: MISSION BRIEFING DECK ---- */
+    .crew-controls {
+      overflow: visible;   /* .panel clips; the ⓘ Storage & Save Rules popover must reach past a short drawer */
+      background: linear-gradient(180deg, rgba(20, 28, 44, 0.92) 0%, rgba(13, 18, 29, 0.96) 100%);
+      border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .cc-deck-head { display: flex; align-items: center; justify-content: space-between;
+                    gap: 12px; padding-bottom: 10px;
+                    border-bottom: 1px solid rgba(99, 125, 175, 0.16); flex-wrap: wrap; }
+    .cc-deck-title-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .cc-deck-kicker { font-family: var(--mono); font-size: 11px; font-weight: 800;
+                      letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent);
+                      background: rgba(95, 208, 255, 0.1); border: 1px solid rgba(95, 208, 255, 0.3);
+                      padding: 3px 9px; border-radius: 6px; }
+    .cc-deck-sub { font-family: var(--mono); font-size: 11.5px; color: var(--text-3); }
+    .cc-deck-actions { display: flex; align-items: center; gap: 8px; }
+    /* Compact toggle for the Local-only Arena Box so it doesn't waste a full row */
+    .arena-toggle-btn { appearance: none; background: rgba(245, 185, 66, 0.07);
+      border: 1px solid rgba(245, 185, 66, 0.28); color: #f5b942; font-family: var(--mono);
+      font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 7px; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px; transition: all 0.15s ease; }
+    .arena-toggle-btn:hover, .arena-toggle-btn.open {
+      background: rgba(245, 185, 66, 0.16); border-color: rgba(245, 185, 66, 0.55); }
+    .cc-row-main { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
+    .cc-field { display: flex; flex-direction: column; gap: 5px; }
+    .cc-field > span, .cc-field > label { font-size: 11.5px; font-weight: 700; letter-spacing: 0.03em;
+      color: var(--text-2); display: flex; align-items: center; gap: 6px; }
+    .cc-field-hint { font-weight: 500; color: var(--text-3); font-size: 11px; }
+    .cc-field-preset { width: 340px; flex: none; }
+    .cc-field-goal { flex: 1 1 380px; min-width: 280px; }
+    .cc-field-repo { flex: 1 1 300px; min-width: 260px; }
+    .cc-field-mode { width: 380px; flex: none; }   /* its longest option reads in full */
+    .cc-field select, .cc-field input {
+      width: 100%; background: rgba(6, 9, 15, 0.78); color: var(--text);
+      border: 1px solid rgba(99, 125, 175, 0.28); border-radius: 9px; padding: 9px 12px;
+      font-family: var(--sans); font-size: 13px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease; }
+    .cc-field select { font-weight: 600; cursor: pointer; }
+    .cc-field input::placeholder { color: rgba(110, 127, 158, 0.75); }
+    .cc-field select:focus, .cc-field input:focus {
+      outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(95, 208, 255, 0.14);
+      background: rgba(6, 10, 18, 0.95); }
+    /* Collapsible Local Arena Row (hidden unless toggled) */
+    .cc-row-arena { display: none; padding-top: 4px; }
+    .cc-row-arena.open { display: block; }
+    .badge-local { font-family: var(--mono); font-size: 9.5px; font-weight: 800; padding: 1px 6px;
+      border-radius: 4px; background: rgba(245, 185, 66, 0.16); color: var(--warn);
+      border: 1px solid rgba(245, 185, 66, 0.38); }
+
+    /* ---- Interactive Pipeline Role Slot Chain + Command Actions ---- */
+    .cc-slot-bar { display: flex; align-items: center; justify-content: space-between; gap: 14px;
+      padding-top: 12px; border-top: 1px solid rgba(99, 125, 175, 0.16); flex-wrap: wrap; }
+    .slots-pipeline-wrap { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; flex: 1; }
+    .slots-stage-lbl { font-family: var(--mono); font-size: 10.5px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-3); margin-right: 2px; }
+    .slots { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .slot-arrow { color: rgba(95, 208, 255, 0.45); font-family: var(--mono); font-size: 12px;
+      font-weight: 700; user-select: none; }
+    .slot { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px;
+      border-radius: 9px; background: rgba(9, 13, 22, 0.78); border: 1px dashed rgba(110, 127, 158, 0.42);
+      color: var(--text-2); font-size: 12.5px; cursor: pointer; transition: all 0.15s ease;
+      position: relative; }
+    .slot:hover { border-color: var(--accent); background: rgba(95, 208, 255, 0.07);
+      color: var(--text); transform: translateY(-1px); }
+    .slot.active { border-style: solid; border-color: var(--accent);
+      background: rgba(95, 208, 255, 0.14); box-shadow: 0 0 14px rgba(95, 208, 255, 0.22); color: #fff; }
+    .slot.filled { border-style: solid; border-color: rgba(56, 229, 157, 0.48);
+      background: linear-gradient(180deg, rgba(56, 229, 157, 0.12), rgba(14, 24, 34, 0.9)); color: var(--text); }
+    .slot.custom { border-color: var(--info); }
+    .slot b { font-family: var(--mono); font-size: 11px; font-weight: 800; padding: 2px 6px;
+      border-radius: 5px; background: rgba(95, 208, 255, 0.14); color: var(--accent);
+      border: 1px solid rgba(95, 208, 255, 0.3); }
+    .slot[data-role="PL"] b { color: var(--role-pl); background: rgba(122, 162, 247, 0.14); border-color: rgba(122, 162, 247, 0.35); }
+    .slot[data-role="CO"] b { color: var(--role-co); background: rgba(56, 229, 157, 0.14); border-color: rgba(56, 229, 157, 0.35); }
+    .slot[data-role="PO"] b { color: var(--role-po); background: rgba(245, 185, 66, 0.14); border-color: rgba(245, 185, 66, 0.35); }
+    .slot[data-role="TE"] b { color: var(--role-te); background: rgba(187, 154, 247, 0.14); border-color: rgba(187, 154, 247, 0.35); }
+    .slot[data-role="AU"] b { color: var(--role-au); background: rgba(255, 107, 129, 0.14); border-color: rgba(255, 107, 129, 0.35); }
+    .slot[data-role="SU"] b { color: var(--role-su); background: rgba(42, 195, 222, 0.14); border-color: rgba(42, 195, 222, 0.35); }
+    .slot[data-role="RS"] b { color: var(--role-rs); background: rgba(115, 218, 202, 0.14); border-color: rgba(115, 218, 202, 0.35); }
+    .slot[data-role="IN"] b { color: var(--role-in); background: rgba(255, 158, 100, 0.14); border-color: rgba(255, 158, 100, 0.35); }
+    .slot[data-role="DO"] b { color: var(--role-do); background: rgba(154, 165, 206, 0.14); border-color: rgba(154, 165, 206, 0.35); }
+    .slot b .slot-edit, .slot b .slot-x { background: transparent; border: 0; }
+    .slot-edit, .slot-x { font-size: 11.5px; color: var(--text-3); padding: 1px 4px; border-radius: 4px; }
+    .slot-edit:hover { color: var(--accent); background: rgba(95, 208, 255, 0.15); }
+    .slot-x:hover { color: var(--bad); background: rgba(255, 107, 129, 0.15); }
+    .badge-synth { color: var(--warn); font-weight: 700; font-size: 10px; letter-spacing: .5px; }
+    .slot-add { border-style: dotted; color: var(--text-2); }
+
+    /* Right-side Command Cluster (Prompt Boxes quick trigger + Send Pair CTA) */
+    .cc-cta-cluster { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .cc-cta-cluster .btn-prompt-trigger {
+      width: auto; background: rgba(178, 140, 255, 0.1); border: 1px solid rgba(178, 140, 255, 0.36);
+      color: #dfd0ff; padding: 7px 13px; border-radius: 9px; font-size: 12.5px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: all 0.15s ease; }
+    .cc-cta-cluster .btn-prompt-trigger:hover,
+    .cc-cta-cluster .btn-prompt-trigger.active {
+      background: rgba(178, 140, 255, 0.22); border-color: #b28cff; color: #fff;
+      box-shadow: 0 0 16px rgba(178, 140, 255, 0.22); }
+    .cc-cta-cluster .btn-prompt-trigger .cpb-caret { font-size: 10px; color: #b28cff;
+      transition: transform 0.15s ease; display: inline-block; }
+    .cc-cta-cluster .btn-prompt-trigger.active .cpb-caret { transform: rotate(90deg); }
+    .btn-prompt-trigger .pt-badge { font-family: var(--mono); font-size: 10.5px; font-weight: 700;
+      padding: 1px 6px; border-radius: 5px; background: rgba(9, 13, 22, 0.7); color: var(--accent);
+      border: 1px solid rgba(95, 208, 255, 0.28); }
+    .btn-go { background: linear-gradient(180deg, rgba(56, 229, 157, 0.24), rgba(56, 229, 157, 0.1));
+      border: 1px solid rgba(56, 229, 157, 0.55); color: #dffef0; padding: 8px 18px; border-radius: 9px;
+      font-size: 13px; font-weight: 800; letter-spacing: 0.02em; box-shadow: 0 0 18px rgba(56, 229, 157, 0.16); }
+    .btn-go:hover:not(:disabled) { background: linear-gradient(180deg, rgba(56, 229, 157, 0.35), rgba(56, 229, 157, 0.18));
+      border-color: var(--ok); color: #fff; transform: translateY(-1px); }
+    .btn-go:disabled { background: rgba(22, 30, 46, 0.5); border-color: rgba(99, 125, 175, 0.22);
+      color: var(--text-3); box-shadow: none; cursor: not-allowed; }
+
+    /* ---- custom briefing popover ---- */
+    .brief-pop { margin: 8px 0; padding: 10px; border: 1px solid var(--border-lt); border-radius: 9px;
+                 background: var(--col-bg); max-width: 640px; }
+    .brief-pop .seg { display: inline-flex; gap: 2px; margin-bottom: 7px; }
+    /* the popover's Default/Paste MD/From file chips are deck controls, not bright native buttons */
+    .brief-pop .seg-btn { background: rgba(9, 13, 22, 0.8); border: 1px solid var(--border);
+      color: var(--text-2); border-radius: 7px; padding: 5px 12px; font-size: 12px; font-weight: 600;
+      font-family: var(--sans); cursor: pointer; }
+    .brief-pop .seg-btn:hover { border-color: var(--accent); color: var(--text); }
+    .brief-pop .seg-btn.on { background: rgba(95, 208, 255, 0.14); border-color: var(--accent); color: #fff; }
+    .seg button.on { border-color: var(--accent); color: var(--accent); }
+    .brief-pop textarea, .brief-pop select { width: 100%; background: rgba(6, 9, 15, 0.78); color: var(--text);
+      border: 1px solid rgba(99, 125, 175, 0.28); border-radius: 7px; padding: 8px;
+      font-family: var(--sans); font-size: 13px; }
+    .brief-pop textarea { min-height: 120px; resize: vertical; font-family: ui-monospace, monospace; font-size: 12px; }
+    .brief-pop textarea:focus, .brief-pop select:focus { outline: none; border-color: var(--accent); }
+
+    /* ---- ZONE 3: HOLOGRAPHIC CHARACTER SELECT ROSTER ---- */
+    .crew-sec-head { display: flex; align-items: center; justify-content: space-between;
+                     gap: 12px; margin-top: 4px; flex-wrap: wrap; }
+    .crew-sec-title { display: flex; align-items: center; gap: 8px; font-family: var(--mono);
+      font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--text-2); }
+    .crew-sec-count { font-family: var(--mono); font-size: 11px; color: var(--accent);
+      background: rgba(95, 208, 255, 0.1); border: 1px solid rgba(95, 208, 255, 0.26);
+      padding: 1px 7px; border-radius: 99px; }
+    .crew-sec-count:empty { display: none; }
+    .crew-sec-hint { font-size: 12px; color: var(--text-3); }
+    .crew-roster { display: grid; grid-template-columns: repeat(auto-fill, minmax(265px, 1fr)); gap: 14px; }
+    .crew-bot { position: relative; background: radial-gradient(circle at 50% 48%, #02070f 0%, #02070f 68%, #060d1a 100%);
+      border: 1px solid rgba(95, 208, 255, 0.24); border-radius: 14px; padding: 12px 14px;
+      display: flex; flex-direction: column; align-items: center; gap: 8px; cursor: pointer;
+      transition: all 0.18s ease; box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65),
+      inset 0 0 28px rgba(95, 208, 255, 0.04); overflow: hidden; }
+    .crew-bot::before { content: ""; position: absolute; inset: 6px; border-radius: 9px;
+      border: 1px solid rgba(95, 208, 255, 0.08); pointer-events: none; }
+    .crew-bot:hover { border-color: rgba(95, 208, 255, 0.62); transform: translateY(-2px);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.65), 0 0 22px rgba(95, 208, 255, 0.16); }
+    .crew-bot.sel { border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(95, 208, 255, 0.35), 0 14px 32px rgba(0, 0, 0, 0.7); }
+    .crew-bot.assigned { border-color: rgba(56, 229, 157, 0.6);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6), 0 0 20px rgba(56, 229, 157, 0.14); }
+    .crew-bot.claimed { opacity: .38; cursor: not-allowed; filter: grayscale(.35); }
+    /* Top HUD Row inside each Robot Card */
+    .cb-hud-top { width: 100%; display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; z-index: 2; }
+    .cb-num { font-family: var(--mono); font-size: 13px; font-weight: 800; color: #fff;
+      background: rgba(95, 208, 255, 0.14); border: 1px solid rgba(95, 208, 255, 0.36);
+      padding: 2px 8px; border-radius: 6px; }
+    .cb-state-pill { display: inline-flex; align-items: center; gap: 5px; font-family: var(--mono);
+      font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+      padding: 2px 8px; border-radius: 99px; background: rgba(255, 255, 255, 0.05);
+      color: var(--text-2); border: 1px solid rgba(255, 255, 255, 0.12); }
+    .cb-state-pill .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-3); }
+    .cb-state-pill.IDLE { color: var(--ok); border-color: rgba(56, 229, 157, 0.32);
+      background: rgba(56, 229, 157, 0.08); }
+    .cb-state-pill.IDLE .dot { background: var(--ok); box-shadow: 0 0 6px var(--ok); }
+    .cb-state-pill.WORKING { color: var(--accent);
+      border-color: rgba(95, 208, 255, 0.4); background: rgba(95, 208, 255, 0.1); }
+    .cb-state-pill.WORKING .dot { background: var(--accent);
+      box-shadow: 0 0 8px var(--accent); }
+    .cb-state-pill.ASKING { color: var(--info); border-color: rgba(90, 176, 255, 0.4);
+      background: rgba(90, 176, 255, 0.1); }
+    .cb-state-pill.ASKING .dot { background: var(--info); box-shadow: 0 0 8px var(--info); }
+    /* Seamless #02070f Hologram Stage matching the robot PNG corner RGB(2,7,15) */
+    .crew-bot, .crew-card .pnode {
+      --crew-bot-mask: radial-gradient(circle at 50% 50%, #000 55%, rgba(0, 0, 0, 0.7) 74%, transparent 95%),
+        linear-gradient(to right, transparent 3%, #000 12%, #000 88%, transparent 97%),
+        linear-gradient(to bottom, transparent 3%, #000 12%, #000 88%, transparent 97%); }
+    .crew-bot .bot-stage { width: 168px; height: 168px; background: #02070f; display: flex;
+      align-items: center; justify-content: center; position: relative; overflow: hidden;
+      margin: 0 auto; }
+    .crew-bot .bot-img { width: 100%; height: 100%; object-fit: contain;
+      mix-blend-mode: lighten;
+      /* The radial mask is still ~76% opaque at the middle of each side, so art reaching the PNG frame
+         (robot-07's light cone, robot-02's glow) was clipped into a hard square edge. Intersect it with
+         an edge fade. Fully transparent 3% in, so the 1.05 hover scale cannot bring a clipped edge back. */
+      -webkit-mask-image: var(--crew-bot-mask);
+      mask-image: var(--crew-bot-mask);
+      -webkit-mask-composite: source-in;
+      mask-composite: intersect;
+      transition: transform 0.22s ease; }
+    .crew-bot:hover .bot-img { transform: scale(1.05); }
+    /* WORKING state: app.css paints particle dots + a scanline over .bot-stage.m-working, masked by
+       --sprite. /crew never sets --sprite, so nothing masks them and they draw a hard-edged dot grid
+       across the whole square stage, on roster cards and pipeline tiles alike. The PNG blend + radial
+       mask already carries the hologram, so the pseudo layers are suppressed here (no seam).
+       tests/test_crew_bot_stage_states.py pins every state on both surfaces: keep this rule when
+       editing the block. */
+    .crew-bot .bot-stage.m-working::before,
+    .crew-bot .bot-stage.m-working::after,
+    .crew-card .pnode .bot-stage.m-working::before,
+    .crew-card .pnode .bot-stage.m-working::after { content: none; }
+    /* ASKING (m-waiting) and FINISHED (m-finished) pulse via app.css keyframes that animate
+       filter: drop-shadow/brightness on .bot-stage. On /crew the stage is an opaque #02070f box,
+       so that shadow outlines the 168px square. Scope those two motions off here — the PNG blend
+       + radial mask already carries the hologram; other pages keep their pulse/finish. */
+    .crew-bot .bot-stage.m-waiting,
+    .crew-bot .bot-stage.m-finished { animation: none; }
+    /* pipeline tiles use the same classes on a small opaque stage — same square shadow */
+    .crew-card .pnode .bot-stage.m-waiting,
+    .crew-card .pnode .bot-stage.m-finished { animation: none; }
+    /* holo-float lifts 10px, but a tile has 6px of padding, so the opaque stage cut a square notch in
+       the tile's top border. Idle tiles use the smaller 5px bob, which stays inside. */
+    .crew-card .pnode .bot-stage.m-idle { animation: holo-bob 3.6s ease-in-out infinite; }
+    /* Bottom HUD Row inside each Robot Card */
+    .cb-hud-bottom { width: 100%; display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; padding-top: 6px; border-top: 1px solid rgba(95, 208, 255, 0.12); z-index: 2; }
+    .cb-kind { font-family: var(--sans); font-size: 13px; font-weight: 800; color: var(--text);
+      text-transform: capitalize; display: inline-flex; align-items: center; gap: 6px; }
+    .cb-kind::before { content: ""; width: 7px; height: 7px; border-radius: 2px;
+      background: var(--text-3); flex: none; }
+    .crew-bot[data-agent="claude"] .cb-kind::before { background: var(--agent-claude); }
+    .crew-bot[data-agent="kimi"] .cb-kind::before { background: var(--agent-kimi); }
+    .crew-bot[data-agent="codex"] .cb-kind::before { background: var(--agent-codex); }
+    .crew-bot[data-agent="opencode"] .cb-kind::before { background: var(--agent-opencode); }
+    .crew-bot[data-agent="qwen"] .cb-kind::before { background: var(--agent-qwen); }
+    .crew-bot[data-agent="antigravity"] .cb-kind::before { background: var(--agent-antigravity); }
+    .crew-bot[data-agent="hermes"] .cb-kind::before { background: var(--agent-hermes); }
+    .crew-bot[data-agent="grok"] .cb-kind::before { background: var(--agent-grok); }
+    .crew-bot[data-agent="wavefront"] .cb-kind::before,
+    .crew-bot[data-agent="shell"] .cb-kind::before,
+    .crew-bot[data-agent="bash"] .cb-kind::before { background: var(--agent-wavefront); }
+    .cb-id { font-family: var(--mono); font-size: 11px; color: var(--text-3);
+      background: rgba(255, 255, 255, 0.04); padding: 2px 7px; border-radius: 5px;
+      border: 1px solid rgba(255, 255, 255, 0.07); }
+    .cb-role { position: absolute; top: 44px; right: 12px; font-family: var(--mono); font-size: 11px;
+      font-weight: 800; padding: 3px 9px; border-radius: 6px; background: rgba(56, 229, 157, 0.18);
+      color: var(--ok); border: 1px solid rgba(56, 229, 157, 0.5);
+      box-shadow: 0 0 12px rgba(56, 229, 157, 0.25); z-index: 3; }
+
+    /* ---- ZONE 4: ACTIVE CREWS PIPELINE & TRANSCRIPT ---- */
+    .crew-list { display: flex; flex-direction: column; gap: 14px; }
+    .crew-card { background: linear-gradient(180deg, rgba(18, 26, 41, 0.94) 0%, rgba(11, 16, 26, 0.98) 100%);
+      border: 1px solid rgba(95, 208, 255, 0.34); border-radius: 14px; padding: 16px 18px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5); display: flex; flex-direction: column; gap: 14px; }
+    .crew-card.finished { border-style: dashed; opacity: .94; }
+    /* Zone-4 controls sized like the reference deck: the global .btn is 24px/59px for header
+       buttons; scope the crew card (Abort/Resume/Close agents) and the brief popover to deck size. */
+    .crew-card .btn, .brief-pop .btn { font-size: 13px; padding: 7px 14px; border-radius: 8px; }
+    .btn.btn-close { border-color: var(--warn); color: var(--warn); font-weight: 700; }
+    .btn.btn-close:hover { background: var(--warn); color: var(--bg); border-color: var(--warn); }
+    .btn.btn-resume { border-color: var(--ok); color: var(--ok); font-weight: 700; }
+    .btn.btn-resume:hover { background: var(--ok); color: var(--bg); border-color: var(--ok); }
+    .crew-card .cc-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+      padding-bottom: 12px; border-bottom: 1px solid rgba(99, 125, 175, 0.18); }
+    .statusbadge { font-family: var(--mono); font-size: 11px; font-weight: 800;
+      letter-spacing: 0.06em; padding: 4px 10px; border-radius: 6px; }
+    .sb-running { background: rgba(56, 229, 157, 0.16); color: var(--ok);
+      border: 1px solid rgba(56, 229, 157, 0.45); box-shadow: 0 0 12px rgba(56, 229, 157, 0.18); }
+    .sb-done    { background: var(--ok-bg); color: var(--ok); border: 1px solid rgba(56, 229, 157, 0.4); }
+    .sb-blocked { background: var(--bad-bg); color: var(--bad); border: 1px solid rgba(255, 107, 129, 0.4); }
+    .sb-forming { background: var(--warn-bg); color: var(--warn); border: 1px solid rgba(245, 185, 66, 0.4); }
+    .cc-head .hint { font-size: 12px; color: var(--text-2); }
+    .pipeline { margin-left: auto; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .parrow { color: rgba(95, 208, 255, 0.45); font-size: 10px; align-self: center; }
+    .pnode { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 10px;
+      border-radius: 10px; background: #02070f; border: 1px solid rgba(99, 125, 175, 0.28); min-width: 72px; }
+    .pnode.turn { border-color: var(--accent); box-shadow: 0 0 16px rgba(95, 208, 255, 0.28); }
+    .pnode.pending { opacity: .42; filter: grayscale(1); }
+    .pnode .bot-stage { width: 44px; height: 44px; overflow: hidden; background: #02070f; }
+    .pnode .bot-stage .bot-img { width: 44px; height: 44px; object-fit: contain;
+      mix-blend-mode: lighten;
+      -webkit-mask-image: var(--crew-bot-mask);
+      mask-image: var(--crew-bot-mask);
+      -webkit-mask-composite: source-in;
+      mask-composite: intersect; }
+    .pnode .pn-label { font-family: var(--mono); font-size: 10.5px; font-weight: 700;
+      color: var(--text-2); margin-top: 1px; white-space: nowrap; }
+    .pnode .pn-num { color: var(--accent); font-family: var(--mono); font-weight: 800; }
+    .pnode.turn .pn-label { color: var(--accent); }
+    .chip { font-family: var(--mono); font-size: 9.5px; font-weight: 800; padding: 1px 6px;
+      border-radius: 4px; }
+    .chip.v-PASS, .tchip.v-PASS { background: rgba(56, 229, 157, 0.16); color: var(--ok);
+      border: 1px solid rgba(56, 229, 157, 0.4); }
+    .chip.v-NEEDS_FIX, .tchip.v-NEEDS_FIX { background: var(--warn-bg); color: var(--warn);
+      border: 1px solid rgba(245, 185, 66, 0.4); }
+    .chip.v-FAIL, .chip.v-BLOCKER, .chip.v-REJECT { background: var(--bad-bg); color: var(--bad);
+      border: 1px solid rgba(255, 107, 129, 0.4); }
+    .rework { font-size: 11px; color: var(--warn); margin: 2px 0 6px; }
+    /* embedded live agent status cards */
+    .cc-terms { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+      gap: 8px; margin-top: 8px; }
+    .cterm { border: 1px solid var(--border); border-radius: 9px; background: #0b0e14; overflow: hidden; }
+    .cterm-hd { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700;
+      color: var(--text-2); padding: 4px 8px; background: var(--col-bg);
+      border-bottom: 1px solid var(--border); }
+    .cterm-hd .num { color: var(--accent); font-family: var(--mono); }
+    .cterm-hd .sid { color: var(--text-3); font-family: var(--mono); font-size: 10px; font-weight: 400; }
+    .cterm-hd .pane-state { margin-left: auto; }
+    .cterm.gone { opacity: .5; }
+    .cstat { display: flex; flex-direction: column; padding-bottom: 12px; }
+    .cstat .tr-avatar { width: 160px; aspect-ratio: 1 / 1; position: relative; margin: 12px auto 4px; }
+    .cstat .tr-avatar .av-video, .cstat .tr-avatar .av-img {
+      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
+      filter: drop-shadow(0 0 7px rgba(80,180,255,.55)); }
+    .cstat .tr-avatar .av-img { display: block; }
+    .cstat .tr-avatar .av-video { display: none; }
+    .cstat-label { text-align: center; font-size: 12.5px; font-weight: 700; text-transform: capitalize;
+      color: var(--text-2); }
+    /* ---- activity: Transcript | Raw toggle ---- */
+    .logbar { display: flex; align-items: center; gap: 8px; margin: 8px 0 5px; }
+    .logbar .seg { margin-left: auto; display: inline-flex; border: 1px solid var(--border);
+      border-radius: 7px; overflow: hidden; }
+    .logmode-btn { background: var(--card-hov); color: var(--text); border: 0; font: inherit;
+      font-size: 11px; font-weight: 700; padding: 4px 13px; cursor: pointer; min-width: 76px;
+      text-align: center; }
+    .logmode-btn + .logmode-btn { border-left: 1px solid var(--border); }
+    .logmode-btn.on { background: var(--accent); color: #ffffff; text-shadow: 0 1px 0 rgba(0,0,0,0.35); }
+    /* .seg button.on also tints text accent; on the crew card the active tab must stay readable */
+    .crew-card .logmode-btn.on { color: #ffffff; background: var(--accent); border-color: var(--accent); }
+
+    .logmode-btn:not(.on):hover { color: var(--text); background: var(--card-bg); }
+    .logtail { font-family: var(--mono); font-size: 11px; white-space: pre-wrap; background: var(--bg);
+      border: 1px solid var(--border); border-radius: 8px; padding: 8px; max-height: 280px;
+      overflow: auto; color: var(--text-2); }
+    /* transcript: one chat-style row per parsed entry */
+    .transcript { background: rgba(6, 9, 15, 0.72); border: 1px solid rgba(99, 125, 175, 0.18);
+      border-radius: 9px; padding: 6px 8px; max-height: 190px; overflow: auto;
+      display: flex; flex-direction: column; gap: 8px; }
+    .transcript .hint { color: var(--text-3); font-size: 11px; }
+    .tmsg { background: rgba(6, 9, 15, 0.72); border: 1px solid rgba(99, 125, 175, 0.18);
+      border-radius: 9px; padding: 8px 12px; }
+    .tmsg.directive { background: color-mix(in srgb, var(--accent) 7%, transparent); border-radius: 6px;
+      padding-left: 7px; padding-right: 7px; border-left: 2px solid var(--accent); }
+    .tmsg.directive .ttext::before { content: "→ "; color: var(--accent); font-weight: 800; }
+    .thead { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 11px;
+      margin-bottom: 3px; }
+    .tdot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+    .trole { font-weight: 800; }
+    .tname { color: var(--text-3); }
+    .ttime { margin-left: auto; color: var(--text-3); }
+    .ttext { font-size: 12.5px; color: var(--text); white-space: pre-wrap; word-break: break-word;
+      margin-top: 2px; line-height: 1.4; }
+    .tchip { font-family: var(--mono); font-size: 9.5px; font-weight: 800; padding: 1px 7px;
+      border-radius: 999px; letter-spacing: .3px; }
+    .tchip.v-FAIL, .tchip.v-BLOCKER, .tchip.v-REJECT { background: var(--bad-bg); color: var(--bad); }
+
+    /* ---- phone width: every zone fits the viewport (a running crew's status tiles included) ---- */
+    @media (max-width: 640px) {
+      .crew-wrap { padding: 12px 8px 24px; gap: 12px; }
+      .crew-controls { padding: 12px 10px; }
+      .cc-field-preset, .cc-field-mode { width: 100%; }
+      .cc-field-goal, .cc-field-repo { flex-basis: 100%; min-width: 0; }
+      /* the created crew's workspace path has no break points: it wraps here, it never widens the page */
+      #create-msg { flex-basis: 100%; min-width: 0; overflow-wrap: anywhere; }
+      .crew-card { padding: 12px 10px; }
+      .cc-terms { grid-template-columns: minmax(0, 1fr); }
+      .crew-roster { grid-template-columns: minmax(0, 1fr); }
+      .cc-head .pipeline { margin-left: 0; width: 100%; }
+      .crew-sec-hint { font-size: 11px; }
+    }
+    /* ---- CREW ENGINE prompt boxes (S1–S7): the .cpb-* look lives in app.css § .cpb-*
+       (one editor, one stylesheet — /crew is the only surface that mounts it). ---- */
+    .hint { font-size: 11px; color: var(--text-3); }
+  </style>
+</head>
+<body>
+  <header class="health">
+    <span class="brand"><img class="logo" src="/static/holo-army.png?v={{ asset_v }}" alt="Holo Army">Agent Observatory<span class="sub">crew deck</span></span>
+    <nav class="nav">
+{% with nav_active = "crew" %}{% include "_navbar.html" %}{% endwith %}
+    </nav>
+    <span class="spacer"></span>
+    <!-- spawn a new PTY pane right here (same backend as the Terminal Page: POST /api/terminal/new) -->
+    <span class="spawn">
+      <span class="lbl">spawn:</span>
+      <button class="btn new-term" data-agent="claude" title="open a new Claude pane">+ Claude</button>
+      <button class="btn new-term" data-agent="codex"  title="open a new Codex pane">+ Codex</button>
+      <button class="btn new-term" data-agent="opencode" title="open a new opencode pane">+ opencode</button>
+      <button class="btn new-term" data-agent="qwen" title="open Qwen in YOLO mode — all actions auto-approved">+ Qwen</button>
+      <button class="btn new-term" data-agent="antigravity" title="open Antigravity with permissions skipped — all actions auto-approved">+ <span class="ag-word" aria-label="Antigravity"><span class="ag-blue" aria-hidden="true">A</span><span class="ag-red" aria-hidden="true">n</span><span class="ag-yellow" aria-hidden="true">t</span><span class="ag-green" aria-hidden="true">i</span><span class="ag-blue" aria-hidden="true">g</span><span class="ag-red" aria-hidden="true">r</span><span class="ag-yellow" aria-hidden="true">a</span><span class="ag-green" aria-hidden="true">v</span><span class="ag-blue" aria-hidden="true">i</span><span class="ag-red" aria-hidden="true">t</span><span class="ag-yellow" aria-hidden="true">y</span></span></button>
+      <button class="btn new-term" data-agent="hermes" title="open a new Hermes pane">+ Hermes</button>
+      <button class="btn new-term" data-agent="grok" title="open a new Grok pane">+ Grok</button>
+      <button class="btn new-term" data-agent="kimi" title="open a new Kimi Code pane">+ Kimi</button>
+      <button class="btn new-term" data-agent="bash"   title="open a new bash pane">+ bash</button>
+      <!-- Claude Code on the LOCAL model the LAB has loaded (gated by lab_indicator.js) -->
+      <button class="btn spawn-local" disabled title="start a model on the LAB page first">+ Local LLM</button>
+    </span>
+    <span class="update-pill" id="update-indicator" title="Observatory update status" style="display:none"><span class="update-dot"></span><span class="update-label">Update available</span></span>
+    <button class="btn restart-ui" title="restart the observatory UI service">Restart UI</button>
+  </header>
+
+  <main class="crew-wrap">
+
+    <!-- ZONE 1: MISSION BRIEFING DECK (.crew-controls) -->
+    <section class="panel crew-controls" aria-label="Mission Briefing Deck">
+      <div class="cc-deck-head">
+        <div class="cc-deck-title-group">
+          <span class="cc-deck-kicker">Mission Briefing Deck</span>
+          <span id="preset-desc" class="cc-deck-sub"></span>
+        </div>
+        <div class="cc-deck-actions">
+          <button id="btn-toggle-arena" class="arena-toggle-btn" type="button" title="Configure local-only testing arena directory">
+            🪤 Local Arena Box <span class="badge-local">LOCAL-ONLY</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Primary Mission Inputs -->
+      <div class="cc-row-main">
+        <div class="cc-field cc-field-preset"><label>Scenario Preset</label><select id="preset"></select></div>
+        <!-- only for a preset that HAS a researcher (RS): which of the researcher's two prompt
+             boxes this crew is served. Recorded on the crew record as `research_mode`. -->
+        <div class="cc-field cc-field-mode" id="row-research-mode" style="display:none">
+          <label>Research mode</label>
+          <select id="research-mode" title="which RS prompt box the crew's researcher gets">
+            <option value="auto">auto — repo box if the crew has a repo, else fresh</option>
+            <option value="repo">repo — map the target repo, then fill gaps online</option>
+            <option value="fresh">fresh — no repo: research online</option>
+          </select>
+        </div>
+        <label class="cc-field cc-field-goal"><span>Goal</span><input id="goal" placeholder="e.g. build a small worm game in worm.py"></label>
+        <!-- hidden for research presets (R8/R9): no worktree — a Research_main/ session dir is minted -->
+        <label class="cc-field cc-field-repo" id="row-repo"><span>Target repo <span class="cc-field-hint">(optional — git worktree; blank = sandbox)</span></span><input id="repo" placeholder="~/… (blank = plain workspace)"></label>
+      </div>
+
+      <!-- Collapsible Local Arena Row (only shown when toggled) -->
+      <div id="row-box" class="cc-row-arena">
+        <label class="cc-field"><span>🪤 Local-agent box <span class="badge-local">LOCAL-ONLY</span></span><input id="box" placeholder="…/Local_AI_Testing_Arena/runs/&lt;crew-id&gt; (default · LOCAL soldiers only · must be under the arena)"></label>
+      </div>
+
+      <!-- Interactive Pipeline Role Slot Chain + Prompt Boxes Trigger + Send Pair CTA -->
+      <div class="cc-slot-bar">
+        <div class="slots-pipeline-wrap">
+          <span class="slots-stage-lbl">Role Pipeline:</span>
+          <div id="slots" class="slots"></div>
+        </div>
+        <div class="cc-cta-cluster">
+          <!-- Single unified Prompt Boxes toggle (#cpb-toggle) — the drawer is closed until clicked -->
+          <button type="button" class="cpb-toggle btn-prompt-trigger" id="cpb-toggle" aria-expanded="false" aria-controls="cpb-body" title="Show &amp; edit role prompt boxes when needed">
+            <span class="cpb-caret" aria-hidden="true">▶</span>
+            <span>✏ Prompt Boxes</span>
+            <span id="pt-quick-badge" class="pt-badge">S5 · 5 roles</span>
+          </button>
+          <span id="create-msg" class="cc-deck-sub"></span>
+          <button id="send-pair" class="btn btn-go" type="button" disabled>Send Pair</button>
+        </div>
+      </div>
+      <div id="brief-pop-host"></div>
+
+      <!-- ZONE 2: ON-DEMAND PROMPT BOXES DRAWER (#cpb-master)
+           - Completely hidden when closed (costs 0px height)
+           - Opens inside the Mission Deck when #cpb-toggle is clicked -->
+      <div class="cpb-master" id="cpb-master" aria-label="Prompt Boxes">
+        <div class="cpb-body" id="cpb-body">
+          <div class="cpb-drawer-head">
+            <div class="cpb-drawer-title-group">
+              <span class="cpb-title-pill">✏ Prompt Boxes</span>
+              <span id="cpb-active-chip" class="cpb-active-chip">Active preset: S5 — Full Pipeline</span>
+              <span class="cpb-drawer-sub">CREW engine prompt boxes — role instructions served to this preset's agents, not the Crew Train's boxes</span>
+            </div>
+            <div class="cpb-toolbar">
+              <div class="cpb-scope-seg" role="group" aria-label="Preset filter">
+                <button id="scope-btn-active" class="cpb-scope-btn active" type="button">Focused: S5 (Active)</button>
+                <button id="scope-btn-all" class="cpb-scope-btn" type="button">All Presets (S1–S7)</button>
+              </div>
+              <details class="cpb-help-details">
+                <summary class="cpb-help-summary">ⓘ Storage &amp; Save Rules</summary>
+                <div class="cpb-note-popover">
+                  <p class="cpb-note">
+                    The <b>ROLE-INSTRUCTION</b> text each <b>CREW</b> preset's agents work from — <b>not</b> the
+                    <a href="/train">Crew Train</a>'s role prompts (those live in Settings § “Crew Train — role
+                    prompts”; two separate stores). Saved to <code>crew/prompt_boxes/&lt;preset&gt;/&lt;slot&gt;.txt</code>,
+                    one box per role SLOT. Editing a box changes <b>nothing</b> until you click
+                    <em>Save prompts</em> on that preset — which saves the boxes you changed. <em>clear</em> empties
+                    a box (an empty box = the built-in default, shown as the box's placeholder), and
+                    <em>Load defaults</em> refills the preset from the operator-seeded backup
+                    (<code>crew/prompt_boxes_defaults/</code>, read-only) — both still need a Save. A saved box
+                    is served to that preset's crews — for the presets whose engines read them (S1–S7 shown here).
+                    The engine ALWAYS appends its own protocol block (join line, verdict grammar, turn rules) —
+                    an edit here can never remove that.
+                  </p>
+                </div>
+              </details>
+            </div>
+          </div>
+          <div id="cpb-presets" class="cpb-presets scope-active"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ZONE 3: HOLOGRAPHIC CHARACTER SELECT ROSTER (#roster) -->
+    <div class="crew-sec-head">
+      <div class="crew-sec-title">
+        <span>CHOOSE YOUR CREW</span>
+        <span id="roster-count" class="crew-sec-count"></span>
+      </div>
+      <div class="crew-sec-hint">
+        Click a robot then a role slot above to assign · click an assigned slot (✕) or robot to unassign · ✎ to customize a brief. Spawn more on the Terminal Page.
+      </div>
+    </div>
+    <section id="roster" class="crew-roster" aria-label="Robot Roster"></section>
+
+    <!-- ZONE 4: ACTIVE CREWS PIPELINE & TRANSCRIPT (#crews) -->
+    <div class="crew-sec-head">
+      <div class="crew-sec-title">
+        <span>CREWS</span>
+      </div>
+    </div>
+    <section id="crews" class="crew-list" aria-label="Active Crews"></section>
+
+  </main>
+
+  <script src="/static/obs_header.js?v={{ asset_v }}"></script>
+  <script src="/static/update_pill.js?v={{ asset_v }}"></script>
+  <script src="/static/vendor/xterm.js?v={{ asset_v }}"></script>
+  <script src="/static/vendor/addon-fit.js?v={{ asset_v }}"></script>
+  <script src="/static/pane_num.js?v={{ asset_v }}"></script>
+  <!-- the prompt-box editor — must load BEFORE crew.js, which mounts it into the master drawer -->
+  <script src="/static/crew_prompt_boxes.js?v={{ asset_v }}"></script>
+  <script src="/static/crew.js?v={{ asset_v }}"></script>
+  <script src="/static/lab_indicator.js?v={{ asset_v }}"></script>
+</body>
+</html>

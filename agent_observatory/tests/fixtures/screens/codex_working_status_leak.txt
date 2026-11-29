@@ -1,0 +1,10 @@
+❯ Audit the /talk voice-gate change and file a verdict.
+● The repo’s committed verify_talk_voicegate.py also passes 17/17 in a backend-free run. I’m stopping the temporary :18031 server now, then I’ll file the gate verdict.
+↳ Interacted with background terminal · OBSERVATORY_PORT=18031 /tmp/ats_s3_venv/bin/python -m uvicorn app:app --host 127.0.0.1 --port 18031 --no-access-log
+└
+● The GPU screenshot shows the expected deterministic assignment: white/blue LumenCore on the coding-agent lane and gold SageNode on the local-LLM lane. I’m stopping the temp server and then filing PASS.
+↳ Interacted with background terminal · OBSERVATORY_PORT=18031 /tmp/ats_s3_venv/bin/python -m uvicorn app:app --host 127.0.0.1 --port 18031 --no-access-log
+└
+● Working  9  21
+● Filed DECISION: PASS.
+● Working  1  06

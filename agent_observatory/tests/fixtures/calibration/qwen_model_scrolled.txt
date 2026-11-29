@@ -1,0 +1,24 @@
+  ╭──────────────────────────────────────────────────────────────────────────────────────────────────╮
+  │                                                                                                  │
+  │ Select Model                                                                                     │
+  │                                                                                                  │
+  │   15. [openai] [ModelStudio Token Plan] kimi-k2.5 (kimi-k2.5)                                    │
+  │   16. [openai] [ModelStudio Token Plan] glm-5.2 (glm-5.2)                                        │
+  │   17. [openai] [ModelStudio Token Plan] glm-5.1 (glm-5.1)                                        │
+  │   18. [openai] [ModelStudio Token Plan] glm-5 (glm-5)                                            │
+  │   19. [openai] [ModelStudio Token Plan] MiniMax-M2.5 (MiniMax-M2.5)                              │
+  │   20. [openai] [ModelStudio Standard] qwen3.6-plus (qwen3.6-plus)                                │
+  │   21. [openai] [ModelStudio Standard] qwen3.7-plus (qwen3.7-plus)                                │
+  │   22. [openai] [ModelStudio Standard] qwen3.7-max (qwen3.7-max)                                  │
+  │   23. [openai] [ModelStudio Standard] glm-5.1 (glm-5.1)                                          │
+  │ › 24. [openai] [ModelStudio Standard] deepseek-v4-pro (deepseek-v4-pro)                          │
+  │                                                                                                  │
+  │ ──────────────────────────────────────────────────────────────────────────────────────────────── │
+  │ Modality:       text-only                                                                        │
+  │ Context Window: 1,000,000 tokens                                                                 │
+  │ Base URL:       https://dashscope-intl.aliyuncs.com/compatible-mode/v1                           │
+  │ API Key:        DASHSCOPE_API_KEY                                                                │
+  │                                                                                                  │
+  │ Enter to select, ↑↓ to navigate, Esc to close                                                    │
+  │                                                                                                  │
+  ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯

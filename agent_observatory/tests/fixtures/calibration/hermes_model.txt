@@ -1,0 +1,9 @@
+╭─ ⚙ Model Picker — Select Provider ──────────────────────────╮
+│ Current: MiniMax-M3 on MiniMax (minimax.io)                  │
+│ ❯ MiniMax (minimax.io) (3 models) ←                          │
+│   GitHub Copilot (16 models)                                 │
+│   Anthropic (12 models)                                      │
+│   Kimi For Coding (7 models)                                 │
+│   Kimi / Kimi Coding Plan (7 models)                         │
+│   Cancel                                                     │
+╰──────────────────────────────────────────────────────────────╯

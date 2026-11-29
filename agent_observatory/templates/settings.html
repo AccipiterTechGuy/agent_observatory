@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="/static/favicon.png?v={{ asset_v }}">
+  <title>agent observatory - settings</title>
+  <link rel="stylesheet" href="/static/app.css?v={{ asset_v }}">
+  <style>
+    /* Status Colours preview — kept settings-local so it stays isolated from app.css. The sample
+       boxes consume the SAME state vars (--ask/--proc/--wait/--idle), so editing a colour in the
+       picker recolors them immediately (askpulse keyframes come from app.css). */
+    .theme-panel .panel-head { margin-bottom: 4px; }
+    .theme-layout { display: flex; flex-wrap: wrap; gap: 30px; align-items: flex-start; margin-top: 10px; }
+    .theme-controls { display: flex; flex-direction: column; gap: 14px; min-width: 240px; max-width: 320px; }
+    .theme-preview-wrap { min-width: 240px; }
+    .theme-preview { display: flex; flex-direction: column; gap: 8px; margin-top: 6px; }
+    .theme-swatch {
+      display: flex; align-items: center; gap: 10px;
+      padding: 9px 13px; border-radius: 8px; min-width: 220px;
+      background: var(--col-bg); border: 1px solid var(--border);
+      font-size: 13px; color: var(--text-2);
+    }
+    .theme-swatch .sw-label { white-space: nowrap; }
+    .theme-swatch .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; background: var(--idle); }
+    .theme-swatch.s-ask {
+      border: 1px solid var(--ask);
+      box-shadow: 0 0 0 1px var(--ask), 0 0 14px -2px var(--ask);
+      animation: askpulse 1.6s ease-in-out infinite; color: var(--text);
+    }
+    .theme-swatch.s-ask  .dot { background: var(--ask);  box-shadow: 0 0 7px var(--ask); }
+    .theme-swatch.s-proc .dot { background: var(--proc); box-shadow: 0 0 6px var(--proc); }
+    .theme-swatch.s-wait .dot { background: var(--wait); }
+    .theme-swatch.s-idle .dot { background: var(--idle); }
+
+    /* Wavefront — Local Soldier (item 12): workspace exists badge + custom-command rows. */
+    .wf-badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 9px;
+      border-radius: 999px; border: 1px solid var(--border); align-self: flex-start; }
+    .wf-badge[data-state="ok"]  { color: var(--ok);  border-color: var(--ok);
+      background: color-mix(in srgb, var(--ok) 12%, transparent); }
+    .wf-badge[data-state="bad"] { color: var(--bad); border-color: var(--bad);
+      background: color-mix(in srgb, var(--bad) 12%, transparent); }
+    .wf-commands { margin-top: 18px; }
+    .wf-commands-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .wf-commands-head h2 { margin: 0; }
+    .wf-commands-list { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+    .wf-cmd-row { display: grid; grid-template-columns: minmax(120px, 200px) 1fr auto; gap: 10px; align-items: center; }
+    .wf-cmd-row input { background: rgba(0,0,0,0.25); color: #fff; border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 8px; padding: 9px 11px; font: 13.5px var(--sans); }
+    .wf-cmd-row input.wf-cmd-command { font-family: var(--mono); font-size: 12.5px; }
+    .wf-cmd-row input:focus { outline: none; border-color: #5aa6ff; background: rgba(0,0,0,0.35); }
+    .wf-cmd-row input.wf-bad { border-color: var(--bad); }
+    .wf-cmd-slash { color: var(--text-3); font-family: var(--mono); }
+    .wf-cmd-remove { background: transparent; border: 1px solid var(--border); color: var(--text-2);
+      border-radius: 8px; padding: 8px 11px; cursor: pointer; font-size: 13px; }
+    .wf-cmd-remove:hover { border-color: var(--bad); color: var(--bad); }
+    @media (max-width: 720px) { .wf-cmd-row { grid-template-columns: 1fr; } }
+
+    /* Release-jail card: the checkbox row + its always-visible ⚠ warning. The warning reuses
+       .hint.settings-bad (var(--bad), already proven readable in the dark theme elsewhere on this
+       page — see #hc-floor-note) so it satisfies the no-low-contrast-grey rule without a new color. */
+    .wf-release { margin-bottom: 16px; }
+    .wf-warning { margin: 6px 0 0; font-weight: 600; }
+    .wf-allowlist { margin-bottom: 16px; }
+
+    /* Two-allowlists card: the exec tick-GRID (command x {in jail, out of jail}) that replaced the
+       free-text allowlist box. Colors are the page's existing tokens — var(--bad) for the ⚠
+       escape-class rows (already proven readable on the dark theme, same as .wf-warning) and
+       var(--text-2)/(--text-3) for prose, so the dark-theme contrast rule holds with no new color. */
+    .wf-grid-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 2px 0 6px; }
+    .wf-grid-actions { margin-left: auto; display: flex; gap: 8px; }
+    .wf-grid-btn { background: transparent; border: 1px solid var(--border); color: var(--text-2);
+      border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 12px; }
+    .wf-grid-btn:hover { border-color: #5aa6ff; }
+    .wf-grid { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .wf-grid th, .wf-grid td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--border); }
+    .wf-grid th { font-size: 11.5px; letter-spacing: .4px; color: var(--text-2); text-transform: uppercase; }
+    .wf-grid th.wf-col-tick, .wf-grid td.wf-col-tick { text-align: center; width: 96px; }
+    .wf-grid td.wf-col-cmd { font-family: var(--mono); color: var(--text-1); white-space: nowrap; }
+    .wf-grid .wf-note { display: block; font-family: var(--sans, inherit); font-size: 11.5px;
+      color: var(--text-3); white-space: normal; margin-top: 1px; }
+    .wf-grid tr.wf-escape td.wf-col-cmd { color: var(--bad); }
+    .wf-grid tr.wf-escape .wf-note { color: var(--bad); opacity: .95; }
+    .wf-grid tr.wf-custom td.wf-col-cmd::after { content: " · custom (not in catalog)";
+      font-family: var(--sans, inherit); font-size: 11px; color: var(--text-3); }
+    .wf-grid-sep td { padding-top: 12px; border-bottom: none; color: var(--bad); font-weight: 700;
+      font-size: 12px; }
+    .wf-custom-add { display: flex; gap: 8px; margin-top: 10px; }
+    .wf-custom-add input { flex: 1; background: rgba(0,0,0,0.25); border: 1px solid var(--border);
+      color: var(--text-1); border-radius: 8px; padding: 8px 10px; font-family: var(--mono);
+      font-size: 12.5px; }
+    .wf-custom-add input.wf-bad { border-color: var(--bad); }
+    .wf-confine { margin: 12px 0 4px; }
+    .wf-effective { margin: 8px 0 0; font-weight: 600; }
+
+    /* ⌨ Agent spawn commands — per-CLI editable spawn-argv rows. Void-theme input look: the command value is FULL-contrast white mono (it is the value
+       being edited — no dim-on-dark); only the ghost "default:" hint is dimmer. */
+    .sc-rows { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 20px; }
+    .sc-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .sc-agent { display: inline-flex; align-items: center; gap: 7px; min-width: 118px; font-size: 13px; font-weight: 700; color: var(--text-2); }
+    .sc-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+    .sc-cmd {
+      flex: 1; min-width: 260px; box-sizing: border-box;
+      background: rgba(0,0,0,0.25); color: #fff; border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 8px; padding: 7px 10px; font: 12.5px/1.4 var(--mono);
+    }
+    .sc-cmd:focus { outline: none; border-color: #5aa6ff; background: rgba(0,0,0,0.35); }
+    .sc-reset {
+      background: transparent; border: 1px solid var(--border); color: var(--text-3);
+      border-radius: 7px; padding: 5px 11px; font-size: 11px; cursor: pointer;
+    }
+    .sc-reset:hover:not(:disabled) { border-color: #5aa6ff; color: var(--text-2); }
+    .sc-reset:disabled { opacity: .45; cursor: default; }
+    .sc-note { flex-basis: 100%; margin-left: 128px; font-size: 11.5px; }
+    .sc-note[hidden] { display: none; }
+    .sc-default { color: var(--text-3); }
+    .sc-default code { font-family: var(--mono); }
+    .sc-warn { color: var(--warn); }
+    /* HologramChat desktop status (Settings) — same chip language as the Station */
+  .holo-chips { display:flex; gap:8px; flex-wrap:wrap; margin:6px 0 10px; }
+  .holo-chip { font:600 12px/1 var(--sans); padding:5px 10px; border-radius:999px;
+    border:1px solid var(--border-lt); background:var(--card-bg); color:var(--text-3); }
+  .holo-chip:empty { display:none; }
+  .holo-chip.ok { color:var(--ok); border-color:rgba(56,217,154,.55); }
+  .holo-chip.bad { color:var(--bad); border-color:rgba(255,107,107,.6); }
+  .holo-chip.warn { color:var(--wait); border-color:rgba(255,180,84,.6); }
+  .holo-actions { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
+  .holo-open { border-color:rgba(90,166,255,.7); color:var(--accent); }
+  .holo-status-lines { display:block; white-space:pre-line; }
+  .holo-engines { display:flex; flex-direction:column; gap:10px; }
+  .holo-engine { border:1px solid var(--line, rgba(127,138,163,.35)); border-radius:10px; padding:8px 10px; }
+  .holo-engine.selected { border-color:rgba(90,166,255,.7); }
+  .holo-engine-head { display:flex; gap:8px; align-items:center; flex-wrap:wrap; font-weight:600; }
+  .holo-engine-detail { white-space:pre-line; overflow-wrap:anywhere; font-size:12px; opacity:.85; margin-top:4px; }
+  .holo-engine-actions { display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; }
+  .holo-engine-actions .btn { font-size:13px; padding:6px 12px; border-radius:7px; }
+  .holo-engine-log { overflow-wrap:anywhere; max-height:9em; overflow:auto; display:flex; flex-direction:column-reverse; font:11px/1.35 var(--mono, monospace); white-space:pre-wrap; margin-top:6px; opacity:.8; }
+</style>
+</head>
+<body>
+  <header class="health">
+    <span class="brand"><img class="logo" src="/static/holo-army.png?v={{ asset_v }}" alt="Holo Army">Agent Observatory<span class="sub">settings</span></span>
+    <nav class="nav">
+{% with nav_active = "settings" %}{% include "_navbar.html" %}{% endwith %}
+    </nav>
+    <span class="spacer"></span>
+    <span class="update-pill" id="update-indicator" title="Observatory update status" style="display:none"><span class="update-dot"></span><span class="update-label">Update available</span></span>
+    <button class="btn restart-ui" title="restart the observatory UI service">Restart UI</button>
+  </header>
+
+  <main class="settings-page">
+    <!-- One page title (the old big "Operator Settings" panel head becomes the page h1). Everything
+         else lives UNDER exactly one collapsible section below — no orphan settings, no mid-page
+         Save/Crew/Status-defaults button row (every input auto-saves on change). -->
+    <div class="settings-pagehead">
+      <h1>Operator Settings</h1>
+      <div class="settings-pagehead-right">
+        <span class="hint" id="settings-status"></span>
+        <span class="note" id="settings-path"></span>
+      </div>
+    </div>
+
+    <!-- ===================================================== LIVE AGENT CLI ===================== -->
+    <section class="settings-section" data-section="live_agent_cli">
+      <button type="button" class="section-header" aria-expanded="false" aria-controls="sec-live-agent-cli">
+        <span class="section-chevron" aria-hidden="true"></span>
+        <img class="section-emblem" src="/static/section_icons/live_agent_cli.png?v={{ asset_v }}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'section-emblem section-emblem-fallback',textContent:'🖥'}))">
+        <span class="section-title">Live Agent CLI</span>
+        <span class="section-summary">status timing · colours · keep-alive · screenshots in chat</span>
+      </button>
+      <div class="section-body" id="sec-live-agent-cli" hidden>
+
+        <h2 class="settings-section-title">Terminal Status Timing</h2>
+        <p class="hint settings-section-note">Saved immediately to operator_settings.yaml and applied without restarting.</p>
+        <div class="settings-grid status-settings-grid">
+          <label class="settings-field">
+            <span>Finished display</span>
+            <input id="finished-seconds" type="number" min="1" max="300" step="1" inputmode="numeric">
+            <small>Seconds before a finished terminal becomes idle.</small>
+          </label>
+          <div class="settings-readout">
+            <span id="finished-readout">-</span>
+            <span id="finished-env" class="hint"></span>
+          </div>
+          <label class="settings-field">
+            <span>Long idle after</span>
+            <input id="long-idle-minutes" type="number" min="1" max="1440" step="1" inputmode="numeric">
+            <small>Minutes without terminal activity. Recommended: 45 minutes.</small>
+          </label>
+          <div class="settings-readout">
+            <span id="long-idle-readout">-</span>
+            <span id="long-idle-env" class="hint"></span>
+          </div>
+          <label class="settings-field">
+            <span>Thinking timeout</span>
+            <input id="thinking-seconds" type="number" min="5" max="600" step="1" inputmode="numeric">
+            <small>Safety timeout when no work evidence appears after a prompt.</small>
+          </label>
+          <div class="settings-readout">
+            <span id="thinking-readout">-</span>
+            <span id="thinking-env" class="hint"></span>
+          </div>
+        </div>
+
+        <h2 class="settings-section-title"><img class="settings-subsection-icon" src="/static/section_icons/terminal_grid.png?v={{ asset_v }}" alt="" onerror="this.replaceWith(document.createTextNode('▦'))">Terminal grid</h2>
+        <p class="hint settings-section-note">These controls apply live to every open Terminal Page. Sliders save automatically after a short debounce.</p>
+        <div class="settings-grid pane-grid-settings-grid">
+          <label class="settings-field">
+            <span>Attached terminals</span>
+            <input id="pg-max-live" type="range" min="1" max="24" step="1">
+            <small>Bounds concurrent browser WebSockets and repaint CPU. It does not bound memory.</small>
+          </label>
+          <div class="settings-readout"><span id="pg-max-live-readout">6 attached</span></div>
+          <label class="settings-field">
+            <span>Scrollback per tile</span>
+            <input id="pg-scrollback" type="range" min="500" max="20000" step="1">
+            <small>The memory knob: retained rows in every tile, including detached tiles.</small>
+          </label>
+          <div class="settings-readout"><span id="pg-scrollback-readout">3,000 rows</span></div>
+          <label class="settings-field">
+            <span>Detached tile</span>
+            <select id="pg-detached-render">
+              <option value="snapshot">Last screen snapshot</option>
+              <option value="blank">Blank</option>
+            </select>
+            <small>A snapshot is a dimmed static frame with no extra xterm, canvas, or socket.</small>
+          </label>
+          <div class="settings-readout"><span id="pg-detached-readout">snapshot</span></div>
+          <label class="settings-field">
+            <span>Attach margin</span>
+            <input id="pg-attach-margin" type="range" min="0" max="2000" step="1">
+            <small>Pixels outside the viewport that count as near enough to attach.</small>
+          </label>
+          <div class="settings-readout"><span id="pg-attach-margin-readout">200 px</span></div>
+          <label class="settings-field">
+            <span>Forced repaint interval</span>
+            <input id="pg-repaint-ms" type="range" min="100" max="5000" step="1">
+            <small>How often a dirty attached tile is forced to paint.</small>
+          </label>
+          <div class="settings-readout"><span id="pg-repaint-readout">500 ms</span></div>
+        </div>
+        <p class="pane-grid-cost" id="pg-cost-readout">Estimated xterm buffers: calculating…</p>
+        <p class="hint settings-section-note">Estimate: tiles × (scrollback + 300 rows) × 300 cols × 12 bytes, in decimal MB. Browser/xterm object overhead is additional.</p>
+        <p class="settings-warning"><strong>Renderer warning:</strong> a dozen attached terminals at once can peg the renderer. When paint falls behind, bytes still reach the buffer but a working pane can look frozen until a repaint. Two open Terminal Page tabs are independent: each has its own cap, so a cap of 10 means up to 20 sockets.</p>
+
+        <h2 class="settings-section-title">Status Colours</h2>
+        <p class="hint settings-section-note">Per-state colours for the terminal tiles, saved in this browser (localStorage) — the server stores nothing. Edits preview live on the right and apply across every page.</p>
+        <div class="theme-layout">
+          <div id="theme-controls" class="theme-controls"></div>
+          <div class="theme-preview-wrap">
+            <div class="set-h">Live preview</div>
+            <div id="theme-preview" class="theme-preview"></div>
+          </div>
+        </div>
+
+        <h2 class="settings-section-title">Keep-alive</h2>
+        <p class="hint settings-section-note">Keeps enrolled live panes alive: when a pane goes inactive on an error/limit/long-idle, the engine types one allowlisted word. <strong>Off &amp; observe-only by default. Changes here save automatically.</strong> Enrol panes with the &#10003; tag on the Live page.</p>
+        <div class="settings-grid loop-engine-grid">
+          <div class="le-field">
+            <label class="le-check"><input id="le-enabled" type="checkbox"><span>Engine enabled</span><span id="le-enabled-readout" class="le-state">off</span></label>
+            <small>Master switch. When off the engine does nothing; when on it watches your enrolled panes. It only TYPES when &ldquo;Observe only&rdquo; below is OFF.</small>
+          </div>
+          <div class="le-field">
+            <label class="le-check"><input id="le-auto" type="checkbox"><span>Auto-enrol new panes</span></label>
+            <small>Every newly created pane becomes keep-alive automatically &mdash; no need to tick the &#10003; on each one.</small>
+          </div>
+          <div class="le-field">
+            <label class="le-check"><input id="le-auto-owned" type="checkbox"><span>Include owned run panes</span></label>
+            <small>Auto-enrol also covers role panes driven by a live crew, train, or Space Hub run. Off by default: a role pane idling at its composer is waiting its turn <em>by design</em>, and its own engine owns recovery. On, the loop engine also revives them &mdash; it still only acts on an error/limit banner actually on screen. Needs &ldquo;Auto-enrol new panes&rdquo; above.</small>
+          </div>
+          <div class="le-field">
+            <label class="le-check"><input id="le-dry" type="checkbox"><span>Observe only (dry-run)</span><span id="le-dry-readout" class="le-state"></span></label>
+            <small>When ON the engine watches + logs what it <em>would</em> do but <strong>types nothing</strong>. Turn OFF to ARM real sends. Recommended ON until you&rsquo;ve watched it behave.</small>
+          </div>
+          <div class="le-field">
+            <label class="le-word-label" for="le-word">Continue word</label>
+            <select id="le-word"></select>
+            <small>The word the engine types to wake a stuck pane. Allowlist only &mdash; no free text, for safety.</small>
+          </div>
+        </div>
+
+        <h2 class="settings-section-title">How the engine sends, per CLI</h2>
+        <p class="hint settings-section-note">Every wired CLI gets the same one action &mdash; type the continue word above, then Enter. A few need one extra step because they park their <em>own</em> prompt on top of their <em>own</em> limit banner, which would otherwise hide the reset time and block the send forever. Read-only: this table is answered by the engine&rsquo;s own per-CLI checks (<code>loop_engine/cli_quirks.py</code>), so it always shows what actually happens to your pane.</p>
+        <div id="le-cli-behaviour" class="le-cli-behaviour">
+          <p class="hint">Loading per-CLI behaviour&hellip;</p>
+        </div>
+
+        <h2 class="settings-section-title">Detection rules</h2>
+        <p class="hint settings-section-note">The rules the engine matches against a pane&rsquo;s <strong>live screen</strong>. Editing here rewrites the rule files (<code>loop_engine/rules/*.md</code>, still the source of truth) and takes effect on the engine&rsquo;s next tick &mdash; <strong>no restart</strong>. The continue-word allowlist is not editable here.<br>
+        <strong>Match structure, not tokens.</strong> A bare word like <code>429</code>, <code>rate limit</code> or <code>capacity</code> also appears in agent prose and in test output &mdash; it will nudge healthy panes. Anchor to the CLI&rsquo;s error banner instead, e.g. <code>^\s*⚠\s*Selected model is at capacity</code>. Patterns are matched one screen line at a time.</p>
+        <div id="le-rules" class="le-rules" data-revision="0">
+          <p class="hint" id="le-rules-status">Loading rules&hellip;</p>
+        </div>
+
+        <h2 class="settings-section-title"><img class="settings-subsection-icon" src="/static/section_icons/screenshots_in_chat.png?v={{ asset_v }}" alt="" onerror="this.replaceWith(document.createTextNode('📷'))">Screenshots in chat</h2>
+        <p class="hint settings-section-note">Images you paste or drop into the Live chat box or the HologramChat Station. They are saved here, and on Send the agent is given the file's path. Up to {{ shots_max_per_turn }} images per message. If an agent can't take images, the chat box says why when you paste. Changes save immediately to <code>operator_settings.yaml</code>.</p>
+        <div class="settings-grid shots-grid" id="shots" data-state="loading">
+          <div class="settings-field shots-field">
+            <span class="shots-label">Saved in</span>
+            <div class="shots-pathbox">
+              <span class="shots-path" id="shots-path">&hellip;</span>
+              <button type="button" class="shots-btn" id="shots-copy">Copy</button>
+            </div>
+            <small id="shots-path-note">Where the images are saved. It is read-only here.</small>
+          </div>
+          <div class="shots-readout" aria-live="polite">
+            <div class="shots-stats">
+              <div class="shots-stat"><b id="shots-count">&ndash;</b><span>images</span></div>
+              <div class="shots-stat" title="Everything the images take on disk: the pictures, their previews and their records."><b id="shots-size">&ndash;</b><span>on disk</span></div>
+              <div class="shots-stat"><b id="shots-panes">&ndash;</b><span>terminals</span></div>
+            </div>
+            <div class="shots-bar" aria-hidden="true" title="The share of the folder that is sent images &mdash; what &ldquo;Clear sent images now&rdquo; would free."><i id="shots-bar" style="width:0%"></i></div>
+            <small id="shots-split">Loading&hellip;</small>
+          </div>
+
+          <div class="settings-field shots-field">
+            <span class="shots-label" id="shots-keep-label">Keep sent images</span>
+            <div class="shots-radios" role="radiogroup" aria-labelledby="shots-keep-label">
+              <input type="radio" name="shots-keep" id="shots-keep-7" value="7"><label for="shots-keep-7">7 days</label>
+              <input type="radio" name="shots-keep" id="shots-keep-30" value="30" checked><label for="shots-keep-30">30 days</label>
+              <input type="radio" name="shots-keep" id="shots-keep-90" value="90"><label for="shots-keep-90">90 days</label>
+            </div>
+            <small>Unsent drafts are always deleted after 24 hours. Closing a terminal deletes nothing.</small>
+            <span class="shots-saved" id="shots-keep-saved" aria-live="polite"></span>
+          </div>
+          <div class="shots-readout" id="shots-clear-area">
+            <span class="shots-label">Free up space</span>
+            <div><button type="button" class="shots-btn shots-danger" id="shots-clear" disabled>Clear sent images now</button></div>
+            <small>Images waiting in an open chat box are never deleted.</small>
+            <div class="shots-confirm" id="shots-confirm" role="alertdialog" aria-labelledby="shots-confirm-text" hidden>
+              <p id="shots-confirm-text"></p>
+              <div class="shots-confirm-row">
+                <button type="button" class="shots-btn shots-solid-danger" id="shots-confirm-yes">Delete</button>
+                <button type="button" class="shots-btn" id="shots-confirm-no">Cancel</button>
+              </div>
+            </div>
+            <span class="shots-toast" id="shots-toast" aria-live="polite"></span>
+          </div>
+        </div>
+        <p class="hint settings-bad shots-error" id="shots-error" hidden></p>
+
+      </div>
+    </section>
+
+    <!-- ================================================ AGENT SPAWN COMMANDS ================= -->
+    <section class="settings-section" data-section="spawn_commands">
+      <button type="button" class="section-header" aria-expanded="false" aria-controls="sec-spawn-commands">
+        <span class="section-chevron" aria-hidden="true"></span>
+        <img class="section-emblem" src="/static/section_icons/live_agent_cli.png?v={{ asset_v }}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'section-emblem section-emblem-fallback',textContent:'⌨'}))">
+        <span class="section-title">Agent spawn commands</span>
+        <span class="section-summary">per-CLI spawn argv · interactive + autonomous lanes</span>
+      </button>
+      <div class="section-body" id="sec-spawn-commands" hidden>
+        <p class="hint settings-section-note">The EXACT command each AI CLI is launched with — one box per CLI per lane. <strong>Saved immediately on change and applied without restarting: the NEXT spawn uses it; panes already open are unaffected.</strong> Precedence: env <code>&lt;CLI&gt;_BIN</code> &gt; the override typed here (its argv tail) &gt; the code default. The code defaults (<code>AGENT_ARGV</code> / <code>CREW_RUNTIMES</code> in config.py) are never rewritten by this page — <em>Reset</em> simply clears your override. Shell-quote any argument that contains spaces (e.g. <code>"/opt/my tools/claude" --flag</code>).</p>
+        <p class="hint settings-section-note">A WRONG flag makes the CLI exit before its TUI renders — the new pane just shows <strong>"exec failed"</strong>; the fix is that row's <em>Reset</em>. CLI-specific flags are NOT pre-validated (each CLI's flag set changes with versions, so there is no hardcoded list to check against). A box may point at a wrapper script — argv[0] need not be the CLI's own binary; a warning shows when it differs.</p>
+
+        <h2 class="settings-section-title">Interactive (+ buttons)</h2>
+        <p class="hint settings-section-note">What the "+ Claude / + Codex / …" buttons on the Live page launch. Today: claude, codex, opencode, hermes and grok carry NO auto-accept flag on purpose (manual panes still prompt — grok auto-approves via your <code>~/.grok/config.toml</code>, and opencode has no CLI auto-accept flag at all: its autonomy lives in <code>~/.config/opencode</code>); qwen carries its <code>--yolo</code> flag, antigravity its <code>--dangerously-skip-permissions</code>, and kimi its <code>--auto</code> (Never Ask mode), by explicit operator choice.</p>
+        <div id="sc-interactive" class="sc-rows"><p class="hint">Loading&hellip;</p></div>
+
+        <h2 class="settings-section-title">Autonomous (crew + crew train)</h2>
+        <p class="hint settings-section-note">What BOTH crew engines and the Crew Train spawn — ONE shared table on purpose, so one edit changes both (button / crew / crew-train all launch the same). <strong>Warning: removing the auto-accept flags means crew/train panes will STOP on permission prompts mid-run</strong> — you then answer them by hand via the Live page; adding flags is on you, and a wrong one shows up as "exec failed" exactly like above. opencode's entry is flagless because the CLI has no auto-accept flag (its crew autonomy comes from your <code>~/.config/opencode</code> config — without it, opencode crew panes prompt and wait for you).</p>
+        <div id="sc-autonomous" class="sc-rows"><p class="hint">Loading&hellip;</p></div>
+      </div>
+    </section>
+
+    <!-- ===================================================== CREW =============================== -->
+    <section class="settings-section" data-section="crew">
+      <button type="button" class="section-header" aria-expanded="false" aria-controls="sec-crew">
+        <span class="section-chevron" aria-hidden="true"></span>
+        <img class="section-emblem" src="/static/section_icons/crew.png?v={{ asset_v }}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'section-emblem section-emblem-fallback',textContent:'🤖'}))">
+        <span class="section-title">Crew</span>
+        <span class="section-summary">all-aboard + turn timeouts</span>
+      </button>
+      <div class="section-body" id="sec-crew" hidden>
+        <p class="hint settings-section-note">The two crew clocks: how long a crew waits for its roles to JOIN, and how long any one role's TURN may run. Both apply to the crew engines and the Crew Train. Saves immediately on change.</p>
+        <div class="settings-grid">
+          <label class="settings-field">
+            <span>Crew all-aboard timeout</span>
+            <input id="all-aboard-hours" type="number" min="0.001" max="720" step="0.25" inputmode="decimal">
+            <small>Hours before an unfilled crew times out waiting for its roles.</small>
+          </label>
+          <div class="settings-readout">
+            <span id="all-aboard-seconds">-</span>
+            <span id="settings-env" class="hint"></span>
+          </div>
+          <label class="settings-field">
+            <span>Crew turn timeout</span>
+            <input id="turn-timeout-hours" type="number" min="0.001" max="720" step="0.25" inputmode="decimal">
+            <small>Hours a role may go with NO visible progress before its turn is killed and the run blocked. The clock RESETS whenever the pane is working, so this is a stall limit, not a time budget — a coder may work for hours. Keep it generous: work happening outside the pane's own process tree (a nested validation crew) looks idle to the engine.</small>
+          </label>
+          <div class="settings-readout">
+            <span id="turn-timeout-seconds">-</span>
+            <span id="turn-timeout-env" class="hint"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== CREW TRAIN DEFAULTS =============== -->
+    <section class="settings-section" data-section="crew_train_defaults">
+      <button type="button" class="section-header" aria-expanded="false" aria-controls="sec-crew-train-defaults">
+        <span class="section-chevron" aria-hidden="true"></span>
+        <img class="section-emblem" src="/static/section_icons/crew_train.png?v={{ asset_v }}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'section-emblem section-emblem-fallback',textContent:'🚂'}))">
+        <span class="section-title">Crew Train defaults</span>
+        <span class="section-summary">role defaults · agent calibration · one shared catalog</span>
+      </button>
+      <div class="section-body" id="sec-crew-train-defaults" hidden>
+        <p class="hint settings-section-note">This is exactly what a fresh LOADOUT card on <a href="/train">Crew Train</a> starts with, persisted to <code>train/agent_config.json</code>'s <code>role_defaults</code>. Per-card &#9881; LOADOUT editing on the board still overrides these for that one card.</p>
+        <table class="settings-table" id="ctd-role-table">
+          <thead>
+            <tr><th>Role</th><th>Agent</th><th>Model</th><th>Effort</th></tr>
+          </thead>
+          <tbody id="ctd-role-tbody">
+            <tr><td colspan="4" class="hint">Loading&hellip;</td></tr>
+          </tbody>
+        </table>
+        <div class="settings-actions">
+          <button type="button" class="btn" id="ctd-save-btn">Save defaults</button>
+          <span id="ctd-save-status" class="hint" role="status"></span>
+        </div>
+        <p class="hint settings-section-note">auto = the line is OMITTED at departure; the CLI keeps its own default (claude's is currently Fable). Agent can never be set to auto here &mdash; a role must pick a real CLI.</p>
+
+        <h2 class="settings-section-title">Agent calibration &mdash; the shared model catalog</h2>
+        <p class="hint settings-section-note">Each CLI's <code>models</code>/<code>efforts</code> lists go stale when it ships new models. <b>Calibrate</b> opens that CLI (in a throwaway scratch pane, or reads its authoritative catalog for codex/qwen), reads its REAL current <code>/model</code> + <code>/effort</code> switch surface, and writes it back to <code>train/agent_config.json</code>. A probe that can't be parsed stores <b>nothing</b> — the old list survives and the error shows inline (never a fabricated list). One at a time; safe while a train runs (it touches only its own scratch pane). Models tinted <span class="ctd-pill ctd-pill-free">green</span> are <b>free</b> &mdash; they run without a key; the rest of opencode's catalog sits behind <code>Connect provider ctrl+a</code> and needs that provider's API key first. <b>Click a model to &#9733; star it</b> &mdash; the train's model pickers then offer only the starred ones for that agent; star none and they offer the whole catalog.</p>
+        <table class="settings-table" id="ctc-table">
+          <thead>
+            <tr><th>Agent</th><th>Models</th><th>Efforts</th><th>Calibrated</th><th></th></tr>
+          </thead>
+          <tbody id="ctc-tbody">
+            <tr><td colspan="5" class="hint">Loading&hellip;</td></tr>
+          </tbody>
+        </table>
+        <div class="settings-actions">
+          <button type="button" class="btn" id="ctc-all-btn">Calibrate all</button>
+          <span class="hint">Runs every agent <b>in turn</b> &mdash; each probe finishes before the next one starts (they share the scratch pane and the calibration lock). A failure is reported and skipped; the rest still run.</span>
+        </div>
+        <p id="ctc-result" class="hint ctc-log" role="status" hidden></p>
+
+        <h2 class="settings-section-title">Auto-feed</h2>
+        <p class="hint settings-section-note">When ON, the observatory's own conveyor engine notices &#128666; ON RAILS cards and departs them itself, one at a time &mdash; no need to run <code>python -m conveyor_engine --once --live</code> by hand. Default OFF: nothing departs itself until this is switched on.</p>
+        <div class="settings-actions">
+          <label class="le-check"><input id="ctd-autofeed" type="checkbox"><span>Auto-feed the rails (departs cards automatically)</span><span id="ctd-autofeed-readout" class="le-state">off</span></label>
+        </div>
+
+        <h2 class="settings-section-title">Landing (who merges/pushes a PASSed card)</h2>
+        <p class="hint settings-section-note">Default (both OFF): BRANCH-READY &mdash; the supervisor merges nothing; it leaves a landing summary and you merge the branch yourself. Turn on <b>Merge on pass</b> to let the supervisor merge a PASSed branch into the branch the card's repo is on (usually <code>main</code>), on this machine only &mdash; no push. <b>Push on merge</b> also pushes that branch to <code>origin</code>, then restarts the project's live service and checks it &mdash; it only does anything when Merge is also ON, and turning Merge off here also turns Push off. A change here applies to the next card that leaves the rails; a card already running keeps the setting it left with.</p>
+        <div class="settings-actions">
+          <label class="le-check"><input id="ctd-merge-on-pass" type="checkbox"><span>Merge on pass (supervisor merges the PASSed branch into the repo's current branch, locally)</span><span id="ctd-merge-on-pass-readout" class="le-state">off</span></label>
+        </div>
+        <div class="settings-actions">
+          <label class="le-check"><input id="ctd-push-on-merge" type="checkbox"><span>Push on merge (also pushes that branch to <code>origin</code> and restarts the live service &mdash; needs Merge on)</span><span id="ctd-push-on-merge-readout" class="le-state">off</span></label>
+        </div>
+
+        <h2 class="settings-section-title">Backup coder</h2>
+        <p class="hint settings-section-note">A card that has a backup coder (CO2) moves to it by itself when the auditor or supervisor would send the work back more than this many times in total. At 2, the third time back goes to the backup coder, which picks up the work on the branch. Cards with no backup coder are not affected, and the auditor and <code>trainctl switch-coder</code> can still switch sooner. Every card uses this number unless it sets its own under its CO2 row in Loadout, and a change here also reaches cards that are already running.</p>
+        <div class="settings-actions">
+          <label class="le-num"><span>Switch after</span><input id="ctd-coder-switch-after" type="number" min="1" max="5" step="1" value="2" inputmode="numeric"><span>times back (1 to 5)</span></label>
+        </div>
+
+        <h2 class="settings-section-title">Pane autoclose</h2>
+        <p class="hint settings-section-note">When ON, a run that reaches &#9989; SHIPPED closes its own three panes (only the panes recorded in that run's <code>run.json</code>, and only once each has settled idle). Default OFF: panes stay open after a ship until closed by hand.</p>
+        <div class="settings-actions">
+          <label class="le-check"><input id="ctd-autoclose" type="checkbox"><span>Auto-close a SHIPPED run's panes</span><span id="ctd-autoclose-readout" class="le-state">off</span></label>
+          <label class="le-num"><span>Close after</span><input id="ctd-autoclose-delay" type="number" min="0" max="1440" step="1" value="15" inputmode="numeric"><span>minutes</span></label>
+        </div>
+        <p class="hint settings-section-note">Panes close <b><span id="ctd-autoclose-delay-readout">15</span> minutes after SHIPPED</b> (default 15) &mdash; gives the supervisor time to finish merge+push. 0 closes them at the next sweep (within seconds of the ship). Max 1440 (24h).</p>
+        <p class="hint settings-section-note"><b>This one timer also gates the next departure.</b> Once a SHIPPED run's panes close, the next train departs from the rails &mdash; a queued card is HELD (loudly, on the &#128649; On&nbsp;Rails column) while the shipped run is still landing, because its supervisor is merging, pushing and deploy-restarting the observatory the conveyor engine runs inside. With autoclose <b>ON</b>, the supervisor signs its landing off the moment its checklist ends, which closes that run's panes early &mdash; so the gap between trains is the <i>actual</i> landing (~2&ndash;3 min) and the delay above is only the ceiling for a landing that never signs off. With autoclose <b>OFF</b> no pane ever closes, so the next train waits out that same delay before departing: the rails never open onto a landing, and this is the one knob that tunes the wait.</p>
+
+      </div>
+    </section>
+
+    <!-- ===================================================== CREW TRAIN — AGENT CALIBRATION ==== -->
+
+    <!-- ===================================================== HOLY CENTER — LOCAL LLM =========== -->
+    <section class="settings-section" data-section="holy_center">
+      <button type="button" class="section-header" aria-expanded="false" aria-controls="sec-holy-center">
+        <span class="section-chevron" aria-hidden="true"></span>
+        <img class="section-emblem" src="/static/section_icons/holy_center.png?v={{ asset_v }}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'section-emblem section-emblem-fallback',textContent:'🏛'}))">
+        <span class="section-title">Holy Center — Local LLM</span>
+        <span class="section-summary">planning · crew sending</span>
+      </button>
+      <div class="section-body" id="sec-holy-center" hidden>
+        <p class="hint settings-section-note">Two independent switches for the local baker on <a href="/talk">HologramChat</a>. <strong>Both default ON; changes save immediately and take effect with no restart.</strong> The stamp is still the real per-plan gate — stamping stays a human-only desk action, never a setting. Emergency floor: booting with <code>HOLY_CENTER_ARM_LAUNCH=0</code> forces <em>Crew sending</em> OFF regardless of the switch below.</p>
+        <div class="settings-grid holy-center-grid">
+          <div class="le-field">
+            <label class="le-check"><input id="hc-planning" type="checkbox"><span>Local LLM planning</span><span id="hc-planning-readout" class="le-state">on</span></label>
+            <small>The baker may use its planning tools: bake ideas into specs, save plans, list/read plans, suggest crews. <strong>OFF</strong> = /talk local chat still works, but all planning tools + Save-plan are refused (&ldquo;planning disabled&rdquo;).</small>
+          </div>
+          <div class="le-field">
+            <label class="le-check"><input id="hc-sending" type="checkbox"><span>Crew sending</span><span id="hc-sending-readout" class="le-state">on</span></label>
+            <small>The baker may LAUNCH crews &mdash; on STAMPED plans only, exactly as sealed at stamp time. <strong>OFF</strong> = launch_crew always dry-runs (shows the command, starts nothing). Stamping itself is always human-only.</small>
+            <small id="hc-floor-note" class="hint settings-bad" hidden>&#9940; Forced OFF by <code>HOLY_CENTER_ARM_LAUNCH=0</code> (emergency floor). Your saved choice is kept but ignored until the env var is cleared and the server restarts.</small>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== WAVEFRONT — LOCAL SOLDIER ======== -->
+    <section class="settings-section" data-section="wavefront_soldier">
+      <button type="button" class="section-header" aria-expanded="false" aria-controls="sec-wavefront-soldier">
+        <span class="section-chevron" aria-hidden="true"></span>
+        <img class="section-emblem" src="/static/section_icons/wavefront_soldier.png?v={{ asset_v }}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'section-emblem section-emblem-fallback',textContent:'🪖'}))">
+        <span class="section-title">Wavefront — Local Soldier</span>
+        <span class="section-summary">release from jail · coding workspace · allowed commands (in jail / out of jail) · workspace containment · custom commands</span>
+      </button>
+      <div class="section-body" id="sec-wavefront-soldier" hidden>
+        <p class="hint settings-section-note">Controls for the local-LLM soldier the observatory spawns with <strong>+ Local LLM</strong>. <strong>Changes save immediately and apply to the NEXT spawn</strong> — running panes are untouched. Empty/off here = today's behavior exactly.</p>
+
+        <!-- Release from jail -->
+        <div class="wf-release">
+          <label class="le-check"><input id="wf-release-jail" type="checkbox"><span>Release local AI from jail</span><span id="wf-release-jail-readout" class="le-state">jailed</span></label>
+          <p class="hint settings-bad wf-warning">&#9888; If released, the local LLM can run commands without asking and can perform dangerous acts. Do not release it unless you know how to work with smaller language models.</p>
+        </div>
+
+        <!-- Workspace picker -->
+        <div class="settings-grid wavefront-grid">
+          <label class="settings-field">
+            <span>Coding workspace</span>
+            <input id="wf-workspace" type="text" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="~/agent_observatory_v1/sandbox">
+            <small>Where a new soldier codes. Shown in <code>~/…</code> form (your username is never stored or displayed). Absolute paths under home contract to <code>~/…</code> automatically. Leave blank to use the default.</small>
+          </label>
+          <div class="settings-readout">
+            <span id="wf-workspace-badge" class="wf-badge" data-state="bad">—</span>
+            <span id="wf-workspace-source" class="hint"></span>
+            <span id="wf-workspace-env" class="hint"></span>
+          </div>
+        </div>
+
+        <!-- Exec allowlists — the tick GRID (two-allowlists card) -->
+        <div class="wf-allowlist">
+          <div class="wf-grid-head">
+            <h2 class="settings-section-title">Allowed commands</h2>
+            <div class="wf-grid-actions">
+              <button type="button" id="wf-safe-defaults" class="wf-grid-btn" title="Tick the everyday look-around commands in the IN JAIL column">Tick the safe defaults (in jail)</button>
+            </div>
+          </div>
+          <p class="hint settings-section-note">Which commands the soldier's own <code>bash</code> tool may run <strong>without asking</strong>. Two independent answers per command:
+            <strong>IN JAIL</strong> applies while the soldier is jailed (the checkbox above is OFF); <strong>OUT OF JAIL</strong> is the <em>ceiling</em> that applies only when it is ON.
+            Nothing is ticked by default &mdash; all-empty = today's behavior exactly (everything approval-gated in jail; blanket auto-approve once released).
+            Tick something in OUT OF JAIL and a released soldier may auto-run <em>only</em> those; anything else falls back to the approval prompt rather than being refused.
+            Matching is on the command's <strong>leading words</strong> (<code>pip install</code> matches <code>pip install pygame</code>, not <code>pip uninstall</code>), and any command containing shell control characters (<code>; &amp; &amp;&amp; || | ` $( &gt; &lt;</code>) never matches as a prefix &mdash; only an identical full line does.</p>
+          <table class="wf-grid">
+            <thead>
+              <tr><th>Command</th><th class="wf-col-tick">In jail</th><th class="wf-col-tick">Out of jail</th></tr>
+            </thead>
+            <tbody id="wf-grid-body"></tbody>
+          </table>
+          <div class="wf-custom-add">
+            <input id="wf-custom-cmd" type="text" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="add a command that isn't in the list above (e.g. `make test`)">
+            <button type="button" id="wf-custom-add" class="wf-grid-btn">+ Add</button>
+          </div>
+          <p class="hint" id="wf-custom-hint">Added commands appear as a row in the grid, marked <strong>custom</strong>, and are ticked from there. Anything that names a shell, an exec wrapper or a network client is marked &#9888; automatically.</p>
+
+          <!-- Argument containment -->
+          <div class="wf-confine">
+            <label class="le-check"><input id="wf-confine-exec" type="checkbox"><span>Confine allowed commands to the workspace</span><span id="wf-confine-readout" class="le-state">on</span></label>
+            <p class="hint">A ticked command whose arguments resolve <strong>outside</strong> the coding workspace falls back to the approval prompt &mdash; <code>ls</code>, <code>ls .</code>, <code>ls subdir</code> run free; <code>ls /etc</code>, <code>cat ~/.ssh/id_rsa</code>, <code>cat ../../secrets</code> ask first. <code>..</code> and symlinks are resolved before comparing, and anything unresolvable counts as outside. Untick it if you want a genuinely unrestricted local LLM.
+              <strong>&#9888; A ticked escape-class command ignores this entirely</strong> &mdash; a shell can name any path, so containment cannot bind it.</p>
+          </div>
+          <p class="hint settings-bad wf-effective" id="wf-effective-note" hidden></p>
+        </div>
+
+        <!-- Custom commands -->
+        <div class="wf-commands">
+          <div class="wf-commands-head">
+            <h2 class="settings-section-title">Custom commands</h2>
+            <button type="button" id="wf-add-command" class="btn wf-add">+ Add command</button>
+          </div>
+          <p class="hint settings-section-note">Named shortcuts the soldier can run: type <code>/&lt;name&gt;</code> in the pane and it runs the command line <strong>verbatim</strong>, in the workspace above, with the soldier's own privileges. They also appear in the pane's <code>/help</code>. Name = letters/digits/<code>_</code>/<code>-</code> (no spaces); the command is what will run — shown exactly.</p>
+          <div id="wf-commands-list" class="wf-commands-list"></div>
+          <p id="wf-commands-empty" class="hint" hidden>No custom commands — the soldier behaves exactly as today.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= HOLOGRAMCHAT ================= -->
+    <section class="settings-section" data-section="holo_surface">
+      <button type="button" class="section-header" aria-expanded="false" aria-controls="sec-holo-surface">
+        <span class="section-chevron" aria-hidden="true"></span>
+        <img class="section-emblem" src="/static/section_icons/holochat_voice.png?v={{ asset_v }}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'section-emblem section-emblem-fallback',textContent:'🎙'}))">
+        <span class="section-title">HologramChat</span>
+        <span class="section-summary">desktop app · Station · voice services</span>
+      </button>
+      <div class="section-body" id="sec-holo-surface" hidden>
+        <p class="hint settings-section-note">HologramChat is the desktop app: floating talking heads and
+          the <strong>HologramChat Station</strong>. Its speaking engine, transcription engine and
+          hands-free pause are set in the two sections below <em>or</em> in the Station&rsquo;s own
+          Settings tab &mdash; one saved value, shown in both. Microphone, speaker, local model and
+          keyboard shortcuts stay in the Station. Head faces and per-head voices are on the
+          <a href="/gcg-gallery">HGC Gallery</a>.</p>
+        <div class="settings-grid holo-desktop-grid">
+          <div class="le-field">
+            <span class="le-word-label">Desktop app</span>
+            <div class="holo-chips" id="holo-desktop-chips">
+              <span class="holo-chip" id="holo-chip-installed">checking&hellip;</span>
+              <span class="holo-chip" id="holo-chip-handler"></span>
+              <span class="holo-chip" id="holo-chip-running"></span>
+            </div>
+            <div class="holo-actions">
+              <a class="btn holo-open" href="/talk" data-hologramchat="ask" aria-haspopup="dialog" aria-expanded="false">Open HologramChat</a>
+              <a class="btn" href="/talk">Setup &amp; status</a>
+            </div>
+            <small id="holo-station-status" class="holo-status-lines">checking&hellip;</small>
+          </div>
+          <div class="le-field">
+            <label class="le-check"><input id="suite-start-voice" type="checkbox" checked><span>Start voice with the suite</span><span id="suite-start-voice-readout" class="le-state on">on</span></label>
+            <small>When ON, starting the suite (and every observatory restart &mdash; the Restart UI button, a train landing) also starts the voice services: speech-to-text, the voice sidecar, and Chatterbox if installed. <strong>OFF</strong> = they are not started; HologramChat works as text only. Voice that is already running keeps running through an observatory restart, and is stopped (and stays off) by a full suite restart or an update. Saves immediately; applies at the next start or restart. The installer installs voice either way.</small>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================ HOLOGRAMCHAT — SPEECH-TO-TEXT + LISTENING ============== -->
+    <section class="settings-section" data-section="holochat_voice">
+      <button type="button" class="section-header" aria-expanded="false" aria-controls="sec-holochat-voice">
+        <span class="section-chevron" aria-hidden="true"></span>
+        <img class="section-emblem" src="/static/section_icons/holochat_voice.png?v={{ asset_v }}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'section-emblem section-emblem-fallback',textContent:'🎙'}))">
+        <span class="section-title">HologramChat — speech-to-text</span>
+        <span class="section-summary">desktop app · transcription engine · hands-free pause</span>
+      </button>
+      <div class="section-body" id="sec-holochat-voice" hidden>
+        <p class="hint settings-section-note">How the <strong>desktop HologramChat</strong> (floating heads and
+          the Station) listens. These are the <strong>same saved values</strong> the Station&rsquo;s own
+          Settings tab shows: change either one and the other follows within seconds. Saved by the
+          Observatory (<code>operator_settings.yaml</code>, <code>holo</code>) and used for your
+          <strong>next</strong> recording &mdash; no restart. The Station&rsquo;s longest-message limit,
+          early end of turn and microphone choice stay in the Station.</p>
+        <div class="settings-grid holochat-voice-grid">
+          <div class="le-field">
+            <label class="le-word-label" for="voice-engine">Transcription engine</label>
+            <select id="voice-engine">
+              <option value="">Service default (Parakeet)</option>
+              <option value="parakeet">Parakeet</option>
+              <option value="nemotron">Nemotron</option>
+            </select>
+            <span id="voice-engine-readout" class="le-state">&mdash;</span>
+            <div class="holo-engine-detail" id="stt-status">checking speech-to-text&hellip;</div>
+            <small>Parakeet is fast and the default. Nemotron is more robust to accents but needs the
+              CUDA speech-to-text install; selected without it, recordings fail rather than
+              quietly using another engine. The line above says which engines can run here and
+              what your next recording will really get; each transcript also names the engine
+              that ran.</small>
+          </div>
+          <div class="le-field">
+            <label class="le-word-label" for="vad-silence">Pause that ends a hands-free turn</label>
+            <select id="vad-silence">
+              <option value="400">0.4 s &mdash; snappy; may clip a slow start</option>
+              <option value="600">0.6 s</option>
+              <option value="800">0.8 s &mdash; native-speed turn-taking</option>
+              <option value="1000">1 s</option>
+              <option value="1200">1.2 s &mdash; still feels responsive</option>
+              <option value="1500">1.5 s</option>
+              <option value="2000">2 s &mdash; unhurried</option>
+              <option value="3000" selected>3 s &mdash; relaxed (default)</option>
+              <option value="4000">4 s</option>
+              <option value="5000">5 s</option>
+              <option value="6000">6 s &mdash; long thinking pauses</option>
+            </select>
+            <span id="vad-silence-readout" class="le-state">&mdash;</span>
+            <small>How long you must stay quiet before the hands-free channel sends your words.
+              Shorter answers faster but can cut a sentence at a natural pause. Hold-to-talk is
+              unaffected.</small>
+          </div>
+        </div>
+        <p class="hint" id="holo-voice-migration" hidden></p>
+      </div>
+    </section>
+
+    <!-- ===================================================== HOLOGRAMCHAT — VOICE (TTS) ======== -->
+    <section class="settings-section" data-section="holochat_tts">
+      <button type="button" class="section-header" aria-expanded="false" aria-controls="sec-holochat-tts">
+        <span class="section-chevron" aria-hidden="true"></span>
+        <img class="section-emblem" src="/static/section_icons/holochat_voice.png?v={{ asset_v }}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'section-emblem section-emblem-fallback',textContent:'🔊'}))">
+        <span class="section-title">HologramChat — voice (TTS)</span>
+        <span class="section-summary">desktop app · speaking engine · install / start</span>
+      </button>
+      <div class="section-body" id="sec-holochat-tts" hidden>
+        <p class="hint settings-section-note">Which engine <strong>speaks</strong> the desktop
+          HologramChat&rsquo;s replies &mdash; for the Station, both floating heads and the
+          <a href="/gcg-gallery">HGC Gallery</a>&rsquo;s voice picker. The Station&rsquo;s Settings tab shows
+          and changes the same saved choice. The next reply uses it, in the selected head&rsquo;s own
+          voice for that engine (set per head, per engine, on the HGC Gallery). A head with no
+          Chatterbox voice says so instead of borrowing another voice, and an engine that cannot
+          speak reports the failure &mdash; nothing is silently substituted.</p>
+        <div class="settings-grid holochat-tts-grid">
+          <div class="le-field">
+            <label class="le-word-label" for="tts-engine">Speaking engine</label>
+            <select id="tts-engine">
+              <option value="kokoro">Kokoro</option>
+              <option value="chatterbox">Chatterbox (voice-cloned heads)</option>
+            </select>
+            <span id="tts-engine-readout" class="le-state">&mdash;</span>
+            <small>Choosing an installed engine that is stopped starts it, and installing the
+              selected engine starts it when the install finishes. Opening this page never
+              installs or starts anything.</small>
+          </div>
+          <div class="le-field">
+            <span class="le-word-label">Engines</span>
+            <div class="holo-engines" id="holo-engines">checking&hellip;</div>
+            <small><a id="voice-credits-link" href="/credits/voice">Credits &amp; third-party licenses</a>
+              &mdash; the voice engines&rsquo;, models&rsquo; and voice data&rsquo;s licenses and attributions.</small>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================== CHAT HISTORY — TRANSCRIPT SOURCE == -->
+    <section class="settings-section" data-section="chat_history">
+      <button type="button" class="section-header" aria-expanded="false" aria-controls="sec-chat-history">
+        <span class="section-chevron" aria-hidden="true"></span>
+        <img class="section-emblem" src="/static/section_icons/chat_history.png?v={{ asset_v }}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'section-emblem section-emblem-fallback',textContent:'📜'}))">
+        <span class="section-title">Chat history</span>
+        <span class="section-summary">conversation transcript source &middot; screen | provider</span>
+      </button>
+      <div class="section-body" id="sec-chat-history" hidden>
+        <p class="hint settings-section-note"><strong>Conversation transcript source</strong> for <em>newly spawned claude, codex, kimi, qwen, grok, opencode, hermes and antigravity panes</em>. <em>Screen</em> (default) = today's behaviour: the ~8s screen sweep parses the rendered terminal. <em>Provider</em> = the pane's Conversation is read from the CLI's own session store &mdash; typed records instead of pixel guessing. claude is bound at spawn by a minted session id; codex, kimi, qwen, grok, opencode, hermes and antigravity are bound after spawn by the transcript evidence their own process holds open &mdash; codex's rollout file / thread-writer lock, kimi's session directory while it writes, qwen's chat JSONL while it flushes, grok's session directory (the chat history, its lock sidecar and the events stream all name the one session), opencode's held <code>opencode.db</code> (one SQLite store for every session, so it names the store; the ledger prompt binder names the session inside it, over the store's own cwd/time-narrowed rows), hermes' held <code>state.db</code> (also one SQLite store for every session; the session inside it is named by the store's own narrowing &mdash; the session row's recorded launch cwd plus its first-turn creation time inside the pane's lifetime, subagent/handoff children excluded &mdash; no prompts needed, and more than one candidate is a refusal, never newest-wins), antigravity's own SessionStart hook (one named hook merged into <code>~/.gemini/config/hooks.json</code> at spawn — never clobbered, other entries untouched; its payload carries the conversation id + transcript path verbatim into a per-pane ledger, with a launch-time <code>/hooks</code> canary that must pass or the pane falls back visibly; the pane's held <code>presence/&lt;conversationId&gt;.lock</code> corroborates) &mdash; with the ledger prompt binder as a refusal-first fallback for the five prompt-bound lanes. Applies to panes spawned <b>after</b> the switch; a running pane keeps the source it started with, forever (no mid-session switching). Other CLIs, hand-started panes and resumed/forked sessions always use the screen path. If provider binding fails for a pane, it permanently falls back to screen and says so in its payload.</p>
+        <div class="le-field">
+          <div class="tx-filter" id="ch-source" role="group" aria-label="Conversation transcript source">
+            <button type="button" class="seg on" data-src="screen">Screen</button>
+            <button type="button" class="seg" data-src="provider">Provider</button>
+          </div>
+          <span id="ch-source-readout" class="le-state">screen</span>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="/static/obs_header.js?v={{ asset_v }}"></script>
+  <script src="/static/update_pill.js?v={{ asset_v }}"></script>
+  <script src="/static/settings.js?v={{ asset_v }}"></script>
+</body>
+</html>

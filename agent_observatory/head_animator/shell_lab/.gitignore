@@ -1,0 +1,16 @@
+# Regenerable dissection artifacts — rebuild with tools/extract_bundle.py.
+# (Comments MUST be on their own line; git .gitignore has no inline comments.)
+
+# byte copy of the live shell (dissection input)
+_source_snapshot.html
+
+# decoded manifest binaries (three.js r128, dc-runtime, 9 woff2)
+extracted/assets/
+
+# smoke-test screenshot artifact (regenerable)
+tools/_smoke_shot.png
+
+# determinism / ball-never proof artifacts (regenerable via tools/dual_v2.py)
+tools/_dual_shot.png
+tools/_ballnever_midload.png
+tools/_dual_harness.html

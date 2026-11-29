@@ -1,0 +1,9 @@
+# keep the repo to source only
+.venv/
+__pycache__/
+*.pyc
+*.pid
+*.log
+sandbox/*
+!sandbox/.gitkeep
+/tmp/

@@ -1,0 +1,17 @@
+{% set nav_prefix = "    " if nav_active == "live_pty" else "      " -%}
+{{ nav_prefix }}<a class="nav-link{% if nav_active == "live" %} active{% endif %}" href="/">Current Live Sessions</a>
+{{ nav_prefix }}<a class="nav-link{% if nav_active == "live_pty" %} active{% endif %}" href="/live_pty">Terminal Page</a>
+{{ nav_prefix }}<a class="nav-link{% if nav_active == "crew" %} active{% endif %}" href="/crew">Crew Deck</a>
+{{ nav_prefix }}<a class="nav-link{% if nav_active == "train" %} active{% endif %}" href="/train">Crew Train</a>
+{% set hub_installed = space_hub_present() -%}
+{{ nav_prefix }}<a class="nav-link{% if nav_active == "space_hub" %} active{% endif %}" href="/space-hub" data-installed="{{ 'true' if hub_installed else 'false' }}">Space Hub</a>
+{% set gcf_installed = gamecraft_foundry_present() -%}
+{{ nav_prefix }}<a class="nav-link{% if nav_active == "gcf" %} active{% endif %}" href="/gcf" title="Gamecraft Foundry" data-gcf-installed="{{ 'true' if gcf_installed else 'false' }}">GCF</a>
+{{ nav_prefix }}<a class="nav-link{% if nav_active == "closed" %} active{% endif %}" href="/closed">Closed Sessions</a>
+{{ nav_prefix }}<a class="nav-link{% if nav_active == "gallery" %} active{% endif %}" href="/gallery">CLI Gallery</a>
+{{ nav_prefix }}<a class="nav-link{% if nav_active == "gcg_gallery" %} active{% endif %}" href="/gcg-gallery">HGC Gallery</a>
+{{ nav_prefix }}<a class="nav-link{% if nav_active == "talk" %} active{% endif %}" data-hologramchat="ask" aria-haspopup="dialog" aria-expanded="false" title="Opens HologramChat on your desktop: pick the floating heads or the Station (switches the running app, or starts it)" href="/talk">HologramChat</a>
+{{ nav_prefix }}<a class="nav-link{% if nav_active == "lab" %} active{% endif %}" href="/lab">LAB</a>
+{{ nav_prefix }}<a class="nav-link{% if nav_active == "research" %} active{% endif %}" href="/research">Research</a>
+{{ nav_prefix }}<a class="nav-link{% if nav_active == "settings" %} active{% endif %}" href="/settings">Settings</a>
+{{ nav_prefix }}<script src="/static/hologramchat_tab.js?v={{ asset_v }}" defer></script>{#- HologramChat tab -> desktop Station activation (one owner, every page). -#}

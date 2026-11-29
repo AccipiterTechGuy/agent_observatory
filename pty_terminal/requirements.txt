@@ -1,0 +1,15 @@
+# Native Windows PTY support is kernel32 ConPTY via ctypes and intentionally has
+# no pywinpty/pywin32 dependency. This shared requirements file therefore installs
+# the same core tier on Linux, macOS, and Windows.
+fastapi==0.136.3
+httpx==0.28.1
+pydantic==2.13.4
+pydantic_core==2.46.4
+# 1.3.1 (was 1.2.1, security audit 2026-11-14): lowest release clearing GHSA-82w8-qh3p-5jfq
+# (high, fixed 1.3.1) and GHSA-jp82-jpqv-5vv3 (low, fixed 1.3.0). Same pin as
+# agent_observatory/requirements.txt — keep the two in step.
+starlette==1.3.1
+uvicorn==0.49.0
+websockets==16.0
+pyte==0.8.2
+psutil==5.9.8

@@ -1,0 +1,1130 @@
+/* Crew Train — a spec-conveyor TODO board (6 columns, drag-and-drop cards).
+   Page-local styles so it stays isolated from app.css, reusing the shared
+   palette vars (--bg, --col-bg, --border, --text*, --accent) for one-system look.
+   Holo accent = the same cyan/blue the nav + section emblems use. T1.5 = the
+   ⚙ LOADOUT column (per-role agent/model/reasoning + seal), still UI-only. */
+:root { --train-holo: #5fd0ff; --train-holo-dim: rgba(95,208,255,.16);
+        --train-seal: #b28cff; --train-seal-dim: rgba(178,140,255,.14);
+        /* 🎫 TRACK ID — 8 fixed dependency-lane hues (finalized mid-flight 2026-07-05, up
+           from 5), each void-readable and visibly distinct. Deliberately OFF the
+           BLOCKED coral (#ff6b6b), the seal lavender (#b28cff), and the holo cyan
+           (#5fd0ff): red / royal-blue / green / amber / violet(deeper than seal) /
+           orange / teal(green-shifted, NOT cyan) / magenta-pink. (Navy rejected —
+           invisible on the void.) */
+        --track-1: #ff4d4d; --track-2: #4d8dff; --track-3: #46c96a; --track-4: #ffd23d;
+        --track-5: #a855f7; --track-6: #ff8f2e; --track-7: #1fc9b0; --track-8: #ff5cc8; }
+html, body { height: 100%; }
+/* page must always be able to scroll — the board's row height auto-sizes to its
+   tallest column, and a long DESIGNING card (or many cards) can exceed the viewport;
+   previously only opening the role-prompts panel enabled body scroll, so any other
+   overflow was silently clipped (observed 2026-07-12: "cant see whole page"). */
+body { display: flex; flex-direction: column; background: var(--bg); overflow-y: auto; }
+
+/* ---- top bar (section emblem · title · new-card · conveyor state) -------- */
+.train-topbar {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 22px 10px; flex-wrap: wrap;
+}
+.train-topbar .section-title { color: var(--train-holo); font-size: 16px; }
+.train-sub { font-size: 12px; color: var(--text-3); letter-spacing: .2px; }
+.train-state {
+  font-size: 11.5px; color: var(--text-2); font-family: var(--mono);
+  background: rgba(255,255,255,.03); border: 1px solid var(--border);
+  border-radius: 999px; padding: 4px 11px; display: inline-flex; align-items: center; gap: 6px;
+  white-space: nowrap;
+}
+.train-state .dot {
+  width: 8px; height: 8px; border-radius: 50%; background: var(--idle);
+  box-shadow: 0 0 6px var(--idle);
+}
+/* TRAIN-MODULE: AUTO-FEED arming lever — SOLID PURPLE like the seal/New-card buttons
+   (solid purple so the lever is visible); art-swappable. */
+.tc-feedswitch {
+  display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+  background: rgba(178,140,255,.10); border: 1px solid rgba(178,140,255,.55);
+  border-radius: 999px; padding: 4px 12px 4px 5px;
+  box-shadow: 0 0 8px rgba(178,140,255,.2);
+}
+.tc-feedswitch:hover { border-color: #cbb2ff; box-shadow: 0 0 14px rgba(178,140,255,.45); }
+.tc-feedswitch-track {
+  width: 46px; height: 22px; border-radius: 999px; position: relative;
+  background: rgba(178,140,255,.16); border: 1px solid rgba(178,140,255,.45);
+  transition: background .18s ease, box-shadow .18s ease;
+}
+.tc-feedswitch-knob {
+  position: absolute; top: 1px; left: 2px; width: 18px; height: 18px;
+  border-radius: 50%; background: #7d68a8; display: flex; align-items: center;
+  justify-content: center; font-size: 11px; line-height: 1;
+  transition: left .18s ease, background .18s ease;
+}
+.tc-feedswitch[data-state="on"] .tc-feedswitch-track {
+  background: #b28cff; border-color: #cbb2ff;
+  box-shadow: 0 0 14px rgba(178,140,255,.65);
+}
+.tc-feedswitch[data-state="on"] .tc-feedswitch-knob {
+  left: 24px; background: #f3edff; box-shadow: 0 0 6px #fff;
+}
+.tc-feedswitch-lbl { font-size: 11.5px; color: #d9c9ff; font-family: var(--mono); font-weight: 700; white-space: nowrap; }
+.tc-feedswitch-lbl b { color: #a08cc8; }
+.tc-feedswitch[data-state="on"] .tc-feedswitch-lbl b { color: #140f1f; background: #b28cff; padding: 1px 7px; border-radius: 6px; }
+/* TRAIN-MODULE: ⏹ STOP button — DANGER styling (red/amber), deliberately distinct from
+   the purple AUTO-FEED lever. Only rendered while a run is live (JS toggles [hidden]). */
+.tc-stop {
+  display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
+  background: rgba(255,90,80,.12); border: 1px solid rgba(255,120,90,.7);
+  border-radius: 999px; padding: 5px 14px; color: #ffd9cf;
+  font-family: var(--mono); font-weight: 800; font-size: 11.5px; letter-spacing: .4px;
+  box-shadow: 0 0 10px rgba(255,90,60,.28);
+  transition: background .15s ease, box-shadow .15s ease, border-color .15s ease;
+}
+.tc-stop:hover { background: rgba(255,90,80,.22); border-color: #ff9a70; box-shadow: 0 0 16px rgba(255,90,60,.55); }
+.tc-stop[disabled] { opacity: .5; cursor: default; box-shadow: none; }
+/* the bare [hidden] attribute LOSES to .tc-stop's display:inline-flex (class > UA sheet),
+   so ⏹ STOP stayed visible when idle — force it off so it truly disappears with no live
+   run (when nothing running, hide stop). */
+.tc-stop[hidden] { display: none; }
+.tc-stop-ico { font-size: 13px; line-height: 1; color: #ff8a6a; }
+/* ⟳ Restart obs — restarts the whole observatory (crew-train engine + UI) via the shared
+   .btn.restart-ui handler (obs_header.js → POST /api/ui/restart). Lives here, next to the
+   AUTO-FEED lever, because a stalled run is spotted from THIS bar — an obs restart runs the
+   startup orphan sweep that frees a run whose driver died mid-landing. Calm cyan: not the
+   purple arming lever, not the red danger STOP. */
+.btn.tc-restart {
+  display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
+  background: rgba(90,175,255,.12); border: 1px solid rgba(110,180,255,.7);
+  border-radius: 999px; padding: 5px 14px; color: #d6ecff;
+  font-family: var(--mono); font-weight: 800; font-size: 11.5px; letter-spacing: .4px;
+  box-shadow: 0 0 10px rgba(90,150,255,.25); text-decoration: none; line-height: 1;
+  transition: background .15s ease, box-shadow .15s ease, border-color .15s ease;
+}
+.btn.tc-restart:hover { background: rgba(90,175,255,.22); border-color: #8ac0ff; box-shadow: 0 0 16px rgba(90,150,255,.5); }
+.btn.tc-restart[disabled] { opacity: .5; cursor: default; box-shadow: none; }
+/* live-crew count badge — reuses .train-state's mono/muted pill; dims to near-invisible at
+   0 (nothing to spot), a plain accent color while >0 (a glance-worthy build-up signal), and
+   a dim "—" while the read failed/unknown (never a false zero). */
+.tc-live-count[data-live="0"], .tc-live-count[data-live="unknown"] { opacity: .45; }
+.tc-live-count[data-live="n"] .dot { background: #8ac0ff; box-shadow: 0 0 6px #8ac0ff; }
+/* engine-running light — 🟢 PULSES while a run is live; 🟡 steady YELLOW (NO blink) when
+   idle / armed-but-not-running (decided 2026-07-06). data-live=1 (green pulse) is set by JS
+   only while a card is in_progress; the default below is the idle look. */
+.tc-engine-light {
+  width: 12px; height: 12px; border-radius: 50%; display: inline-block;
+  background: #e0b23a; border: 1px solid #f2cf5c;
+  box-shadow: 0 0 4px rgba(224,178,58,.5);
+}
+.tc-engine-light[data-live="1"] {
+  background: #33e08a; border-color: #7dffc0;
+  animation: tc-engine-pulse 1.15s ease-in-out infinite;
+}
+@keyframes tc-engine-pulse {
+  0%, 100% { box-shadow: 0 0 3px rgba(51,224,138,.5); opacity: .55; }
+  50%      { box-shadow: 0 0 12px rgba(51,224,138,.95), 0 0 20px rgba(51,224,138,.5); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tc-engine-light[data-live="1"] { animation: none; box-shadow: 0 0 10px rgba(51,224,138,.8); opacity: 1; }
+}
+/* The [+ New card] button pinned at the top of the DESIGNING column — same
+   REAL-button design as the seal (solid purple; the topbar text version was
+   so subtle the human had to guess where to click — observed 2026-07-05). */
+.btn.tc-newcard {
+  display: block; margin: 2px 8px 9px; text-align: center;
+  background: #b28cff;
+  border: 1px solid #cbb2ff;
+  color: #140f1f; font-weight: 800; font-size: 12px; letter-spacing: .4px;
+  padding: 8px 14px; border-radius: 9px; cursor: pointer;
+  box-shadow: 0 0 10px rgba(178,140,255,.35);
+}
+.btn.tc-newcard:hover {
+  background: #c9b4ff; box-shadow: 0 0 16px rgba(178,140,255,.6);
+}
+
+/* 🎫 TRACK LEGEND — topbar strip so the 8 track colors read as a feature, not
+   décor (observed 2026-07-05). CSS balls (no teal/pink circle emoji exists), the
+   number always rides inside the ball with the color (colorblind-safe rule).
+   Reuses --track-1..8 only; per-ball text color picked for contrast per hue. */
+.tc-legend { display: inline-flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.tc-legend-lbl {
+  font-size: 11px; color: var(--text-3); letter-spacing: .2px; white-space: nowrap;
+}
+.tc-legend-balls { display: inline-flex; gap: 5px; flex-wrap: wrap; }
+.tc-legend-ball {
+  width: 18px; height: 18px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: 800; font-family: var(--mono);
+  line-height: 1; user-select: none;
+}
+.tc-legend-ball-1 { background: var(--track-1); color: #fff; }
+.tc-legend-ball-2 { background: var(--track-2); color: #fff; }
+.tc-legend-ball-3 { background: var(--track-3); color: #0b1710; }
+.tc-legend-ball-4 { background: var(--track-4); color: #241c02; }
+.tc-legend-ball-5 { background: var(--track-5); color: #fff; }
+.tc-legend-ball-6 { background: var(--track-6); color: #211200; }
+.tc-legend-ball-7 { background: var(--track-7); color: #00201a; }
+.tc-legend-ball-8 { background: var(--track-8); color: #200013; }
+
+/* ---- TRAIN-MODULE: ✏ ROLE PROMPTS panel (editable briefing instruction bodies) ----
+   ONE collapsible panel above the board. COLLAPSED BY DEFAULT and collapsed = ZERO
+   space in the main view: the body is display:none (never height:0-with-margins), and
+   the strip itself is a single thin toggle row. Same store as the Settings section
+   (/api/train/prompts) — one truth, no second copy. */
+.tc-prompts { flex: 0 0 auto; padding: 0 22px; }
+.tc-prompts-toggle {
+  display: inline-flex; align-items: center; gap: 7px; cursor: pointer; user-select: none;
+  margin: 10px 0 0; padding: 5px 12px 5px 10px;
+  background: rgba(95,208,255,.06); border: 1px solid rgba(95,208,255,.28);
+  border-radius: 999px; color: var(--text-2);
+  font-family: var(--mono); font-size: 11.5px; font-weight: 700; letter-spacing: .3px;
+}
+.tc-prompts-toggle:hover { border-color: var(--train-holo); color: var(--train-holo); }
+.tc-prompts-toggle .caret { font-size: 9px; transition: transform .12s ease; color: var(--train-holo); }
+.tc-prompts.open .tc-prompts-toggle .caret { transform: rotate(90deg); }
+/* the collapsed body takes NO space at all (no height, no margins, no border) */
+.tc-prompts-body { display: none; }
+.tc-prompts.open .tc-prompts-body {
+  display: block; margin: 10px 0 4px; padding: 13px 15px 12px;
+  background: var(--col-bg); border: 1px solid var(--border); border-radius: 12px;
+}
+/* An OPEN prompts panel must never crush the board: the board is the flex-1 item, so
+   the panel's ~350px would come straight out of its height and the cards collapse.
+   While open, pin the board to a real minimum and let the PAGE scroll instead. */
+body:has(.tc-prompts.open) .train-board { min-height: 62vh; flex-shrink: 0; }
+.tc-prompts-note { font-size: 11px; color: var(--text-3); line-height: 1.5; margin: 0 0 11px; }
+.tc-prompts-note code { color: var(--train-holo); font-family: var(--mono); }
+.tc-prompts-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 13px; }
+@media (max-width: 1100px) { .tc-prompts-grid { grid-template-columns: 1fr; } }
+.tc-prompt-box { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.tc-prompt-head { display: flex; align-items: baseline; gap: 8px; }
+.tc-prompt-lbl {
+  font-size: 10.5px; font-weight: 800; letter-spacing: .4px; text-transform: uppercase;
+  color: #c9b4ff; font-family: var(--mono);
+}
+.tc-prompt-clear {
+  margin-left: auto; background: transparent; border: 1px solid var(--border);
+  color: var(--text-3); border-radius: 6px; padding: 2px 7px; font-size: 10px; cursor: pointer;
+}
+.tc-prompt-clear:hover { border-color: var(--train-holo); color: var(--train-holo); }
+.tc-prompt-text {
+  width: 100%; box-sizing: border-box; resize: vertical; min-height: 150px;
+  font-family: var(--mono); font-size: 11px; line-height: 1.5; color: var(--text);
+  background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px 9px;
+}
+.tc-prompt-text:focus { outline: none; border-color: var(--train-seal); }
+.tc-prompts-actions { display: flex; align-items: center; gap: 10px; margin-top: 11px; }
+.btn.tc-prompts-save {
+  background: #b28cff; border: 1px solid #cbb2ff; color: #140f1f;
+  font-weight: 800; font-size: 11.5px; letter-spacing: .4px;
+  padding: 7px 16px; border-radius: 9px; cursor: pointer;
+  box-shadow: 0 0 10px rgba(178,140,255,.35);
+}
+.btn.tc-prompts-save:hover { background: #c9b4ff; box-shadow: 0 0 16px rgba(178,140,255,.6); }
+.btn.tc-prompts-load-defaults {
+  background: transparent; border: 1px solid var(--border); color: var(--text-2);
+  font-weight: 700; font-size: 11.5px; letter-spacing: .3px;
+  padding: 6px 15px; border-radius: 9px; cursor: pointer;
+}
+.btn.tc-prompts-load-defaults:hover { border-color: var(--train-holo); color: var(--train-holo); }
+.btn.tc-prompts-load-defaults[hidden] { display: none; }
+.tc-prompts-status { font-size: 11px; color: var(--text-3); font-family: var(--mono); }
+.tc-prompts-status.bad { color: #ff7b7b; }
+
+/* ---- banner band (photo default; muted-video swap capability, inert T1) --- */
+.train-banner {
+  position: relative; width: 100%; overflow: hidden;
+  /* flex 0 0 auto: the banner must NEVER be crushed by the board (flex-shrink default
+     squished the art to a sliver on short windows — observed 2026-07-06). Height is
+     operator-adjustable via the corner slider (--train-banner-h, localStorage). */
+  flex: 0 0 auto;
+  height: var(--train-banner-h, clamp(160px, 22vw, 340px));
+  background: #05090f;                       /* void — shows through any letterbox */
+  border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+  box-shadow: inset 0 -24px 40px -24px rgba(0,0,0,.7);
+}
+.train-banner-size {                          /* the height slider, bottom-right corner */
+  position: absolute; right: 10px; bottom: 8px; z-index: 3;
+  display: flex; align-items: center; gap: 6px;
+  padding: 3px 8px; border-radius: 8px;
+  background: rgba(5,9,15,.55); border: 1px solid rgba(95,208,255,.18);
+  opacity: .45; transition: opacity .15s ease;
+}
+.train-banner-size:hover { opacity: 1; }
+.train-banner-size .tbs-ico { font-size: 11px; color: var(--muted, #7f97ad); }
+.train-banner-size input[type="range"] {
+  width: 120px; height: 4px; accent-color: #5fd0ff; cursor: pointer;
+}
+/* The PNG is pre-cropped to the subject strip (1280x440 — empty sky/floor cut,
+   (observed 2026-07-05). cover keeps it full-bleed; the 12% Y anchor pins the three
+   robots' HEADS in frame at every width, with the train body filling the rest. */
+.train-banner-img, .train-banner-video {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; object-position: center 12%; display: block;
+}
+.train-banner-video[hidden], .train-banner-img[hidden] { display: none; }
+.train-banner::after {   /* faint holo scanline vignette to seat it in the theme */
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(95,208,255,.05) 0%, transparent 22%,
+              transparent 78%, rgba(0,0,0,.28) 100%);
+}
+
+/* ---- the board: 6 columns, horizontal scroll only when truly cramped ----- */
+.train-board {
+  /* content-based height (not min-height:0 + overflow:auto) so a tall column
+     grows the board — and the page — instead of clipping/scrolling in isolation. */
+  flex: 1 1 auto; display: grid; gap: 12px;
+  grid-template-columns: repeat(6, minmax(210px, 1fr));
+  align-items: stretch;
+  /* big bottom gutter: the LAST card's spec textarea is user-resizable, and with the
+     board ending at the viewport edge there was nowhere to pull it down to / scroll the
+     tail of the card into a readable position. */
+  padding: 16px 22px 35vh; overflow: visible;
+}
+@media (max-width: 1360px) {
+  .train-board { grid-auto-flow: column; grid-auto-columns: minmax(250px, 1fr);
+    grid-template-columns: none; }
+}
+
+.tc-col {
+  display: flex; flex-direction: column; min-height: 0;
+  background: var(--col-bg); border: 1px solid var(--border); border-radius: 12px;
+  overflow: hidden;
+}
+.tc-col-head {
+  display: flex; align-items: center; gap: 8px; padding: 11px 13px;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(180deg, rgba(255,255,255,.03), transparent);
+  position: sticky; top: 0; z-index: 1;
+}
+.tc-col-icon { font-size: 15px; flex: none; }
+.tc-col-name {
+  font-size: 11.5px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase;
+  color: var(--text-2);
+}
+.tc-col-count {
+  margin-left: auto; font-size: 11px; font-family: var(--mono); color: var(--text-3);
+  background: rgba(255,255,255,.04); border-radius: 999px; padding: 1px 8px;
+}
+/* per-column accent stripe on the header underline */
+.tc-col[data-status=designing]   .tc-col-head { box-shadow: inset 0 -2px 0 rgba(150,170,200,.5); }
+.tc-col[data-status=loadout]     .tc-col-head { box-shadow: inset 0 -2px 0 rgba(178,140,255,.6); }
+.tc-col[data-status=on_rails]    .tc-col-head { box-shadow: inset 0 -2px 0 rgba(95,208,255,.55); }
+.tc-col[data-status=in_progress] .tc-col-head { box-shadow: inset 0 -2px 0 var(--proc); }
+.tc-col[data-status=blocked]     .tc-col-head { box-shadow: inset 0 -2px 0 #ff6b6b; }
+.tc-col[data-status=shipped]     .tc-col-head { box-shadow: inset 0 -2px 0 var(--wait); }
+
+.tc-list {
+  flex: 1 1 auto; min-height: 60px; overflow-y: auto;
+  padding: 10px; display: flex; flex-direction: column; gap: 10px;
+}
+.tc-list.drop-active { background: var(--train-holo-dim); }
+.tc-drop-marker {
+  height: 2px; margin: -4px 2px; border-radius: 2px;
+  background: var(--train-holo); box-shadow: 0 0 8px var(--train-holo);
+}
+.tc-empty {
+  color: var(--text-3); font-size: 12.5px; font-style: italic; text-align: center;
+  padding: 22px 12px; border: 1px dashed var(--border); border-radius: 10px;
+  line-height: 1.5;
+}
+
+/* ---- 🛬 DEPARTURE GATE: the rails are HELD while a shipped run is still landing -------
+   Pinned at the top of ON RAILS (where the operator looks for "why hasn't it left?"), loud
+   like the not-sealed skip: amber, named run, and the exact thing that ends the hold. */
+.tc-hold {
+  display: flex; gap: 8px; align-items: flex-start;
+  margin: 10px 10px 0; padding: 9px 10px;
+  border: 1px solid rgba(255,190,80,.55); border-radius: 10px;
+  background: rgba(255,176,32,.10);
+  box-shadow: 0 0 14px -6px rgba(255,190,80,.7);
+  font-size: 12px; line-height: 1.45; color: var(--text-1);
+}
+.tc-hold-icon { font-size: 14px; line-height: 1.2; }
+.tc-hold-title { font-weight: 700; color: #ffcf7a; letter-spacing: .2px; }
+.tc-hold-run { font-family: var(--mono); font-size: 11.5px; color: var(--text-2); }
+.tc-hold-why { color: var(--text-2); }
+
+/* ---- a card ------------------------------------------------------------- */
+.tc-card {
+  background: var(--card-bg, #171d28); border: 1px solid var(--border-lt);
+  border-radius: 11px; padding: 11px 12px 10px; cursor: grab;
+  box-shadow: 0 2px 10px -6px rgba(0,0,0,.6); position: relative;
+  transition: border-color .15s ease, box-shadow .15s ease, transform .05s ease;
+}
+.tc-card:hover { border-color: color-mix(in srgb, var(--train-holo) 45%, var(--border-lt)); }
+.tc-card.dragging { opacity: .4; cursor: grabbing; }
+.tc-card:active { cursor: grabbing; }
+
+.tc-card-top { display: flex; align-items: flex-start; gap: 8px; }
+.tc-title {
+  flex: 1 1 auto; min-width: 0; font-size: 13.5px; font-weight: 650; color: var(--text);
+  line-height: 1.32; word-break: break-word;
+}
+/* editable title (DESIGNING) — an input styled to look like the plain title */
+input.tc-title {
+  font-family: var(--sans); background: transparent; border: 1px solid transparent;
+  border-radius: 6px; padding: 2px 5px; margin: -2px -5px;
+}
+input.tc-title:hover { border-color: var(--border); }
+input.tc-title:focus { outline: none; border-color: var(--accent); background: var(--bg); }
+.tc-del {
+  flex: none; cursor: pointer; background: transparent; border: 0; color: var(--text-3);
+  font-size: 15px; line-height: 1; padding: 2px 4px; border-radius: 6px;
+}
+.tc-del:hover { color: #ff7b7b; background: rgba(255,90,90,.1); }
+
+/* ✅ SHIPPED bulk delete: select-all bar + per-card checkbox */
+.tc-shipbar { display: flex; gap: 6px; padding: 8px 10px 0; flex-wrap: wrap; }
+.tc-shipbtn { font-size: 11.5px; padding: 4px 9px; }
+.tc-shipdel:not(:disabled) { color: #ff7b7b; border-color: rgba(255,90,90,.45); }
+.tc-shipbtn:disabled { opacity: .45; cursor: default; }
+.tc-pick { flex: none; margin: 3px 0 0; accent-color: #ff7b7b; cursor: pointer; }
+.tc-card.tc-picked { border-color: rgba(255,90,90,.6); }
+
+/* ◀ ▶ column nudge — the no-drag way across a wide board. Sits between the title and ×,
+   muted until hover so it never competes with the card's own content. */
+.tc-arrows { flex: none; display: flex; align-items: center; gap: 2px; }
+.tc-arrow {
+  cursor: pointer; background: transparent; border: 0; color: var(--text-3);
+  font-size: 11px; line-height: 1; padding: 3px 4px; border-radius: 5px;
+}
+.tc-arrow:hover:not(:disabled) { color: var(--accent); background: var(--bg); }
+/* Kept in the layout when unusable (end of the board) so the × never shifts sideways
+   between cards — a moving delete button is how you delete the wrong card. */
+.tc-arrow:disabled { opacity: .22; cursor: default; }
+.tc-arrow-locked { flex: none; font-size: 11px; opacity: .5; padding: 3px 4px; cursor: help; }
+
+.tc-chips { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin: 7px 0 0; }
+.tc-chip {
+  font-size: 10.5px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase;
+  border-radius: 999px; padding: 2px 8px; display: inline-flex; align-items: center; gap: 4px;
+  border: 1px solid var(--border-lt); color: var(--text-2);
+}
+.tc-chip.st-designing   { color: #c3ccdb; border-color: rgba(150,170,200,.4); }
+.tc-chip.st-loadout     { color: #c9b4ff; border-color: rgba(178,140,255,.5); }
+.tc-chip.st-on_rails    { color: var(--train-holo); border-color: rgba(95,208,255,.45); }
+.tc-chip.st-in_progress { color: var(--proc); border-color: rgba(56,217,154,.45); }
+.tc-chip.st-blocked     { color: #ff7b7b; border-color: rgba(255,107,107,.45); }
+.tc-chip.st-shipped     { color: var(--wait); border-color: rgba(255,180,84,.45); }
+.tc-comp {
+  font-family: var(--mono); font-size: 11px; color: var(--text-3);
+  background: rgba(255,255,255,.03); border-radius: 6px; padding: 2px 7px;
+}
+.tc-date { margin-left: auto; font-size: 10.5px; color: var(--text-3); font-family: var(--mono); }
+
+/* per-role dropdowns (DESIGNING + ON RAILS) */
+.tc-roles { display: flex; gap: 7px; margin-top: 9px; }
+.tc-role { flex: 1 1 0; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.tc-role-lbl { font-size: 9.5px; font-weight: 700; letter-spacing: .5px; color: var(--text-3); }
+.tc-role select {
+  width: 100%; box-sizing: border-box; font-family: var(--sans); font-size: 11.5px;
+  color: var(--text); background: var(--bg); border: 1px solid var(--border-lt);
+  border-radius: 7px; padding: 5px 6px; cursor: pointer;
+}
+.tc-role select:focus { outline: none; border-color: var(--accent); }
+
+/* ---- ⚙ LOADOUT card: per-role AGENT/MODEL/REASONING grid (T1.5) --------- */
+.tc-loadout { margin-top: 9px; display: flex; flex-direction: column; gap: 6px; }
+.tc-lo-grid { display: grid; grid-template-columns: 24px 1fr 1fr 1fr; gap: 4px 5px; align-items: center; }
+.tc-lo-h {
+  font-size: 8.5px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase;
+  color: var(--text-3); padding-bottom: 1px;
+}
+.tc-lo-role {
+  font-size: 10.5px; font-weight: 800; letter-spacing: .3px; color: #c9b4ff;
+  font-family: var(--mono);
+}
+.tc-lo-grid select {
+  width: 100%; box-sizing: border-box; font-family: var(--sans); font-size: 11px;
+  color: var(--text); background: var(--bg); border: 1px solid var(--border-lt);
+  border-radius: 6px; padding: 4px 4px; cursor: pointer; min-width: 0;
+}
+.tc-lo-grid select:focus { outline: none; border-color: var(--train-seal); }
+.tc-lo-grid select:disabled { opacity: .55; cursor: default; }
+.tc-lo-grid select.is-auto { color: var(--text-3); font-style: italic; }
+/* the OPTIONAL second coder's row (CO2) — a dashed label says "only if you want one" */
+.tc-lo-role.tc-lo-opt { opacity: .85; border-bottom: 1px dashed currentColor; justify-self: start; }
+/* under the CO2 row: how many times back before it takes over */
+.tc-lo-switch {
+  grid-column: 2 / -1; display: flex; align-items: center; gap: 5px;
+  font-size: 11px; color: var(--text-2);
+}
+.tc-lo-grid .tc-lo-switch select { width: auto; flex: none; }
+.tc-lo-warn { font-size: 10.5px; line-height: 1.35; color: var(--wait); }
+
+/* read-only loadout summary (ON RAILS and beyond) */
+.tc-lo-ro { display: flex; flex-direction: column; gap: 3px; margin-top: 9px; }
+.tc-lo-ro-row {
+  font-family: var(--mono); font-size: 10.5px; color: var(--text-2);
+  display: flex; gap: 6px; align-items: baseline;
+}
+.tc-lo-ro-row .r { color: #c9b4ff; font-weight: 700; flex: none; width: 22px; }
+.tc-lo-ro-row .a { color: var(--text); }
+.tc-lo-ro-row .mm { color: var(--wait); }
+.tc-lo-ro-row .auto { color: var(--text-3); font-style: italic; }
+
+/* live launch-sequence preview (always shown inside the LOADOUT editor) */
+.tc-lo-seq { margin-top: 3px; display: flex; flex-direction: column; gap: 4px; }
+.tc-lo-seq-lbl {
+  font-size: 9px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase;
+  color: var(--text-3);
+}
+/* the LIVE preview WRAPS (vs the collapsible one's scroll) so the human always
+   sees the full resolved line — "exactly what will be typed" — inside the card. */
+.tc-lo-seq .tc-seq { white-space: normal; overflow-x: visible; }
+
+/* seal row: [✓ LOADOUT COMPLETE] gate + sealed state */
+.tc-seal-row { display: flex; align-items: center; gap: 8px; margin-top: 4px; flex-wrap: wrap; }
+/* A REAL button (observed 2026-07-05: the translucent version read as plain text —
+   humans must SEE there is something to click before the card can ride). */
+.btn.tc-seal {
+  display: block; width: 100%; text-align: center;
+  background: #b28cff;
+  border: 1px solid #cbb2ff;
+  color: #140f1f; font-weight: 800; font-size: 11.5px; letter-spacing: .4px;
+  padding: 8px 14px; border-radius: 9px; cursor: pointer;
+  box-shadow: 0 0 10px rgba(178,140,255,.35);
+}
+.btn.tc-seal:hover {
+  background: #c9b4ff; box-shadow: 0 0 16px rgba(178,140,255,.6);
+}
+.tc-sealed-badge {
+  font-size: 10.5px; font-weight: 700; color: #c9b4ff; font-family: var(--mono);
+  display: inline-flex; align-items: center; gap: 5px;
+}
+.tc-sealed-hint { font-size: 10px; color: var(--train-holo); font-style: italic; }
+.tc-unseal {
+  font-size: 10px; color: var(--text-3); background: transparent; border: 0;
+  cursor: pointer; text-decoration: underline; padding: 2px 3px;
+}
+.tc-unseal:hover { color: #c9b4ff; }
+/* a sealed card in LOADOUT gets a faint seal-wax border so "ready to depart" reads at a glance */
+.tc-card.tc-is-sealed { border-color: color-mix(in srgb, var(--train-seal) 45%, var(--border-lt)); }
+
+/* ---- 🎫 TRACK ID: the card OUTLINE takes the lane colour (T1.7) ------------
+   Placed AFTER the hover/sealed border rules and matching :hover too, so a tracked
+   card's outline stays its lane colour in EVERY column and on hover (same lane =
+   same colour everywhere). Untracked cards keep today's default border. */
+.tc-card.tc-track-1, .tc-card.tc-track-1:hover { border-color: var(--track-1);
+  box-shadow: inset 0 0 0 1px var(--track-1), 0 2px 12px -7px rgba(0,0,0,.6); }
+.tc-card.tc-track-2, .tc-card.tc-track-2:hover { border-color: var(--track-2);
+  box-shadow: inset 0 0 0 1px var(--track-2), 0 2px 12px -7px rgba(0,0,0,.6); }
+.tc-card.tc-track-3, .tc-card.tc-track-3:hover { border-color: var(--track-3);
+  box-shadow: inset 0 0 0 1px var(--track-3), 0 2px 12px -7px rgba(0,0,0,.6); }
+.tc-card.tc-track-4, .tc-card.tc-track-4:hover { border-color: var(--track-4);
+  box-shadow: inset 0 0 0 1px var(--track-4), 0 2px 12px -7px rgba(0,0,0,.6); }
+.tc-card.tc-track-5, .tc-card.tc-track-5:hover { border-color: var(--track-5);
+  box-shadow: inset 0 0 0 1px var(--track-5), 0 2px 12px -7px rgba(0,0,0,.6); }
+.tc-card.tc-track-6, .tc-card.tc-track-6:hover { border-color: var(--track-6);
+  box-shadow: inset 0 0 0 1px var(--track-6), 0 2px 12px -7px rgba(0,0,0,.6); }
+.tc-card.tc-track-7, .tc-card.tc-track-7:hover { border-color: var(--track-7);
+  box-shadow: inset 0 0 0 1px var(--track-7), 0 2px 12px -7px rgba(0,0,0,.6); }
+.tc-card.tc-track-8, .tc-card.tc-track-8:hover { border-color: var(--track-8);
+  box-shadow: inset 0 0 0 1px var(--track-8), 0 2px 12px -7px rgba(0,0,0,.6); }
+
+/* 🎫 T<n> lane chip in the chips row — coloured to the same lane hue */
+.tc-chip.tc-tchip { font-family: var(--mono); font-weight: 800; }
+.tc-chip.tc-tchip-1 { color: var(--track-1); border-color: color-mix(in srgb, var(--track-1) 55%, transparent); }
+.tc-chip.tc-tchip-2 { color: var(--track-2); border-color: color-mix(in srgb, var(--track-2) 55%, transparent); }
+.tc-chip.tc-tchip-3 { color: var(--track-3); border-color: color-mix(in srgb, var(--track-3) 55%, transparent); }
+.tc-chip.tc-tchip-4 { color: var(--track-4); border-color: color-mix(in srgb, var(--track-4) 55%, transparent); }
+.tc-chip.tc-tchip-5 { color: var(--track-5); border-color: color-mix(in srgb, var(--track-5) 55%, transparent); }
+.tc-chip.tc-tchip-6 { color: var(--track-6); border-color: color-mix(in srgb, var(--track-6) 55%, transparent); }
+.tc-chip.tc-tchip-7 { color: var(--track-7); border-color: color-mix(in srgb, var(--track-7) 55%, transparent); }
+.tc-chip.tc-tchip-8 { color: var(--track-8); border-color: color-mix(in srgb, var(--track-8) 55%, transparent); }
+
+/* 📁 repo path row (LOADOUT editor, above the seal button) */
+.tc-lo-repo { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+.tc-lo-repo-ic { font-size: 12px; flex: none; }
+.tc-repo-inp {
+  flex: 1 1 auto; min-width: 0; box-sizing: border-box;
+  font-family: var(--mono); font-size: 11px; color: var(--text);
+  background: var(--bg); border: 1px solid var(--border-lt);
+  border-radius: 7px; padding: 5px 7px;
+}
+.tc-repo-inp:focus { outline: none; border-color: var(--train-seal); }
+.tc-repo-inp::placeholder { color: var(--text-3); font-style: italic; }
+
+/* 🎫 track picker row (LOADOUT editor, next to the seal area) — a row of CSS colour
+   DOTS (∅ none + Track 1..8), the selected one ringed. Dots (not a <select>) so every
+   lane colour renders, incl. teal + magenta-pink which have no circle emoji. */
+.tc-lo-track { display: flex; align-items: center; gap: 7px; margin-top: 6px; flex-wrap: wrap; }
+.tc-lo-track-lbl {
+  font-size: 10px; font-weight: 700; letter-spacing: .3px; color: var(--text-3); flex: none;
+}
+.tc-track-dots { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+.tc-tdot {
+  width: 17px; height: 17px; border-radius: 50%; padding: 0; box-sizing: border-box;
+  border: 1px solid rgba(255,255,255,.22); background: var(--border);
+  cursor: pointer; position: relative; transition: transform .1s ease;
+  color: var(--text-3);   /* currentColor drives the selected ring */
+}
+.tc-tdot:hover { transform: scale(1.15); }
+.tc-tdot:focus { outline: none; }
+/* selected = a gap-ring in the dot's own colour (currentColor) */
+.tc-tdot.sel { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px currentColor; }
+/* ∅ none — hollow with a slash glyph */
+.tc-tdot-none { background: transparent; }
+.tc-tdot-none::after {
+  content: "∅"; position: absolute; inset: 0; display: flex;
+  align-items: center; justify-content: center; font-size: 11px; color: var(--text-3);
+}
+.tc-tdot-1 { background: var(--track-1); color: var(--track-1); border-color: transparent; }
+.tc-tdot-2 { background: var(--track-2); color: var(--track-2); border-color: transparent; }
+.tc-tdot-3 { background: var(--track-3); color: var(--track-3); border-color: transparent; }
+.tc-tdot-4 { background: var(--track-4); color: var(--track-4); border-color: transparent; }
+.tc-tdot-5 { background: var(--track-5); color: var(--track-5); border-color: transparent; }
+.tc-tdot-6 { background: var(--track-6); color: var(--track-6); border-color: transparent; }
+.tc-tdot-7 { background: var(--track-7); color: var(--track-7); border-color: transparent; }
+.tc-tdot-8 { background: var(--track-8); color: var(--track-8); border-color: transparent; }
+
+/* 📁 read-only repo line in the loadout summary (ON RAILS and beyond) */
+.tc-lo-ro-repo {
+  font-family: var(--mono); font-size: 10.5px; color: var(--text-2);
+  display: flex; gap: 5px; align-items: baseline; margin-bottom: 3px;
+}
+.tc-lo-ro-repo .ic { flex: none; }
+.tc-lo-ro-repo .p { word-break: break-all; color: var(--train-holo); }
+
+/* status-specific slots */
+.tc-slot { margin-top: 9px; display: flex; flex-direction: column; gap: 5px; }
+.tc-slot-lbl { font-size: 10px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--text-3); }
+.tc-crewid {
+  font-family: var(--mono); font-size: 11px; color: var(--text-2);
+  background: rgba(56,217,154,.08); border: 1px solid rgba(56,217,154,.25);
+  border-radius: 7px; padding: 5px 8px; display: flex; align-items: center; gap: 6px;
+}
+.tc-crewid .ph { color: var(--text-3); font-style: italic; }
+.tc-runrow { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.tc-elapsed { font-family: var(--mono); font-size: 11px; color: var(--text-3); }
+.tc-inertbtn {
+  font-size: 11px; font-family: var(--sans); color: var(--text-3);
+  background: rgba(255,255,255,.03); border: 1px solid var(--border);
+  border-radius: 7px; padding: 4px 9px; cursor: not-allowed; opacity: .8;
+}
+.tc-verdict {
+  width: 100%; box-sizing: border-box; resize: vertical; min-height: 50px;
+  font-family: var(--mono); font-size: 11px; line-height: 1.5; color: var(--text-2);
+  background: rgba(255,107,107,.05); border: 1px solid rgba(255,107,107,.28);
+  border-radius: 8px; padding: 7px 9px;
+}
+.tc-verdict:focus { outline: none; border-color: #ff7b7b; }
+.tc-verdict::placeholder { color: var(--text-3); font-style: italic; }
+/* T3: read-only verdict tail on an IN PROGRESS card (mirrored mid-run, e.g. a NEEDS_FIX
+   the run auto-returned from) — same tone as .tc-verdict but non-interactive. */
+.tc-verdict-tail {
+  font-family: var(--mono); font-size: 11px; line-height: 1.5; color: var(--text-2);
+  background: rgba(255,107,107,.05); border: 1px solid rgba(255,107,107,.2);
+  border-radius: 8px; padding: 6px 9px; white-space: pre-wrap; word-break: break-word;
+}
+.tc-hash {
+  font-family: var(--mono); font-size: 11.5px; color: var(--wait);
+  background: rgba(255,180,84,.08); border: 1px solid rgba(255,180,84,.28);
+  border-radius: 7px; padding: 5px 9px; display: flex; align-items: center; gap: 6px;
+}
+.tc-hash .ph { color: var(--text-3); font-style: italic; }
+/* TRAIN-MODULE: 🗄 CREW TRAIN HISTORY (T3a) board tie-in link. */
+.tc-history-link {
+  display: inline-block; margin-top: 6px; font-size: 11px; font-family: var(--mono);
+  color: var(--train-holo); text-decoration: none;
+}
+.tc-history-link:hover { text-decoration: underline; }
+
+/* expandable launch-sequence block (every card) */
+.tc-launch { margin-top: 10px; border-top: 1px solid var(--border); padding-top: 8px; }
+.tc-launch-toggle {
+  display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none;
+  font-size: 10.5px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase;
+  color: var(--text-3); background: none; border: 0; padding: 0;
+}
+.tc-launch-toggle:hover { color: var(--train-holo); }
+.tc-launch-toggle .caret { transition: transform .12s ease; font-size: 9px; }
+.tc-launch.open .tc-launch-toggle .caret { transform: rotate(90deg); }
+.tc-launch-body { display: none; margin-top: 7px; flex-direction: column; gap: 5px; }
+.tc-launch.open .tc-launch-body { display: flex; }
+.tc-seq {
+  font-family: var(--mono); font-size: 10.5px; line-height: 1.5; color: var(--text-2);
+  background: var(--bg); border: 1px solid var(--border); border-radius: 7px;
+  padding: 5px 8px; overflow-x: auto; white-space: nowrap;
+}
+.tc-seq .role { color: var(--train-holo); font-weight: 700; }
+.tc-seq .cmd { color: var(--wait); }
+.tc-seq .arrow { color: var(--text-3); }
+
+/* IN PROGRESS one-at-a-time visual rule: cards past the first wait for the rail */
+.tc-card.tc-waiting { opacity: .55; filter: grayscale(.35); }
+.tc-waitnote {
+  font-size: 10.5px; color: var(--wait); font-style: italic; margin: 2px 0 -2px;
+  display: flex; align-items: center; gap: 5px;
+}
+
+.tc-toast {
+  position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+  background: rgba(255,90,90,.14); border: 1px solid rgba(255,90,90,.4);
+  color: #ffd9d9; font-size: 12.5px; padding: 8px 14px; border-radius: 9px;
+  z-index: 40; box-shadow: 0 8px 24px -8px rgba(0,0,0,.6);
+}
+.tc-toast[hidden] { display: none; }
+
+/* persistent calibration error window — shown while a departure needs calibration, hidden otherwise */
+.tc-calib {
+  position: fixed; top: 74px; right: 18px; max-width: 390px;
+  display: flex; align-items: flex-start; gap: 10px;
+  background: linear-gradient(180deg, rgba(255,90,90,.17), rgba(255,90,90,.07));
+  border: 1px solid rgba(255,120,120,.5); border-left: 3px solid #ff6b6b;
+  color: #ffe3e3; font-size: 12.5px; padding: 11px 12px 11px 13px; border-radius: 11px;
+  z-index: 45; box-shadow: 0 12px 34px -10px rgba(0,0,0,.75); backdrop-filter: blur(3px);
+}
+.tc-calib[hidden] { display: none; }
+.tc-calib-ic { font-size: 15px; line-height: 1.25; flex: none; }
+.tc-calib-body { flex: 1; min-width: 0; }
+.tc-calib-title { font-weight: 700; color: #ffb0b0; margin-bottom: 3px; letter-spacing: .2px; }
+.tc-calib-detail { color: #ffd9d9; opacity: .92; word-break: break-word; line-height: 1.36; }
+.tc-calib-x {
+  flex: none; background: transparent; border: none; color: #ffb0b0; cursor: pointer;
+  font-size: 13px; line-height: 1; padding: 2px 6px; border-radius: 6px; transition: background .12s, color .12s;
+}
+.tc-calib-x:hover { background: rgba(255,90,90,.22); color: #fff; }
+
+/* ---- 🛤 LANE COLUMNS — On Rails + In Progress, 1–3 lanes (2026-10-02) ------------------
+   Each of the two columns opens with ONE photo showing as many trains as there are lanes
+   (static/train_art/lanes/), and splits into that many lanes below it — each as wide as its
+   train in the photo, so a train sits over its own lane. The lane switch sits at the top of On
+   Rails. Lane colours come from the photos and are separate from the 🎫 track colours,
+   which stay on the chips. Spec: docs/todo/CREW_TRAIN_LANES.md. */
+:root { --lane-1: #46a8ff; --lane-2: #ffb43a; --lane-3: #b36bff; --ty-void: #080a0e; }
+/* the lane switch: three small lamps in the ON RAILS header, next to its name */
+.ty-lamps { display: inline-flex; gap: 3px; padding: 2px; border: 1px solid var(--border-lt); border-radius: 999px; background: var(--ty-void); }
+.ty-lamps.preview { border: 1px dashed var(--wait); }
+.ty-lamp {
+  width: 20px; height: 20px; border-radius: 50%; padding: 0; cursor: pointer;
+  font: 800 10.5px var(--mono); color: var(--text-3); background: #10141b; border: 1px solid var(--border-lt);
+  transition: background .15s ease, box-shadow .15s ease, color .15s ease;
+}
+.ty-lamp.lit { color: var(--ty-void); background: var(--lane); border-color: var(--lane);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--lane) 65%, transparent); }
+.ty-lamp.sel { outline: 1.5px solid var(--text); outline-offset: 1px; }
+.ty-lamp.pv:not(.lit) { border-style: dashed; }   /* a lane count the engine can't run yet: preview */
+.ty-col .tc-hold { margin: 8px 10px 0; }
+
+/* the photo, with one slot per lane laid over it */
+.ty-master { position: relative; margin: 10px 10px 0; border-radius: 10px; overflow: hidden;
+  border: 1px solid var(--border-lt); background: var(--ty-void); }
+.ty-master img { display: block; width: 100%; aspect-ratio: var(--ar, 1.6); object-fit: cover; }
+.ty-slots { position: absolute; inset: 0; display: grid; }
+.ty-slot { position: relative; display: flex; flex-direction: column; justify-content: flex-end; padding: 4px; overflow: hidden; }
+.ty-master.station:not(.has-off) .ty-slot { justify-content: flex-start; }   /* labels on the hall ceiling, off the train noses */
+.ty-slot.veil { background: rgba(8,10,14,.74); }
+.ty-slot.drop-active { background: color-mix(in srgb, var(--lane) 22%, transparent); outline: 2px dashed var(--lane); outline-offset: -2px; }
+.ty-pill {
+  position: relative; z-index: 2; align-self: flex-start; display: inline-flex; align-items: center; gap: 4px;
+  font: 700 9.5px var(--mono); color: var(--text); background: rgba(8,10,14,.82);
+  border: 1px solid color-mix(in srgb, var(--lane) 60%, transparent); border-radius: 999px; padding: 1px 6px;
+}
+.ty-pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--lane); box-shadow: 0 0 6px var(--lane); }
+/* 1 lane: the photo's right half is the empty track — the "1" pill sits there, off the train */
+.ty-master.has-off .ty-slot { overflow: visible; }
+.ty-master.has-off .ty-slot:first-child .ty-pill { position: absolute; left: calc(100% + 4px); bottom: 4px; }
+.ty-empty { position: absolute; inset: 0; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: var(--text); pointer-events: none; }
+.ty-streaks { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.ty-streak {
+  position: absolute; top: 100%; width: 1.5px; height: 46%; mix-blend-mode: screen; opacity: .9;
+  background: linear-gradient(180deg, transparent, var(--lane), transparent);
+  animation: ty-streak var(--d, 1.4s) linear infinite; animation-delay: var(--dl, 0s);
+}
+@keyframes ty-streak { from { transform: translateY(0); } to { transform: translateY(-330%); } }
+
+/* the lanes under the photo: a dashed line between lanes and after the last; none for 1 lane */
+.ty-lanes { display: grid; padding: 8px 10px 12px; }
+.ty-lane { display: flex; flex-direction: column; gap: 5px; min-width: 0; padding: 2px 3px 4px; border-radius: 9px; }
+.ty-lane:first-child { padding-left: 0; }
+.ty-lane + .ty-lane { border-left: 1px dashed var(--border-lt); }
+.ty-lane:last-child { padding-right: 3px; border-right: 1px dashed var(--border-lt); }
+.ty-col.one .ty-lane:last-child { border-right: 0; padding-right: 0; }
+.ty-lane.drop-active { background: color-mix(in srgb, var(--lane) 12%, transparent); outline: 1px dashed var(--lane); }
+.ty-sig { font: 9.5px var(--mono); color: var(--text-3); min-height: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ty-lane-empty { border: 1px dashed color-mix(in srgb, var(--lane) 45%, var(--border)); border-radius: 8px;
+  padding: 10px 3px; text-align: center; font-size: 10.5px; color: var(--text-3); }
+/* 🛬 a landing that holds only this lane (2–3 lanes) — amber like the board strip */
+.ty-slot.held { box-shadow: inset 0 0 0 1.5px rgba(255,190,80,.65); }
+.ty-slot.held .ty-empty { color: #ffcf7a; }
+.ty-hold { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 3px; cursor: help;
+  border: 1px solid rgba(255,190,80,.55); border-radius: 8px; background: rgba(255,176,32,.10);
+  font-size: 10px; line-height: 1.3; color: var(--text-2); text-align: center; }
+.ty-hold b { color: #ffcf7a; font-weight: 700; white-space: nowrap; }
+
+/* compact lane cards. Height is the header plus the train — never the talk-page .head stage. */
+.ty-card {
+  position: relative; display: flex; flex-direction: column; gap: 4px; padding: 5px 5px 6px; border-radius: 8px; cursor: pointer;
+  width: auto; height: auto; min-height: 0; max-height: none; flex: 0 0 auto;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--lane) 10%, var(--card-bg, #171d28)), var(--card-bg, #171d28) 75%);
+  border: 1px solid color-mix(in srgb, var(--lane) 32%, var(--border-lt)); transition: border-color .15s ease;
+}
+.ty-card[draggable="true"] { cursor: grab; }
+.ty-card:hover, .ty-card.open { border-color: color-mix(in srgb, var(--lane) 75%, var(--border-lt)); }
+.ty-card.next, .ty-card.run { border-color: var(--lane);
+  box-shadow: 0 8px 20px -14px var(--lane), inset 0 0 0 1px color-mix(in srgb, var(--lane) 30%, transparent); }
+.ty-train {
+  display: block; width: auto; max-width: 88%; height: 150px; margin: 4px auto 2px; flex: none; align-self: center;
+  object-fit: contain; object-position: center bottom; pointer-events: none;
+}
+.ty-card.dragging { opacity: .35; }
+.ty-card.waiting { opacity: .6; }
+.ty-top { display: flex; align-items: center; gap: 3px; min-height: 16px; }
+.ty-n { font: 700 9.5px var(--mono); color: var(--text-3); }
+.ty-badge { font-size: 8.5px; font-weight: 800; letter-spacing: .4px; text-transform: uppercase; white-space: nowrap;
+  padding: 1px 5px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--lane) 60%, transparent); color: var(--lane); }
+.ty-code { font-size: 12px; font-weight: 750; line-height: 1.15; overflow-wrap: anywhere; }
+.ty-rest { font-size: 10.5px; color: var(--text-2); line-height: 1.25; overflow-wrap: anywhere; }
+.ty-title { font-size: 11px; font-weight: 650; line-height: 1.25; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.ty-card .tc-chip { font-size: 9px; letter-spacing: .2px; padding: 1px 5px; align-self: flex-start; }
+.ty-live { display: inline-flex; align-items: center; gap: 4px; font: 700 9.5px var(--mono); color: var(--text);
+  border: 1px solid rgba(56,217,154,.55); border-radius: 999px; padding: 1px 5px; white-space: nowrap; }
+.ty-live i { width: 7px; height: 7px; border-radius: 50%; background: var(--proc); animation: tc-engine-pulse 1.15s ease-in-out infinite; }
+.ty-steps { display: flex; gap: 2px; }
+.ty-step { font: 700 8.5px var(--mono); color: var(--text-3); border: 1px solid var(--border-lt); border-radius: 5px; padding: 0 2px; }
+.ty-step.on { color: var(--ty-void); background: var(--lane); border-color: var(--lane); }
+.ty-step.done { color: var(--text-2); }
+
+/* the ⓘ tag in each card's top-right corner */
+.ty-pop-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ty-pop-x { margin-left: auto; width: 24px; height: 24px; border-radius: 6px; cursor: pointer;
+  background: transparent; border: 1px solid var(--border-lt); color: var(--text-2); font-size: 14px; line-height: 1; }
+.ty-pop-x:hover { color: var(--text); border-color: var(--text-3); }
+.ty-pop-title { margin-top: 8px; font-size: 14px; font-weight: 700; line-height: 1.3; }
+.ty-pop-sec { margin-top: 10px; display: flex; flex-direction: column; gap: 5px; }
+.ty-pop-lbl { font-size: 10px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--text-3); }
+.ty-lane-chip { color: var(--lane); border-color: color-mix(in srgb, var(--lane) 60%, transparent); }
+.ty-panes { display: flex; gap: 5px; flex-wrap: wrap; }
+.ty-pane { font: 700 10px var(--mono); color: var(--train-holo); border: 1px solid rgba(95,208,255,.6); border-radius: 6px; padding: 1px 6px; }
+.ty-note { font-size: 11.5px; color: var(--text-3); line-height: 1.4; }
+.ty-acts, .ty-mover { display: flex; gap: 6px; flex-wrap: wrap; }
+.ty-acts button, .ty-mover button {
+  background: transparent; color: var(--text-2); border: 1px solid var(--border-lt); border-radius: 7px;
+  padding: 4px 9px; font-size: 11.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+}
+.ty-acts button:hover, .ty-mover button:not(:disabled):hover { color: var(--text); border-color: var(--text-3); }
+.ty-acts .ty-del:hover { color: #ff8a8a; border-color: rgba(255,107,107,.6); }
+.ty-acts .ty-stop { color: #ffd9cf; border-color: rgba(255,120,90,.7); }
+/* ⛔ card: ⏹ Stop & clear run (halts a live run, ends a dead one, frees its lane, closes panes) */
+.tc-stopclear { margin-top: 6px; background: transparent; color: #ffd9cf; cursor: pointer;
+  border: 1px solid rgba(255,120,90,.7); border-radius: 7px; padding: 4px 9px; font-size: 11.5px; }
+.tc-stopclear:hover { background: rgba(255,90,80,.16); border-color: #ff9a70; }
+.ty-mover button i { width: 8px; height: 8px; border-radius: 50%; background: var(--lane); }
+.ty-mover button[aria-pressed="true"] { border-color: var(--lane); color: var(--text); background: color-mix(in srgb, var(--lane) 14%, transparent); }
+.ty-mover button:disabled { opacity: .4; cursor: not-allowed; }
+
+/* ⓘ Card · ¶ Spec · ≡ Log — the drawer's tabs on every lane card. Icons while the card is
+   narrow (3 lanes), words once it is wide enough (1–2 lanes): a container query on the card. */
+.ty-card { container-type: inline-size; }
+.ty-tabs { display: grid; gap: 3px; margin-top: 2px; }
+.ty-tab { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; height: 20px;
+  padding: 0; border-radius: 5px; cursor: pointer; background: rgba(8,10,14,.45); color: var(--text-2);
+  border: 1px solid color-mix(in srgb, var(--lane) 40%, var(--border)); font: 700 10.5px var(--mono); }
+.ty-tab:hover, .ty-tab[aria-current="true"] { color: var(--text); border-color: var(--lane); background: color-mix(in srgb, var(--lane) 20%, transparent); }
+.ty-tab .ic { font-size: 11px; line-height: 1; }
+.ty-tab .lb { display: none; font-size: 9.5px; letter-spacing: .3px; }
+@container (min-width: 100px) { .ty-tab .ic { display: none; } .ty-tab .lb { display: inline; } }
+.ty-tab .bd { position: absolute; top: -5px; right: -4px; min-width: 10px; height: 10px; padding: 0 2px; border-radius: 99px;
+  border: 1px solid var(--bg); background: var(--wait, #ffb454); color: var(--bg); font: 800 7.5px/8px var(--mono); text-align: center; }
+.ty-tab .bd.live { background: var(--proc, #38d99a); }
+
+/* the card DRAWER (right side; the board stays in view behind a light shade) */
+.tdr-shade { position: fixed; inset: 0; z-index: 60; background: rgba(5,7,11,.45); }
+.tdr { position: fixed; z-index: 61; top: 0; right: 0; bottom: 0; width: min(var(--tdr-w, 600px), 100vw); box-sizing: border-box;
+  display: flex; flex-direction: column; background: #131925; border-left: 1px solid color-mix(in srgb, var(--lane) 55%, var(--border-lt));
+  box-shadow: -24px 0 60px -20px rgba(0,0,0,.85); }
+.tdr[hidden], .tdr-shade[hidden] { display: none; }
+/* ↔ the resize handle: a full-height line on the drawer's inner edge + a dotted grip pill */
+.tdr-grip { position: absolute; top: 0; bottom: 0; left: -7px; width: 14px; cursor: ew-resize; z-index: 3; touch-action: none; }
+.tdr-grip::before { content: ""; position: absolute; top: 0; bottom: 0; left: 6px; width: 2px;
+  background: color-mix(in srgb, var(--train-holo) 30%, transparent); transition: background .15s; }
+.tdr-grip::after { content: "⋮"; position: absolute; top: 50%; left: 0; width: 14px; height: 52px; margin-top: -26px; border-radius: 7px;
+  display: grid; place-items: center; font: 700 14px/1 var(--sans); color: var(--bg);
+  background: color-mix(in srgb, var(--train-holo) 70%, var(--border-lt)); box-shadow: 0 0 0 2px var(--bg); transition: background .15s, height .15s; }
+.tdr-grip:hover::before, .tdr-grip:focus-visible::before, .tdr-resizing .tdr-grip::before { background: var(--train-holo); }
+.tdr-grip:hover::after, .tdr-grip:focus-visible::after, .tdr-resizing .tdr-grip::after { background: var(--train-holo); height: 72px; margin-top: -36px; }
+.tdr.left .tdr-grip { left: auto; right: -7px; }
+.tdr.full { border-left: 0; border-right: 0; }
+.tdr.full .tdr-grip { left: 0; } .tdr.left.full .tdr-grip { left: auto; right: 0; }
+.ty-pop-head .tdr-full { margin-left: auto; } .ty-pop-head .tdr-full + .ty-pop-x { margin-left: 4px; }
+.tdr-resizing, .tdr-resizing * { cursor: ew-resize !important; user-select: none; }
+.tdr.left { left: 0; right: auto; border-left: 0; border-right: 1px solid color-mix(in srgb, var(--train-holo) 45%, var(--border-lt));
+  box-shadow: 24px 0 60px -20px rgba(0,0,0,.85); }
+.tdr-head { padding: 12px 16px 0; display: flex; flex-direction: column; gap: 7px; border-bottom: 1px solid var(--border); }
+.tdr-title { font-size: 16px; font-weight: 750; line-height: 1.3; text-wrap: balance; }
+.tdr-tabs { display: flex; gap: 2px; margin-top: 2px; }
+.tdr-tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 12px 7px; cursor: pointer;
+  color: var(--text-3); font: 700 12px var(--mono); letter-spacing: .4px; display: inline-flex; gap: 6px; align-items: baseline; }
+.tdr-tabs button .c { font-weight: 500; font-size: 10.5px; color: var(--text-3); }
+.tdr-tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--lane); }
+.tdr-body { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 16px 18px; }
+.tdr-body > .ty-pop-sec, .tdr-body > .tc-slot, .tdr-body > .tc-short, .tdr-body > div > .ty-pop-sec { padding-top: 10px; border-top: 1px solid var(--border); margin-top: 10px; }
+.tdr-body > :first-child { border-top: 0; margin-top: 4px; }
+.tdr-kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; margin: 0; font-size: 12.5px; }
+.tdr-kv dt { font: 11px var(--mono); color: var(--text-3); padding-top: 1px; }
+.tdr-kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; color: var(--text-2); }
+.tdr-kv dd.mono, .tdr-run .mono { font: 11.5px var(--mono); }
+.tdr-lead { display: flex; gap: 8px; align-items: baseline; font-size: 13.5px; font-weight: 650; color: var(--text); }
+.tdr-dot { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--text-3); margin-right: 6px; }
+.tdr-dot.ok { background: var(--proc, #38d99a); box-shadow: 0 0 6px var(--proc, #38d99a); }
+.tdr-dot.warn { background: var(--wait, #ffb454); } .tdr-dot.bad { background: #ff6b6b; }
+.tdr-dot.off { background: transparent; border: 1px solid var(--text-3); }
+.tdr-queue { display: flex; flex-wrap: wrap; gap: 5px; }
+.tdr-q { font: 11.5px var(--mono); border: 1px solid var(--border-lt); border-radius: 7px; padding: 1px 7px; color: var(--text-2); }
+.tdr-q.me { border-color: var(--lane); color: var(--text); background: color-mix(in srgb, var(--lane) 14%, transparent); }
+.tdr-q.run { border-color: rgba(56,217,154,.55); color: var(--proc, #38d99a); }
+.tdr-callout { display: flex; flex-direction: column; gap: 3px; padding: 8px 10px; border-radius: 9px;
+  border: 1px solid rgba(255,180,84,.55); background: rgba(255,176,32,.10); font-size: 12.5px; color: var(--text-2); }
+.tdr-callout b { color: #ffcf7a; }
+.tdr-pipe { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.tdr-st { font: 800 11px var(--mono); padding: 2px 9px; border-radius: 99px; border: 1px solid var(--border-lt); color: var(--text-3); }
+.tdr-st.done { color: var(--proc, #38d99a); border-color: rgba(56,217,154,.55); }
+.tdr-st.now { color: var(--bg); background: var(--proc, #38d99a); border-color: var(--proc, #38d99a); }
+.tdr-st.held { color: var(--bg); background: var(--wait, #ffb454); border-color: var(--wait, #ffb454); }
+.tdr-arrow { color: var(--text-3); font-size: 11px; }
+.tdr-rw { font: 700 11px var(--mono); color: var(--wait, #ffb454); }
+.tdr-passes { display: flex; flex-direction: column; border-left: 2px solid var(--border-lt); margin-left: 6px; }
+.tdr-pass { position: relative; display: grid; grid-template-columns: 40px 26px minmax(0, 1fr); gap: 2px 8px; padding: 3px 0 5px 13px; font-size: 12px; align-items: baseline; }
+.tdr-pass::before { content: ""; position: absolute; left: -6px; top: 8px; width: 10px; height: 10px; border-radius: 50%; background: var(--proc, #38d99a); }
+.tdr-pass.fix::before { background: var(--wait, #ffb454); }
+.tdr-pass .t { font: 10.5px var(--mono); color: var(--text-3); }
+.tdr-pass .who { font: 800 10.5px var(--mono); }
+.tdr-pass .what { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); }
+.tdr-pass .what b { color: var(--text); font-weight: 650; }
+.tdr-pass.fix .what b { color: var(--wait, #ffb454); }
+.r-coder { color: #7cc4ff; } .r-auditor { color: #ffb454; } .r-supervisor { color: #c9a3ff; } .r-system { color: #8f9bb0; }
+.tdr-chain { display: flex; flex-wrap: wrap; gap: 4px; }
+.tdr-chain span { font: 11px var(--mono); padding: 1px 6px; border-radius: 6px; border: 1px solid var(--border); color: var(--text-3); }
+.tdr-chain .runc { color: var(--proc, #38d99a); border-color: rgba(56,217,154,.55); }
+.tdr-chain .rail { color: var(--train-holo); border-color: rgba(95,208,255,.45); }
+.tdr-chain .blk { color: #ff7b7b; border-color: rgba(255,107,107,.45); }
+.tdr-chain .me { color: var(--text); border-color: var(--lane); background: color-mix(in srgb, var(--lane) 14%, transparent); }
+.tdr-runs { display: flex; flex-direction: column; gap: 4px; }
+.tdr-run { display: flex; gap: 10px; align-items: baseline; text-decoration: none; color: var(--accent); min-width: 0; }
+.tdr-run .ty-note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tdr-link { font-size: 12px; color: var(--accent); text-decoration: none; }
+.tdr-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0; }
+.tdr-bar-r { margin-left: auto; display: flex; gap: 6px; }
+.tdr-tiny { background: transparent; border: 1px solid var(--border-lt); border-radius: 7px; padding: 3px 9px; font-size: 11.5px; color: var(--text-2); cursor: pointer; }
+.tdr-tiny[aria-pressed="true"] { border-color: var(--lane); color: var(--text); background: color-mix(in srgb, var(--lane) 12%, transparent); }
+.tdr-jump { width: 100%; margin-bottom: 8px; background: var(--bg); color: var(--text-2); border: 1px solid var(--border-lt); border-radius: 7px; padding: 5px 8px; font-size: 12.5px; }
+.tdr-md { font-size: 13px; line-height: 1.6; color: var(--text-2); overflow-wrap: anywhere; }
+.tdr-md h1, .tdr-md h2, .tdr-md h3, .tdr-md h4 { color: var(--text); margin: 16px 0 6px; line-height: 1.3; scroll-margin-top: 8px; }
+.tdr-md h1 { font-size: 16px; } .tdr-md h2 { font-size: 14.5px; border-bottom: 1px solid var(--border); padding-bottom: 4px; }
+.tdr-md h3 { font-size: 13.5px; } .tdr-md h4 { font-size: 13px; color: var(--text-2); }
+.tdr-md p { margin: 6px 0; } .tdr-md ul, .tdr-md ol { margin: 6px 0; padding-left: 22px; }
+.tdr-md code { font: 11.5px var(--mono); background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; color: #ffd9a8; }
+.tdr-md pre { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; overflow-x: auto; font: 11.5px/1.5 var(--mono); }
+.tdr-md pre code { background: none; border: 0; padding: 0; color: var(--text-2); }
+.tdr-tbl { overflow-x: auto; } .tdr-md table { border-collapse: collapse; font-size: 12px; }
+.tdr-md td, .tdr-md th { border: 1px solid var(--border); padding: 4px 7px; text-align: left; vertical-align: top; }
+.tdr-md th { color: var(--text); background: var(--card-bg); }
+.tdr-live { margin-left: auto; font: 11px var(--mono); color: var(--proc, #38d99a); }
+.tdr-log { display: flex; flex-direction: column; font-size: 12.5px; margin-bottom: 10px; }
+.tdr-ent { display: grid; grid-template-columns: 40px 78px minmax(0, 1fr); gap: 8px; padding: 6px 4px; border-top: 1px solid var(--border); align-items: baseline; }
+.tdr-ent .t { font: 10.5px var(--mono); color: var(--text-3); }
+.tdr-ent .who { font: 800 10.5px var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tdr-ent .tx { min-width: 0; overflow-wrap: anywhere; color: var(--text-2); white-space: pre-wrap; }
+.tdr-ent.k-sys .tx { color: var(--text-3); }
+.tdr-ent.k-fix, .tdr-ent.k-held { background: rgba(255,176,32,.08); }
+.tdr-ent.k-pass { background: rgba(56,217,154,.08); }
+.tdr-ent .lab { font: 800 10.5px var(--mono); margin-right: 6px; }
+.k-fix .lab, .k-held .lab { color: var(--wait, #ffb454); } .k-pass .lab { color: var(--proc, #38d99a); } .k-done .lab { color: #7cc4ff; }
+.tdr-ent .clamp { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.tdr-ent.open .clamp { display: block; }
+.tdr-more { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; font-size: 11.5px; }
+/* ✏️ DESIGNING: the 📄 Spec tile + 📁 line on the card (both open the drawer) */
+.tc-spectile { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 2px 9px; align-items: center; width: 100%; margin-top: 8px;
+  padding: 8px 10px; border-radius: 10px; cursor: pointer; text-align: left; color: var(--text); font: inherit;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--train-holo) 9%, var(--bg)), var(--bg) 70%);
+  border: 1px solid color-mix(in srgb, var(--train-holo) 35%, var(--border-lt)); transition: border-color .15s, box-shadow .15s; }
+.tc-spectile:hover { border-color: var(--train-holo); box-shadow: 0 0 0 3px color-mix(in srgb, var(--train-holo) 14%, transparent); }
+.tc-spectile .doc { grid-row: span 2; width: 24px; height: 30px; border-radius: 4px; position: relative;
+  background: linear-gradient(180deg, #1f2a3b, #172131); border: 1px solid color-mix(in srgb, var(--train-holo) 45%, var(--border-lt)); }
+.tc-spectile .doc::before { content: ""; position: absolute; left: 5px; right: 5px; top: 7px; height: 12px;
+  background: repeating-linear-gradient(180deg, color-mix(in srgb, var(--train-holo) 55%, transparent) 0 1.5px, transparent 1.5px 4.5px); }
+.tc-spectile .nm { font-size: 12.5px; font-weight: 700; line-height: 1.3; min-width: 0; overflow: hidden; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.tc-spectile .sub { font: 10.5px var(--mono); color: var(--text-3); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tc-spectile .sub.warn { color: var(--wait, #ffb454); }
+.tc-spectile .go { grid-row: span 2; color: var(--train-holo); font-size: 13px; }
+.tc-spectile.empty { background: transparent; border-style: dashed; }
+.tc-spectile.empty .doc { opacity: .5; }
+.tc-repoline { display: flex; gap: 6px; align-items: baseline; width: 100%; margin-top: 6px; padding: 0; background: none; border: 0;
+  cursor: pointer; text-align: left; font: 11px var(--mono); color: var(--text-3); min-width: 0; }
+.tc-repoline .p { color: var(--accent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.tc-repoline.none .p { color: var(--wait, #ffb454); font-family: var(--sans); }
+/* an agent's name in its own CLI colour — the --agent-<name> tokens in app.css, every CLI */
+.tc-agent.tc-agent-claude { color: var(--agent-claude); } .tc-agent.tc-agent-codex { color: var(--agent-codex); }
+.tc-agent.tc-agent-opencode { color: var(--agent-opencode); } .tc-agent.tc-agent-hermes { color: var(--agent-hermes); }
+.tc-agent.tc-agent-grok { color: var(--agent-grok); } .tc-agent.tc-agent-kimi { color: var(--agent-kimi); }
+.tc-agent.tc-agent-wavefront { color: var(--agent-wavefront); }
+.tc-agent.tc-agent-qwen, .tc-agent.tc-agent-antigravity { color: transparent; -webkit-background-clip: text; background-clip: text; }
+.tc-agent.tc-agent-qwen { background-image: linear-gradient(90deg, var(--agent-qwen-a), var(--agent-qwen-b), var(--agent-qwen-c)); }
+.tc-agent.tc-agent-antigravity { background-image: linear-gradient(90deg, var(--agent-antigravity), var(--agent-antigravity-red), var(--agent-antigravity-yellow), var(--agent-antigravity-green)); }
+/* ✅ / ⛔ cards open their drawer from anywhere on the card */
+.tc-card.tc-opens { cursor: pointer; }
+/* ⛔ the box on a blocked card: what stopped it, who raised it, the SU's ruling, when, the chain */
+.tc-why { display: flex; flex-direction: column; gap: 2px; margin-top: 8px; padding: 7px 9px; border-radius: 9px;
+  border: 1px solid rgba(255,107,107,.45); background: rgba(255,107,107,.09); }
+.tc-why b { font-size: 12.5px; line-height: 1.3; color: var(--text); overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.tc-why .s { font: 10.5px/1.45 var(--mono); color: var(--text-2); overflow-wrap: anywhere; }
+.tc-why .s.warn { color: var(--wait, #ffb454); } .tc-why .s.bad { color: #ff7b7b; }
+.tc-card > .tc-stopclear { align-self: flex-start; }
+/* ⛔ card: ⚖ the operator's ruling (a HELD run) / ▶ resume (an ENDED one) — trainctl rule / resume */
+.tc-rule { display: flex; flex-direction: column; gap: 5px; margin-top: 6px; padding: 7px 9px; border-radius: 9px;
+  border: 1px solid rgba(255,180,84,.55); background: rgba(255,180,84,.08); }
+.tc-rule[hidden] { display: none; }
+.tc-rule-head { font-size: 11.5px; font-weight: 600; color: var(--wait, #ffb454); }
+.tc-rule-picks { display: flex; gap: 5px; }
+.tc-rule-pick { min-width: 26px; padding: 2px 7px; border-radius: 6px; cursor: pointer; font: 600 11px var(--mono);
+  background: transparent; color: var(--text); border: 1px solid rgba(255,180,84,.6); }
+.tc-rule-pick:hover { background: rgba(255,180,84,.18); }
+.tc-rule-text { width: 100%; box-sizing: border-box; resize: vertical; min-height: 40px; padding: 5px 7px;
+  border-radius: 7px; font-family: inherit; font-size: 11.5px; line-height: 1.4; color: var(--text); background: rgba(0,0,0,.25);
+  border: 1px solid var(--line, rgba(255,255,255,.15)); }
+.tc-rule-go { align-self: flex-start; padding: 4px 10px; border-radius: 7px; cursor: pointer; font-size: 11.5px;
+  font-weight: 600; color: #1a1205; background: var(--wait, #ffb454); border: 1px solid var(--wait, #ffb454); }
+.tc-rule-go:hover { filter: brightness(1.08); }
+.tc-rule-go:disabled { opacity: .55; cursor: progress; }
+/* ✅ / ⛔ drawer */
+.tdr-callout.ok { border-color: rgba(56,217,154,.45); background: rgba(56,217,154,.09); }
+.tdr-callout.ok b { color: var(--proc, #38d99a); }
+.tdr-callout.bad { border-color: rgba(255,107,107,.5); background: rgba(255,107,107,.09); }
+.tdr-callout.bad b { color: #ffb0b0; }
+.tdr-callout .clamp { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.tdr-kv dd.warn { color: var(--wait, #ffb454); } .tdr-kv dd.bad { color: #ff7b7b; }
+.tdr-pass.stop::before { background: #ff6b6b; } .tdr-pass.stop .what b { color: #ff7b7b; }
+.tdr-crew { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto auto; gap: 4px 12px; align-items: baseline; font: 11.5px var(--mono); }
+.tdr-crew .r { color: #c9b4ff; font-weight: 800; }
+.tdr-crew .a { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tdr-crew .mm { color: var(--wait); }
+.tdr-crew .st { font-weight: 800; } .tdr-crew .st.ok { color: var(--proc, #38d99a); } .tdr-crew .st.x { color: #ff7b7b; }
+.tdr-crew .st.warn { color: var(--wait, #ffb454); } .tdr-crew .st.no { color: var(--text-3); font-weight: 400; }
+.tdr-crew .p { color: var(--text-3); font-size: 10.5px; }
+.tdr-live.ended { color: var(--text-3); }
+.tdr-said { display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; color: var(--text-2); }
+.tdr-said .clamp { white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+.tdr-said.open .clamp { display: block; }
+.tdr-said .tdr-more { align-self: flex-start; }
+.tdr-ent.k-stop { background: rgba(255,107,107,.08); } .k-stop .lab { color: #ff7b7b; }
+/* ✏️ the drawer's write view */
+.tdr-title-inp { font-size: 16px; font-weight: 750; color: var(--text); background: transparent; border: 1px solid transparent;
+  border-radius: 7px; padding: 2px 6px; margin-left: -6px; width: 100%; box-sizing: border-box; }
+.tdr-title-inp:hover { border-color: var(--border-lt); } .tdr-title-inp:focus { outline: none; border-color: var(--accent); }
+.tdr-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 4px 12px; padding-bottom: 10px; }
+.tdr-fields .tc-short { margin-top: 0; } .tdr-fields .tc-lo-repo { margin-top: 0; }
+.tdr-need { font-size: 11px; color: var(--wait, #ffb454); }
+.tdr-write { display: flex; flex-direction: column; gap: 8px; }
+.tdr-write > .tdr-bar { margin: 10px 0 0; }
+.tdr-seg { display: inline-flex; border: 1px solid var(--border-lt); border-radius: 8px; overflow: hidden; }
+.tdr-seg button { background: transparent; border: 0; padding: 4px 12px; font-size: 12px; color: var(--text-3); cursor: pointer; }
+.tdr-seg button[aria-pressed="true"] { background: color-mix(in srgb, var(--train-holo) 16%, transparent); color: var(--text); }
+.tdr-switch { display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; padding: 0; cursor: pointer; font-size: 11.5px; color: var(--text-3); }
+.tdr-switch i { width: 26px; height: 14px; border-radius: 99px; background: var(--border-lt); position: relative; transition: background .15s; }
+.tdr-switch i::after { content: ""; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--text-2); transition: left .15s; }
+.tdr-switch[aria-pressed="true"] { color: var(--text-2); }
+.tdr-switch[aria-pressed="true"] i { background: color-mix(in srgb, var(--proc, #38d99a) 70%, transparent); }
+.tdr-switch[aria-pressed="true"] i::after { left: 14px; background: #fff; }
+.tdr-savebtn { background: transparent; border: 1px solid var(--accent); color: var(--accent); border-radius: 7px; padding: 2px 11px; font-size: 12px; cursor: pointer; }
+.tdr-savebtn:disabled { opacity: .4; cursor: default; }
+.tdr-save { font: 11px var(--mono); } .tdr-save.ok { color: var(--proc, #38d99a); } .tdr-save.warn { color: var(--wait, #ffb454); } .tdr-save.bad { color: #ff7b7b; }
+.tdr-tools { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; padding: 4px; margin-bottom: -8px; border: 1px solid var(--border-lt);
+  border-bottom: 0; border-radius: 8px 8px 0 0; background: var(--card-bg); }
+.tdr-tools button { min-width: 28px; height: 26px; padding: 0 7px; border-radius: 6px; border: 1px solid transparent; background: transparent;
+  color: var(--text-2); cursor: pointer; font: 700 12px var(--sans); }
+.tdr-tools button:hover { color: var(--text); background: color-mix(in srgb, var(--train-holo) 14%, transparent); border-color: color-mix(in srgb, var(--train-holo) 40%, transparent); }
+.tdr-tools .sep { width: 1px; height: 18px; background: var(--border-lt); margin: 0 3px; }
+.tdr-tools .it { font-style: italic; font-family: Georgia, serif; } .tdr-tools .mo { font-family: var(--mono); font-weight: 600; }
+.tdr-editor { flex: 1; min-height: 340px; resize: none; box-sizing: border-box; width: 100%; padding: 10px 12px; border-radius: 0 0 8px 8px;
+  background: var(--bg); color: var(--text); border: 1px solid var(--border-lt); font: 12.5px/1.6 var(--mono); tab-size: 2; }
+.tdr-editor:focus { outline: none; border-color: var(--accent); }
+.tdr-md hr { border: 0; border-top: 1px solid var(--border-lt); margin: 12px 0; }
+.tdr-md blockquote { margin: 6px 0; padding: 2px 10px; border-left: 3px solid var(--border-lt); color: var(--text-3); }
+.tdr-md li.task { list-style: none; margin-left: -18px; } .tdr-md li.task input { margin-right: 6px; vertical-align: -1px; }
+.tdr-md a { color: var(--accent); }
+.tdr-empty { border: 1px dashed var(--border-lt); border-radius: 9px; padding: 16px; margin-top: 10px; text-align: center; color: var(--text-3); font-size: 12.5px; }
+@media (max-width: 640px) {
+  .tdr { width: 100vw; border-left: 0; }
+  .tdr-grip { display: none; }
+  .tdr-fields { grid-template-columns: minmax(0, 1fr); }
+  .tdr-ent { grid-template-columns: 40px minmax(0, 1fr); } .tdr-ent .tx { grid-column: 1 / -1; }
+}
+
+/* 🏷 short name field (Designing + Loadout cards, and the popover) */
+.tc-short { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; }
+.tc-short label { font-size: 10px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--text-3); }
+.tc-short input {
+  box-sizing: border-box; width: 100%; font-family: var(--sans); font-size: 12px; color: var(--text);
+  background: var(--bg); border: 1px solid var(--border-lt); border-radius: 7px; padding: 5px 8px;
+}
+.tc-short input:focus { outline: none; border-color: var(--accent); }
+.tc-short input::placeholder { color: var(--text-3); font-style: italic; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ty-streak { display: none; }
+  .ty-live i { animation: none; }
+  .ty-lamp, .ty-card { transition: none; }
+}
+
+/* TRAIN-MODULE: 🌿 Worktrees chip + panel (static/train_worktrees.js) */
+.tc-wt-wrap { position: relative; display: inline-flex; }
+.btn.tc-wt {
+  display: inline-flex; align-items: center; gap: 7px; cursor: pointer; line-height: 1;
+  background: rgba(95,208,255,.08); border: 1px solid rgba(95,208,255,.55); border-radius: 999px;
+  padding: 5px 13px; color: #d6f3ff; font-family: var(--mono); font-size: 11.5px; letter-spacing: .3px;
+}
+.btn.tc-wt:hover, .btn.tc-wt[aria-expanded="true"] { background: var(--train-holo-dim); border-color: var(--train-holo); }
+.btn.tc-wt b { color: var(--train-holo); }
+.tc-wt-size { color: var(--text-3); }
+.tc-wt-caret { color: var(--text-3); font-size: 10px; }
+.tc-wt-panel {
+  position: absolute; top: calc(100% + 8px); left: 0; z-index: 60; width: min(780px, 92vw);
+  max-height: 72vh; overflow: auto; background: #121722; border: 1px solid var(--train-holo);
+  border-radius: 12px; box-shadow: 0 24px 60px -12px rgba(0,0,0,.8); color: var(--text-2);
+  font-size: 13px;
+}
+.tc-wt-head { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px 8px; }
+.tc-wt-title { font-weight: 600; color: #e6edf3; font-size: 14.5px; }
+.tc-wt-sum { font-size: 12px; color: var(--text-3); margin-top: 3px; }
+.tc-wt-x { margin-left: auto; background: none; border: 1px solid var(--border); color: var(--text-3);
+  border-radius: 6px; width: 30px; height: 30px; cursor: pointer; flex: none; }
+.tc-wt-filters { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 16px 10px; }
+.tc-wt-filters button { font-size: 11.5px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+  background: none; color: var(--text-2); cursor: pointer; }
+.tc-wt-filters button[aria-pressed="true"] { border-color: var(--train-holo); background: var(--train-holo-dim); color: #e6edf3; }
+.tc-wt-row { display: grid; grid-template-columns: 136px minmax(0, 1fr) 88px 96px 64px 44px; align-items: center;
+  gap: 6px; padding: 8px 16px; border-top: 1px solid #1f2735; }
+.tc-wt-run { font-family: var(--mono); font-size: 11.5px; color: var(--text-2); }
+.tc-wt-card { min-width: 0; }
+.tc-wt-card div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tc-wt-card .repo { font-size: 11px; color: var(--text-3); }
+.tc-wt-st { font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); justify-self: start; }
+.tc-wt-st.shipped { color: var(--ok); border-color: rgba(56,217,154,.4); background: var(--ok-bg); }
+.tc-wt-st.blocked { color: var(--bad); border-color: rgba(255,107,107,.4); background: var(--bad-bg); }
+.tc-wt-st.orphaned { color: var(--warn); border-color: rgba(255,180,84,.4); background: var(--warn-bg); }
+.tc-wt-ch { font-size: 12px; color: var(--ok); }
+.tc-wt-ch.dirty { color: var(--warn); }
+.tc-wt-sz { font-family: var(--mono); font-size: 12px; text-align: right; }
+.tc-wt-del { justify-self: end; min-width: 30px; height: 28px; border-radius: 6px; border: 1px solid #5a2a2e;
+  background: var(--bad-bg); color: #ff9a9a; cursor: pointer; font-size: 12px; padding: 0 8px; }
+.tc-wt-del.armed { border-color: var(--bad); color: #ffe1e1; background: #4a1a1e; }
+.tc-wt-del[disabled] { opacity: .5; cursor: default; }
+.tc-wt-lock { justify-self: end; font-size: 11px; color: var(--text-3); }
+.tc-wt-confirm { grid-column: 1 / -1; margin-top: 6px; border: 1px solid #5a4520; background: #1c170c;
+  border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.tc-wt-confirm pre { margin: 0; font-family: var(--mono); font-size: 11.5px; color: var(--text-2);
+  max-height: 160px; overflow: auto; white-space: pre-wrap; }
+.tc-wt-confirm .acts { display: flex; gap: 8px; justify-content: flex-end; }
+.tc-wt-confirm button { font-size: 12px; padding: 6px 12px; border-radius: 7px; cursor: pointer;
+  border: 1px solid var(--border); background: #121722; color: var(--text-2); }
+.tc-wt-confirm button.go { border-color: var(--bad); background: #3a1418; color: #ffe1e1; }
+.tc-wt-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 16px;
+  border-top: 1px solid var(--border); }
+.tc-wt-foot .msg { font-size: 12px; color: var(--text-3); margin-right: auto; }
+.tc-wt-foot .msg.err { color: var(--bad); }
+.tc-wt-foot button { font-size: 12px; padding: 6px 12px; border-radius: 7px; cursor: pointer;
+  border: 1px solid var(--train-holo); background: var(--train-holo-dim); color: #e6edf3; }
+.tc-wt-foot button[disabled] { opacity: .5; cursor: default; }
+.tc-wt-more { background: none; border: none; color: var(--train-holo); cursor: pointer; font-size: 12px; padding: 0; }
+.tc-wt-empty { padding: 18px 16px; color: var(--text-3); }

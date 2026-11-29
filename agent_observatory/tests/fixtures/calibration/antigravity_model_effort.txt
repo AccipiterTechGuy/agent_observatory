@@ -1,0 +1,14 @@
+Switch Model
+
+  Gemini 3.6 Flash
+  Gemini 3.5 Flash
+> Gemini 3.1 Pro               (current)
+  Claude Sonnet 4.6 (Thinking)
+  Claude Opus 4.6 (Thinking)
+  GPT-OSS 120B (Medium)
+
+  Effort  ◂            ◉──────────────────────○            ▸
+                      low                   high
+            Faster responses, lighter reasoning — great for simpler tasks
+
+Keyboard: ↑/↓ Navigate  ←/→ Effort  enter Select  esc Go Back

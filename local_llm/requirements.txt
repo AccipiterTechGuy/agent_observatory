@@ -1,0 +1,40 @@
+# Local-LLM proxy stack — dependencies for the LiteLLM proxy that fronts
+# llama.cpp with the Anthropic Messages API. This is what lets the `claude`
+# CLI (HoloChat "+ Gemma (local)") run on a LOCAL model.
+#
+# NOT required by the LLM Lab itself (the Lab talks to llama.cpp directly).
+# Built into a dedicated .proxy-venv (see start_local_llm.sh / setup.sh).
+#
+# Exact-pinned, and bumped deliberately — never by a floor.
+#
+# Security audit 2026-11-14: 1.100.4 is the lowest litellm that clears every OSV advisory against
+# the previous pins (1.88.0 on 3.11–3.13, 1.94.1 on 3.14): GHSA-3cv6-jpf6-8222 / PYSEC-2026-4066
+# (moderate: authenticated SSRF + provider-credential exfiltration; both old pins),
+# GHSA-g5ff-637f-6q2m (high: internal_user_viewer local file read; fixed only in 1.95.0, never
+# backported to the 1.88 line) and GHSA-7hp6-4w63-5g45 (high: privilege escalation to proxy admin;
+# 1.94.1, first fixed on the 1.100 line in 1.100.4). Every release from 1.95.0 to 1.100.3 still
+# carries GHSA-7hp6.
+# The old Python 3.14 marker split is gone: 1.83.8–1.92.x declared `Requires-Python <3.14`, which
+# is why 3.14 needed its own pin; 1.100.4 declares `>=3.10,<3.15` and ships abi3 wheels (macOS
+# x86_64 + arm64, manylinux, Windows), so one pin covers 3.11–3.14 with no source build of litellm.
+litellm[proxy]==1.100.4
+# cryptography arrives through litellm[proxy] (1.100.4 asks for >=49.0.0,<51) and is pinned here
+# exactly so it cannot drift. 50.0.0 is the lowest release that clears the OSV advisories against
+# the 46.0.7 the old pin resolved to: GHSA-537c-gmf6-5ccf (bundled OpenSSL, fixed 48.0.1),
+# GHSA-jwv3-5hgf-82ww + GHSA-m2h6-j472-rp4c (fixed 49.0.0) and GHSA-g6cj-pr64-35w5 (fixed 50.0.0).
+# INTEL macOS CAVEAT: from 49.0.0 on, cryptography publishes macOS wheels for arm64 ONLY (no
+# universal2, no x86_64), so on an Intel Mac pip builds it from the sdist. That build needs Rust
+# (maturin fetches a toolchain by itself when cargo is missing, ~580 MB into
+# ~/Library/Caches/puccinialin) AND an OpenSSL 3 install: without one it stops at openssl-sys
+# ("Could not find directory of OpenSSL installation"). Point OPENSSL_DIR at one, e.g.
+#   OPENSSL_DIR="$(brew --prefix openssl@3)" ./install.sh --tier lab
+# (the installer passes the environment through to pip; add OPENSSL_STATIC=1 for a static OpenSSL
+# prefix). Verified 2026-11-14 on an Intel Mac, Python 3.13: against an OpenSSL 3.5.9 built from
+# source the wheel builds in ~5 min and the proxy boots. If the build fails, this optional tier is
+# rolled back and the PREVIOUS .proxy-venv stays — after an upgrade from the old pins that is the
+# vulnerable one (litellm 1.88.0 + cryptography 46.0.7 on 3.11–3.13). No pin combination avoids
+# the build: every OSV-clean litellm (1.100.4 and later) requires cryptography>=49, and the last
+# litellm that accepts a universal2 cryptography (1.95.0, <49) still carries GHSA-3cv6 + GHSA-7hp6
+# and ships no macOS wheel of its own. Linux (x86_64/aarch64), Apple silicon and Windows x64
+# install from wheels.
+cryptography==50.0.0

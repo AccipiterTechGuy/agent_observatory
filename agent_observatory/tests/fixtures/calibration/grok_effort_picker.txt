@@ -1,0 +1,8 @@
+────────────────────────────────4─
+  ❯ Extra High Effort (active) Highest effort and reasoning level
+    High Effort                Higher implementation quality with extensive reasoning
+    Medium Effort              Balanced effort with standard implementation and testing
+    Low Effort                 Quick, fast implementations
+──────────────────────────────────
+╭─ ❯ /model Grok 4.6 ─╮
+╰─ Grok 4.6 (xhigh) · always-approve ─╯

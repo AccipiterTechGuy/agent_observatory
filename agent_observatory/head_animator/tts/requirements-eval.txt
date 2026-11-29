@@ -1,0 +1,15 @@
+# Chatterbox EVAL/benchmark extras — comparison tooling only, never needed to run the
+# server. The suite installer (gpu-tts tier) deliberately does NOT install these; they
+# are an explicit operator opt-in, layered onto the runtime venv the installer built:
+#
+#   agent_observatory/head_animator/tts/.venv/bin/pip install \
+#       -r agent_observatory/head_animator/tts/requirements-eval.txt
+#
+# NOTE: re-running `suitectl install --tier gpu-tts` rebuilds the venv from
+# requirements.txt (runtime only) — re-apply this file afterwards if you need the eval
+# stack again. All MIT/Apache-2.0 (commercial-safe).
+
+faster-whisper==1.2.1   # MIT — WER round-trip ASR (large-v3)
+jiwer==4.0.0            # Apache-2.0 — WER computation
+Resemblyzer==0.1.4      # Apache-2.0 — speaker embeddings for the consistency/drift numbers
+pytest==9.1.1           # MIT — tts/test_harness.py

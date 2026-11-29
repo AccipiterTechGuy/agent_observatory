@@ -1,0 +1,30 @@
+[Unit]
+# HoloChat STT sidecar for agent_observatory /talk — bridges the mic blob to the local
+# Parakeet/VTT service (:8177). V2 unit name (holo-stt-sidecar-v2) so it never collides
+# with V1's holo-stt-sidecar.service.
+#
+# THIS FILE IS A TEMPLATE. `@SUITE_ROOT@` is substituted with the resolved checkout root;
+# systemd will not accept it as a path. Generate the real unit:
+#
+#   python3 suitectl.py repair --systemd-dir ~/.config/systemd/user
+#   systemctl --user daemon-reload && systemctl --user enable --now holo-stt-sidecar-v2.service
+#
+# It previously hardcoded `%h/agent_observatory_clone` — $HOME/agent_observatory_clone —
+# which is not where this checkout lives on the machine it was written for (V2 sits on a
+# separate disk under /srv). Copied as shipped, the unit pointed at a directory that does
+# not exist and the sidecar could never start.
+Description=HoloChat STT sidecar V2 (mic -> local transcription) on 127.0.0.1:8178
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=@SUITE_ROOT@/agent_observatory/voice
+Environment=OBSERVATORY_PORT=8131
+Environment=VTT_PORT=8177
+Environment=STT_PORT=8178
+ExecStart=@SUITE_ROOT@/agent_observatory/voice/.venv/bin/python -m uvicorn stt_sidecar:app --host 127.0.0.1 --port 8178
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=default.target

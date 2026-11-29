@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "note": "Source of truth for GET /api/voice/status. The READ-ONLY observatory/voice_status.py interprets this (no subprocess). install[<pkg_mgr>|default].preset is a KEY into observatory/actions._PASTE_PRESETS — the browser echoes back only the preset KEY (never a command string); the server pastes the fixed preset text into a new shell pane with enter=False so the human reviews + runs it. `cmd` is display/copy only. copy_only:true (e.g. Windows) means show the command to copy, never spawn. On Windows (winget) the vtt/stt cmd is re-derived as THIS checkout's suitectl install + start pair in PowerShell 5.1 syntax, the Windows shell pane's (the presets are POSIX shell).",
+  "service": { "vtt_url": "http://127.0.0.1:8177", "sidecar_url": "http://127.0.0.1:8178" },
+  "tools": [
+    {
+      "key": "ffmpeg",
+      "label": "FFmpeg (optional — the STT service bundles its own decoder)",
+      "optional": true,
+      "needs_sudo": true,
+      "install": {
+        "apt":    { "preset": "install_ffmpeg_apt",    "cmd": "sudo apt install -y ffmpeg" },
+        "dnf":    { "preset": "install_ffmpeg_dnf",    "cmd": "sudo dnf install -y ffmpeg" },
+        "pacman": { "preset": "install_ffmpeg_pacman", "cmd": "sudo pacman -S --noconfirm ffmpeg" },
+        "brew":   { "preset": "install_ffmpeg_brew",   "cmd": "brew install ffmpeg" },
+        "winget": { "preset": null, "cmd": "winget install --id Gyan.FFmpeg -e", "copy_only": true }
+      }
+    },
+    {
+      "key": "vtt",
+      "label": "Parakeet STT service (:8177)",
+      "needs_sudo": false,
+      "install": {
+        "default": { "preset": "start_vtt_service", "cmd": "systemctl --user enable --now vtt-transcript-v2.service 2>/dev/null || (cd <repo>/video_transformation_to_text && .venv/bin/python -m vtt.server --host 127.0.0.1 --port 8177)" },
+        "winget":  { "preset": null, "cmd": "python '<repo>\\suitectl.py' install --tier voice-in; if ($?) { python '<repo>\\suitectl.py' start vtt }", "copy_only": true }
+      }
+    },
+    {
+      "key": "stt",
+      "label": "Voice sidecar (:8178) — mic -> local transcription",
+      "needs_sudo": false,
+      "install": {
+        "default": { "preset": "make_sidecar_venv", "cmd": "python3 -m venv <repo>/agent_observatory/voice/.venv && <repo>/agent_observatory/voice/.venv/bin/pip install -r <repo>/agent_observatory/voice/requirements.txt && bash <repo>/agent_observatory/voice/run_sidecar.sh" },
+        "winget":  { "preset": null, "cmd": "python '<repo>\\suitectl.py' install --tier voice; if ($?) { python '<repo>\\suitectl.py' start sidecar }", "copy_only": true }
+      }
+    }
+  ]
+}

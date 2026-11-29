@@ -1,0 +1,43 @@
+│                Welcome back Example!               │ Ask Claude to create a new app or clone a repository              │
+╭─── Claude Code v2.1.220 ───────────────────────────────────────────────────────────────────────────────────────────────╮
+│                                                    │ Tips for getting started                                          │
+│                Welcome back Example!               │ Ask Claude to create a new app or clone a repository              │
+│                                                    │ ───────────────────────────────────────────────────────────────── │
+│                       ▐▛███▜▌                      │ What's new                                                        │
+│                      ▝▜█████▛▘                     │ Bug fixes and reliability improvements                            │
+│                        ▘▘ ▝▝                       │ Added Claude Opus 5 (`claude-opus-5`), now the default Opus mode… │
+│       Opus 5 with high effort · Claude Max ·       │ Added `sandbox.network.strictAllowlist` setting to deny non-allo… │
+│       uuuuuu@example.me's Organization             │ /release-notes for more                                           │
+│           /tmp/ingress-ws-claude-7qukr_5i          │                                                                   │
+╰────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+
+❯ ZQINGRESSBOX
+
+● I don't recognize ZQINGRESSBOX — it doesn't match any skill, command, or file I can see here, and the working directory
+  /tmp/ingress-ws-claude-7qukr_5i gives me no context either.
+
+  Could you tell me what you'd like done? If it's a project name, path, or trigger phrase from your setup, point me at it
+  and I'll take it from there.
+
+✻ Cooked for 3s
+
+❯ ZQINGRESSTTY
+
+  Listed 2 directories, ran 1 shell command
+
+● I still don't have anything to go on. ZQINGRESSTTY and ZQINGRESSBOX don't map to any skill, slash command, or config I
+  can see, the working directory /tmp/ingress-ws-claude-7qukr_5i is empty, and there are no memories referencing them.
+
+  If these are meant to trigger something on your side, whatever was supposed to supply the definitions isn't reaching me.
+  Tell me in plain terms what you want done — a task, a repo path, or what these tokens are supposed to mean — and I'll
+  get to work.
+❯ tell me a long story about a lighthouse, several paragraphs
+✻ Sautéed for 14s
+✢ Razzle-dazzling… (3s · thinking with high effort)
+  ⎿  Tip: Share Claude Code and earn €10 in usage credits · /passes
+
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle) · esc to interrupt · ← 5 agents

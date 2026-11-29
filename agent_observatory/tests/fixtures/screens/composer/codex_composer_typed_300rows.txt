@@ -1,0 +1,14 @@
+╭──────────────────────────────────────────────────────────╮
+│ >_ OpenAI Codex (v0.147.0)                               │
+│                                                          │
+│ model:       gpt-5.6-sol high   /model to change         │
+│ directory:   /tmp/claude-1000/…-0004/…/probe/small_plain │
+│ permissions: YOLO mode                                   │
+╰──────────────────────────────────────────────────────────╯
+
+  Tip: Run /review to get a code review of your current changes.
+
+
+› PROBEHEAD alpha bravo charlie delta echo foxtrot golf hotel india juliett kilo lima mike november oscar papa quebec romeo sierra tango uniform victor whiskey xray yankee zulu PROBETAIL
+
+  gpt-5.6-sol high · /tmp/claude-1000/-home-user-agent-observatory-v1--train-worktrees-2026-08-18-0004/b107ff3f-123d-44c8-99d6-f40e4fed9d92/scratchpad/probe/small_plain

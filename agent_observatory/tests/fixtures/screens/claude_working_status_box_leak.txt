@@ -1,0 +1,16 @@
+❯ Probe whether /model opens a picker or switches inline.
+● I'll write a probe script that spawns a real codex pane, sends /model gpt-5.6-sol, and captures the screen to determine inline vs picker.
+Making 2 scratchpad edits +57 -4, searching for 3 patterns, reading 5 files, running 8 shell commands · 45s…
+(ctrl+b to run in background)
+● I'll write a probe script that spawns a real codex pane, sends /model gpt-5.6-sol, and captures the screen to determine inline vs picker.
+Making 2 scratchpad edits +57 -4, searching for 3 patterns, reading 5 files, running 8 shell commands · 54s…
+(ctrl+b to run in background)
+● I'll write a probe script that spawns a real codex pane, sends /model gpt-5.6-sol, and captures the screen to determine inline vs picker.
+Making 2 scratchpad edits +57 -4, searching for 3 patterns, reading 5 files, running 8 shell commands · 1m 3s…
+(ctrl+b to run in background)
+● I'll write a probe script that spawns a real codex pane, sends /model gpt-5.6-sol, and captures the screen to determine inline vs picker.
+Making 1 scratchpad edit +47, running 1 shell command…
+✽ Shenaniganing… (1m 12s · ↓ 2.7k tokens · still thinking with high effort)
+(ctrl+b to run in background)
+● I'll write a probe script that spawns a real codex pane, sends /model gpt-5.6-sol, and captures the screen to determine inline vs picker.
+Made 1 scratchpad edit +47, ran 1 shell command

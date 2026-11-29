@@ -1,0 +1,49 @@
+# LLM Lab configuration — TEMPLATE.
+#
+# Copy to llm_lab_config.yaml (gitignored) and edit for your machine. If no
+# llm_lab_config.yaml exists, the Lab falls back to this template + the code
+# defaults in config.py. Per-model runtime specs live in llm_lab_registry.yaml
+# (copy from llm_lab_registry.example.yaml) and win when a model is started.
+
+server:
+  host: 127.0.0.1
+  port: 8090
+
+  # llama-server binary. Default "llama-server" is resolved on $PATH. Set an
+  # absolute path here if your llama.cpp build is elsewhere, e.g.:
+  #   bin: /opt/llama.cpp/build/bin/llama-server
+  bin: llama-server
+
+  # Fallback model (used only if a registry row omits its own path). Normally
+  # leave empty and set real .gguf paths per row in llm_lab_registry.yaml.
+  # Default model location is llm_lab/models/ (gitignored — drop GGUFs there).
+  model: ""
+  context_size: 131072
+  cache_type_k: q8_0
+  cache_type_v: q8_0
+  n_gpu_layers: 999
+  flash_attn: on
+  jinja: true
+  extra_args: []
+
+  # vLLM engine — only used by registry rows with `engine: vllm` (Linux + NVIDIA). Point
+  # vllm_bin at the `vllm` CLI of a venv with vLLM installed; vllm_env adds environment
+  # (e.g. HF_HOME = where its Hugging Face models live). See README "Engines".
+  vllm_bin: vllm
+  vllm_env: {}
+  vllm_start_ready_timeout_seconds: 900
+
+  # How long to wait for /v1/models to answer after launch.
+  start_ready_timeout_seconds: 120
+  # Min free VRAM (MiB) before Start is allowed when a row omits vram_mib.
+  start_min_vram_free_mib: 20000
+  # Extra headroom (MiB) required on top of a model's declared vram_mib.
+  vram_headroom_mib: 512
+
+chat:
+  temperature: 0.7
+  top_p: 0.95
+  max_tokens: 4096
+  system_prompt: |
+    You are a concise, helpful technical assistant running locally via
+    llama.cpp. Answer crisply and admit when you don't know.

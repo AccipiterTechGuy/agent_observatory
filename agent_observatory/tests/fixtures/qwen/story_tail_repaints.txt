@@ -1,0 +1,244 @@
+  ◆ The Last Archivist of Hollow Creek
+
+    The first thing Mira noticed about the town was that nobody walked anywhere in a straight line. Sidewalks curved. Fences leaned. Even the river, which according to the map should have run due south, took a generous meander west before giving up and resuming its proper course. She chalked it up
+    to the kind of architectural laziness that small mountain towns get away with — charming, she told herself, that's all it is.
+
+    She had come to Hollow Creek to inherit an aunt she had met exactly once.
+
+    The aunt, Esme, had died on a Tuesday in March, leaving Mira a cottage, a cat, and a job. The job was the part Mira kept tripping over. There was a key — heavy, brass, the kind they don't really make anymore — and a single sheet of paper typed on a manual typewriter that read: The archives are 
+    in the cellar. Eat something. Welcome home.
+
+    Mira did not yet know where home was. She had grown up in Phoenix, in a house with a swimming pool that nobody used and a father who talked about Arizona like it was an apology the earth had made for being elsewhere. Her mother had left when she was four. Mira remembered her as a smell — talc
+    and coffee — and as a song she would sing in Spanish that Mira could never, even now, fully retrieve.
+
+    In the back of her rented Jeep, on the drive up from the airport, she practiced saying aunt in the way people in Hollow Creek probably said it. Soft. Rounded. Not too much emphasis, as though the word were a bread you had just taken out of the oven.
+
+    The cottage was smaller than the photos. Always, she thought, always. A low stone thing with a slate roof gone dark with moss. The cat — a fat black tom named Bishop — met her at the door with the air of a landlord who had already approved the paperwork and now simply wanted to be paid. He wound
+     once around her ankles, then walked to a particular floorboard and sat.
+
+    "That's the cellar hatch," Mira said.
+
+    Bishop blinked.
+
+    The key went in. The hatch came up. The smell came out — old paper and cedar and something else, faint, like cold stone that has never seen the sun. The stairs were wood, narrow, and creaked in a rhythm that felt almost deliberate. Mira counted fourteen steps. At the bottom, a single bulb on a
+    pull chain.
+
+    She pulled it.
+
+    And there it was: the archive.
+
+    ---
+
+    Esme, it turned out, had been a librarian the way other people are doctors or soldiers — with the kind of seriousness that leaves a mark. The cellar ran the length of the cottage and beyond, because of course it did. There was a doorway at the back that Mira had not seen from outside, hidden
+    behind a rack of hanging file folders labeled in Esme's tidy copperplate: WEATHER — UNFILED, THINGS PEOPLE BROUGHT BACK, SONGS NOT IN ANY BOOK.
+
+    The shelves were a small city's worth. Cardboard boxes, wooden crates, three-ring binders, ledgers, photo albums with broken spines, a cardboard tube that appeared to contain a rolled map of somewhere that wasn't Hollow Creek. There were journals — dozens, hundreds, bound in leather and cloth
+    and one in what looked like cured birchbark. There were also objects: a pocket watch that didn't tick, a wedding ring on a chain, a glass jar of sand labeled FROM THE EDGE, a pair of child's ice skates too small for any child Mira had ever known.
+
+    In the center of the room was a desk. On the desk was a lamp (working), a cup of pencils (sharpened), and an envelope. Inside the envelope, a letter. Mira opened it.
+
+     │ Dear Mira,
+     │ 
+     │ If you are reading this, then the cat likes you, which is more reliable than any will.
+     │ 
+     │ I started this archive in 1974. Most of what is here is the town's memory — things people forgot to write down, or wrote down and lost, or didn't want written down at all. Some of it is mine. You will learn to tell the difference.
+     │ 
+     │ The job is simple and hard. Someone has to keep it. The town will forget, otherwise. They always forget. Read what's here. Add what is missing. When someone comes looking — and they will, they always do — help them find what they came for.
+     │ 
+     │ Start with the blue box under the lamp. That's where I keep the things that don't fit anywhere else.
+     │ 
+     │ Don't trust the map.
+     │ 
+     │ With love, your aunt (your only one),
+     │ Esme
+    But she would always end the same way.
+
+    She would say: *I came to Hollow Creek to inherit an aunt I had met exactly once. I left, eventually, in the way everyone leaves — slowly, and then all at once
+
+  ⠼ Just a moment, I'm tuning the algorithms... (25s · ↓ 2.3k tokens · esc to cancel)
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+*   Type your message or @path/to/file
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ➜ sandbox · MiniMax-M3 high · 1.0m Context 2.2% used                                                                                                                                                                                                                                   2.2% context used
+  Enter to steer · Ctrl+Q to queue · 1 task done
+    She would say: *I came to Hollow Creek to inherit an aunt I had met exactly once. I left, eventually, in the way everyone leaves — slowly, and then all at once — and I came back, in the way everyone comes back, which is just to say: I
+
+  ⠴ Just a moment, I'm tuning the algorithms... (25s · ↓ 2.3k tokens · esc to cancel)
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+*   Type your message or @path/to/file
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ➜ sandbox · MiniMax-M3 high · 1.0m Context 2.2% used                                                                                                                                                                                                                                   2.2% context used
+  Enter to steer · Ctrl+Q to queue · 1 task done
+    She would say: I came to Hollow Creek to inherit an aunt I had met exactly once. I left, eventually, in the way everyone leaves — slowly, and then all at once — and I came back, in the way everyone comes back, which is just to say: I never really left.
+
+    She would say: *The job is simple and hard. Someone has to keep it. The town
+
+  ⠴ Just a moment, I'm tuning the algorithms... (25s · ↓ 2.3k tokens · esc to cancel)
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+*   Type your message or @path/to/file
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ➜ sandbox · MiniMax-M3 high · 1.0m Context 2.2% used                                                                                                                                                                                                                                   2.2% context used
+  Enter to steer · Ctrl+Q to queue · 1 task done
+    She would say: I came to Hollow Creek to inherit an aunt I had met exactly once. I left, eventually, in the way everyone leaves — slowly, and then all at once — and I came back, in the way everyone comes back, which is just to say: I never really left.
+
+    She would say: *The job is simple and hard. Someone has to keep it. The town
+
+  ⠴ Just a moment, I'm tuning the algorithms... (26s · ↓ 2.3k tokens · esc to cancel)
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+*   Type your message or @path/to/file
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ➜ sandbox · MiniMax-M3 high · 1.0m Context 2.2% used                                                                                                                                                                                                                                   2.2% context used
+  Enter to steer · Ctrl+Q to queue · 1 task done
+    She would say: I came to Hollow Creek to inherit an aunt I had met exactly once. I left, eventually, in the way everyone leaves — slowly, and then all at once — and I came back, in the way everyone comes back, which is just to say: I never really left.
+
+    She would say: *The job is simple and hard. Someone has to keep it. The town
+
+  ⠦ Just a moment, I'm tuning the algorithms... (26s · ↓ 2.3k tokens · esc to cancel)
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+*   Type your message or @path/to/file
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ➜ sandbox · MiniMax-M3 high · 1.0m Context 2.2% used                                                                                                                                                                                                                                   2.2% context used
+  Enter to steer · Ctrl+Q to queue · 1 task done
+    She would say: I came to Hollow Creek to inherit an aunt I had met exactly once. I left, eventually, in the way everyone leaves — slowly, and then all at once — and I came back, in the way everyone comes back, which is just to say: I never really left.
+
+    She would say: The job is simple and hard. Someone has to keep it. The town will forget otherwise. They always forget.
+
+    And if whoever was listening was very still,
+
+  ⠦ Just a moment, I'm tuning the algorithms... (26s · ↓ 2.3k tokens · esc to cancel)
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+*   Type your message or @path/to/file
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ➜ sandbox · MiniMax-M3 high · 1.0m Context 2.2% used                                                                                                                                                                                                                                   2.2% context used
+  Enter to steer · Ctrl+Q to queue · 1 task done
+    She would say: I came to Hollow Creek to inherit an aunt I had met exactly once. I left, eventually, in the way everyone leaves — slowly, and then all at once — and I came back, in the way everyone comes back, which is just to say: I never really left.
+
+    She would say: The job is simple and hard. Someone has to keep it. The town will forget otherwise. They always forget.
+
+    And if whoever was listening was very still,
+
+  ⠧ Just a moment, I'm tuning the algorithms... (26s · ↓ 2.3k tokens · esc to cancel)
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+*   Type your message or @path/to/file
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ➜ sandbox · MiniMax-M3 high · 1.0m Context 2.2% used                                                                                                                                                                                                                                   2.2% context used
+  Enter to steer · Ctrl+Q to queue · 1 task done
+    She would say: I came to Hollow Creek to inherit an aunt I had met exactly once. I left, eventually, in the way everyone leaves — slowly, and then all at once — and I came back, in the way everyone comes back, which is just to say: I never really left.
+
+    She would say: The job is simple and hard. Someone has to keep it. The town will forget otherwise. They always forget.
+
+    And if whoever was listening was very still,
+
+  ⠧ Just a moment, I'm tuning the algorithms... (26s · ↓ 2.4k tokens · esc to cancel)
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+*   Type your message or @path/to/file
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ➜ sandbox · MiniMax-M3 high · 1.0m Context 2.2% used                                                                                                                                                                                                                                   2.2% context used
+  Enter to steer · Ctrl+Q to queue · 1 task done
+    She would say: I came to Hollow Creek to inherit an aunt I had met exactly once. I left, eventually, in the way everyone leaves — slowly, and then all at once — and I came back, in the way everyone comes back, which is just to say: I never really left.
+
+    She would say: The job is simple and hard. Someone has to keep it. The town will forget otherwise. They always forget.
+
+    And if whoever was listening was very still,
+
+  ⠇ Just a moment, I'm tuning the algorithms... (26s · ↓ 2.4k tokens · esc to cancel)
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+*   Type your message or @path/to/file
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ➜ sandbox · MiniMax-M3 high · 1.0m Context 2.2% used                                                                                                                                                                                                                                   2.2% context used
+  Enter to steer · Ctrl+Q to queue · 1 task done
+    She would say: I came to Hollow Creek to inherit an aunt I had met exactly once. I left, eventually, in the way everyone leaves — slowly, and then all at once — and I came back, in the way everyone comes back, which is just to say: I never really left.
+
+    She would say: The job is simple and hard. Someone has to keep it. The town will forget otherwise. They always forget.
+
+    And if whoever was listening was very still, and if Bishop was alive, and if the afternoon had the right kind of light in it, you might hear
+
+  ⠇ Just a moment, I'm tuning the algorithms... (26s · ↓ 2.4k tokens · esc to cancel)
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+*   Type your message or @path/to/file
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ➜ sandbox · MiniMax-M3 high · 1.0m Context 2.2% used                                                                                                                                                                                                                                   2.2% context used
+  Enter to steer · Ctrl+Q to queue · 1 task done
+    She would say: I came to Hollow Creek to inherit an aunt I had met exactly once. I left, eventually, in the way everyone leaves — slowly, and then all at once — and I came back, in the way everyone comes back, which is just to say: I never really left.
+
+    She would say: The job is simple and hard. Someone has to keep it. The town will forget otherwise. They always forget.
+
+    And if whoever was listening was very still, and if Bishop was alive, and if the afternoon had the right kind of light in it, you might hear, just under the sound of the river deciding what to do next, a faint sound from the walls —
+
+  ⠏ Just a moment, I'm tuning the algorithms... (26s · ↓ 2.4k tokens · esc to cancel)
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+*   Type your message or @path/to/file
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ➜ sandbox · MiniMax-M3 high · 1.0m Context 2.2% used                                                                                                                                                                                                                                   2.2% context used
+  Enter to steer · Ctrl+Q to queue · 1 task done
+    She would say: I came to Hollow Creek to inherit an aunt I had met exactly once. I left, eventually, in the way everyone leaves — slowly, and then all at once — and I came back, in the way everyone comes back, which is just to say: I never really left.
+
+    She would say: The job is simple and hard. Someone has to keep it. The town will forget otherwise. They always forget.
+
+    And if whoever was listening was very still, and if Bishop was alive, and if the afternoon had the right kind of light in it, you might hear, just under the sound of the river deciding what to do next, a faint sound from the walls —
+
+  ⠋ Just a moment, I'm tuning the algorithms... (26s · ↓ 2.4k tokens · esc to cancel)
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+*   Type your message or @path/to/file
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ➜ sandbox · MiniMax-M3 high · 1.0m Context 2.2% used                                                                                                                                                                                                                                   2.2% context used
+  Enter to steer · Ctrl+Q to queue · 1 task done
+    She would say: I came to Hollow Creek to inherit an aunt I had met exactly once. I left, eventually, in the way everyone leaves — slowly, and then all at once — and I came back, in the way everyone comes back, which is just to say: I never really left.
+
+    She would say: The job is simple and hard. Someone has to keep it. The town will forget otherwise. They always forget.
+
+    And if whoever was listening was very still, and if Bishop was alive, and if the afternoon had the right kind of light in it, you might hear, just under the sound of the river deciding what to do next, a faint sound from the walls — too slow for a mouse, too deliberate for the wind — like
+    someone, somewhere in the
+
+  ⠋ Just a moment, I'm tuning the algorithms... (26s · ↓ 2.4k tokens · esc to cancel)
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+*   Type your message or @path/to/file
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ➜ sandbox · MiniMax-M3 high · 1.0m Context 2.2% used                                                                                                                                                                                                                                   2.2% context used
+  Enter to steer · Ctrl+Q to queue · 1 task done
+    She would say: I came to Hollow Creek to inherit an aunt I had met exactly once. I left, eventually, in the way everyone leaves — slowly, and then all at once — and I came back, in the way everyone comes back, which is just to say: I never really left.
+
+    She would say: The job is simple and hard. Someone has to keep it. The town will forget otherwise. They always forget.
+
+    And if whoever was listening was very still, and if Bishop was alive, and if the afternoon had the right kind of light in it, you might hear, just under the sound of the river deciding what to do next, a faint sound from the walls — too slow for a mouse, too deliberate for the wind — like
+    someone, somewhere in the
+
+  ⠙ Just a moment, I'm tuning the algorithms... (26s · ↓ 2.4k tokens · esc to cancel)
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+*   Type your message or @path/to/file
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ➜ sandbox · MiniMax-M3 high · 1.0m Context 2.2% used                                                                                                                                                                                                                                   2.2% context used
+  Enter to steer · Ctrl+Q to queue · 1 task done
+    She would say: I came to Hollow Creek to inherit an aunt I had met exactly once. I left, eventually, in the way everyone leaves — slowly, and then all at once — and I came back, in the way everyone comes back, which is just to say: I never really left.
+
+    She would say: The job is simple and hard. Someone has to keep it. The town will forget otherwise. They always forget.
+
+    And if whoever was listening was very still, and if Bishop was alive, and if the afternoon had the right kind of light in it, you might hear, just under the sound of the river deciding what to do next, a faint sound from the walls — too slow for a mouse, too deliberate for the wind — like
+    someone, somewhere in the
+
+  ⠹ Just a moment, I'm tuning the algorithms... (26s · ↓ 2.4k tokens · esc to cancel)
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+*   Type your message or @path/to/file
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ➜ sandbox · MiniMax-M3 high · 1.0m Context 2.2% used                                                                                                                                                                                                                                   2.2% context used
+  Enter to steer · Ctrl+Q to queue · 1 task done
+    She would say: I came to Hollow Creek to inherit an aunt I had met exactly once. I left, eventually, in the way everyone leaves — slowly, and then all at once — and I came back, in the way everyone comes back, which is just to say: I never really left.
+
+    She would say: The job is simple and hard. Someone has to keep it. The town will forget otherwise. They always forget.
+
+    And if whoever was listening was very still, and if Bishop was alive, and if the afternoon had the right kind of light in it, you might hear, just under the sound of the river deciding what to do next, a faint sound from the walls — too slow for a mouse, too deliberate for the wind — like
+    someone, somewhere in the archive, moving a single sheet of paper from one place to another.
+
+    Not to be hidden. Just to be kept.
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+*   Type your message or @path/to/file
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ➜ sandbox · MiniMax-M3 high · 1.0m Context 2.2% used                                                                                                                                                                                                                                   2.2% context used
+  YOLO mode (shift + tab to cycle) · 1 task done
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+* was that story fun to write? one short line only ​
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ➜ sandbox · MiniMax-M3 high · 1.0m Context 2.2% used                                                                                                                                                                                                                                   2.2% context used
+  YOLO mode (shift + tab to cycle) · 1 task done

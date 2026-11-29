@@ -1,0 +1,11 @@
+• Ran python3 -m pytest -q sample_project/tests/test_worker.py -k helper
+  └ Ran 3 tests in 0.315s
+    OK
+    + 3 lines (^t to expand)
+
+• Ran ps -C python3 -o pid=,args= | rg -F '/tmp/pytest-of-user/pytest-1/test_example_helper0/go'
+  └ 12345 /usr/bin/python3 -c import pathlib, sys, time pathlib.Path(sys.argv[1]).touch() while not pathlib.Path(sys.argv[2]).exists(): time.sleep(0.02) pathlib.Path(sys.argv[3]).touch() /tmp/pytest-of-user/pytest-1/test_example_helper0/hready /tmp/pytest-of-user/pytest-1/test_example_helper0/go /tmp/pytest-of-user/pytest-1/test_example_helper0/done
+    + 1 line (^t to expand)
+
+• Ran touch /tmp/pytest-of-user/pytest-1/test_example_helper0/go && stat -c '%n %F' /tmp/pytest-of-user/pytest-1/test_example_helper0/go
+  └ /tmp/pytest-of-user/pytest-1/test_example_helper0/go regular empty file

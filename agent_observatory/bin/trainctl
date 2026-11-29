@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# TRAIN-MODULE: trainctl — see /train + docs/archive/CREW_TRAIN_PLAN.md
+#
+# trainctl — thin wrapper that runs `python -m train_cli` with the package venv.
+#
+# The AI's door to the Crew Train board: a THIN HTTP client to the running
+# observatory's /api/train/* (default http://127.0.0.1:${OBSERVATORY_PORT:-8131}) —
+# the SAME surface the /train web page uses, so the page and the CLI can never
+# disagree about a card. It touches no train/ files and imports no store directly.
+# See train_cli.py for the subcommands.
+#
+# Resolves the package dir from this script's own location (no hardcoded /home path),
+# prefers the package-local .venv (which already has httpx), and falls back to python3.
+set -euo pipefail
+
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd -P)"
+PKG_DIR="$(cd -- "$SCRIPT_DIR/.." >/dev/null 2>&1 && pwd -P)"
+
+PY="$PKG_DIR/.venv/bin/python"
+if [ ! -x "$PY" ]; then
+    PY="$(command -v python3)"
+fi
+
+# Run from the package dir so `python -m train_cli` resolves the sibling module.
+cd -- "$PKG_DIR"
+exec "$PY" -m train_cli "$@"

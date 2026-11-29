@@ -1,0 +1,43 @@
+      • Pass the requested format through to the renderer.
+      • Preserve default settings when no format is selected.
+      • Report an empty input without opening an output file.
+      • Retain the line count for callers that display progress.
+      • Include a sample configuration for the integration test.
+      • Add examples of reading two files in one run.
+      • Check a missing input before starting the worker.
+  • Worker:
+      • Preserve the order of items received by the queue.
+      • Keep diagnostics separate from rendered output.
+      • Document the exit status for an invalid format.
+      • Stop after the last queued item has been written.
+  • Docs & Tests:
+      • Document how to run the examples.
+      • Exercise both the default and explicit format options.
+      • Check a second run can replace the same output file.
+
+
+  ### Verification
+
+  • The example suite completed successfully.
+  • The integration suite passed on the default configuration.
+  • The fixture renderer produced the expected text.
+  • The command line tests passed with an empty working directory.
+  • The test reporter recorded the expected summary.
+  • The sample output matched its expected result.
+  • The test run left the working tree clean.
+
+
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> Your turn on coding session 2026-11-18_0048 (coder). Run
+  `/srv/example/observatory_demo_dir/train_runs/2026-11-18_0048/bin/coder status` to see new log entries, do your part
+  in /home/user/sample_workspace/.train-worktrees/2026-11-18_0048, then log your result with
+  `/srv/example/observatory_demo_dir/train_runs/2026-11-18_0048/bin/coder`. RESUMED by the operator — the OPERATOR ruled
+  on the HOLD (pop-up guard: the coder pane — refused: the pane is showing a pop-up the suite does not recognise — the
+  pane shows: • The command line tests passed with an empty working directory and a sample input. ⏎ • Sample output
+  matched the expected text for every test case. The suite left the working tree clean. ⏎ ── ⏎ > Your turn on
+  coding session 2026-11-18_0048 (coder). Run `/srv/example/observatory_demo_dir/train_runs/2026-11-18_0048/bin/coder
+  status` to see new log entries, do your part in /home/user/sample_workspace/.train-worktrees/2026-11-18_0048, then log
+  your result with ⏎ `/srv/example/observatory_demo_dir/train_runs/2026-11-18_0048/bin/coder`. ⏎ ── — drive it by hand:
+  answer a real pop-up in that pane (pick the safe option), or, if the box holds only the train's own text, press
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                           auto · Gemini 4 Hydrogen · high

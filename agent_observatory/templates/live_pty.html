@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="icon" href="/static/favicon.png?v={{ asset_v }}" />
+<title>Agent Observatory — Terminal Page</title>
+<!-- app.css supplies the shared .health nav header (same upper bar as the main Live page).
+     Loaded BEFORE the page-specific <style> below so these inline rules win on any clash. -->
+<link rel="stylesheet" href="/static/app.css?v={{ asset_v }}" />
+<link rel="stylesheet" href="/static/vendor/xterm.css?v={{ asset_v }}" />
+<style>
+  /* Page-local vars for the xterm grid (kept separate from app.css's :root palette).
+     --gold is the Holo Army brand accent (the ONE accent: focus glow + wavefront kind). */
+  :root { --panel:#11151d; --line:#1e2430; --fg:#cdd6f4; --dim:#7782a0;
+          --green:#9ece6a; --red:#f7768e; --amber:#e0af68;
+          --gold:#E6B84A; --gold-dim:#B8923A; --bone:#E9E3D5; --train-holo:#5fd0ff; }
+  html,body { height:100%; margin:0;
+    font:13px/1.4 ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace; }
+  body { display:flex; flex-direction:column; }
+  /* the shared header keeps app.css's sans body font, size and line-height (the grid stays
+     mono, above) — otherwise it inherits 13px/1.4 and sits shorter than every other page's bar */
+  .health { font-family:var(--sans); font-size:14px; line-height:1.45; }
+  /* spawn cluster inside the shared .health header */
+  .spawn { display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap; }
+  .spawn .lbl { color:var(--text-3); font-size:12px; }
+  /* Free canvas: tiles are absolutely-positioned, draggable + resizable "windows". */
+  #grid { flex:1; position:relative; overflow:auto; padding:8px; }
+  /* Arrange is LIT while the panels follow the zoom (pty_grid.js layoutMode "auto"). */
+  .btn.arrange-tiles.on { color:var(--accent); border-color:var(--accent); }
+  .tile { position:absolute; width:900px; height:700px; min-width:280px; min-height:160px;
+    background:var(--panel); border:1px solid var(--line); border-radius:8px;
+    display:flex; flex-direction:column; overflow:hidden;
+    resize:both;                          /* native bottom-right grabber = "expand from the corner" */
+    box-shadow:0 4px 18px rgba(0,0,0,.35); }
+  /* ACTIVE pane: a GOLD focus-glow (brand accent — echoes the logo's gold eyes/ring). */
+  .tile.focus { border-color:var(--gold); box-shadow:0 0 0 1px color-mix(in srgb,var(--gold) 45%,transparent),0 6px 26px rgba(230,184,74,.22); }
+  /* Wavefront soldier pane: gold-tinted kind tag + a subtle gold left edge so our own
+     clean-provenance harness is visually distinct from claude/codex/shell. */
+  .tile.is-wavefront { border-left:2px solid color-mix(in srgb,var(--gold) 60%,var(--line)); }
+  .tile .kind.kind-wavefront { color:var(--gold); font-weight:600; letter-spacing:.2px; }
+  /* a Hermes pane on the local llmr router: its "hermes · LOCAL LLM · <model>" tag in green */
+  .tile .kind.kind-local { color:var(--green); font-weight:600; }
+  .tile.dragging { opacity:.96; cursor:move; }
+  /* make the native resize grabber easier to see/grab */
+  .tile::-webkit-resizer { background:var(--line); }
+  .tile .hd { display:flex; align-items:center; gap:8px; padding:7px 10px;
+    border-bottom:1px solid var(--line); cursor:move; user-select:none; flex:none; }
+  /* panel number — 1-based, in tile order (the order Arrange packs them) */
+  .tile .hd .num { flex:none; min-width:18px; height:18px; padding:0 5px; display:inline-flex;
+    align-items:center; justify-content:center; border-radius:5px; font-size:11px; font-weight:700;
+    color:var(--accent); background:color-mix(in srgb,var(--accent) 16%,transparent);
+    border:1px solid color-mix(in srgb,var(--accent) 45%,transparent); }
+  .tile .dot { width:8px; height:8px; border-radius:50%; flex:none; }
+  .dot.alive { background:var(--green); } .dot.dead { background:var(--red); }
+  /* NARROW TILES (PTY-11): the header's controls never shrink — the labels give way first
+     (min-width:0 lets a flex item shrink below its text, the ellipsis shows it was cut). Before,
+     the badges were flex:none and the name could not shrink, so ^C / Kill were pushed out of
+     any tile narrower than ~410 px (~480 px with a Train badge). */
+  .tile .name { font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+  .tile .kind { color:var(--dim); font-size:11px; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  /* hex id chip — the ptyd session id (== pane_id), ALWAYS shown so every terminal is
+     identifiable regardless of pair status (the .pair badge below hides for non-pairs). */
+  .tile .hd .sid { flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; display:inline-flex; align-items:center;
+    font-family:ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;
+    font-size:10px; line-height:1; letter-spacing:.4px; color:var(--dim);
+    background:rgba(255,255,255,.05); border:1px solid var(--line); border-radius:999px;
+    padding:3px 7px; white-space:nowrap; }
+  .tile .hd .sid:empty { display:none; }
+  /* id badge — every tile shows its terminal id (#pane_id) as a small chip; accent-tinted
+     + goal when it's a pair (the same id/pair you also see on the Current Live Sessions page) */
+  .tile .hd .pair { display:inline-flex; align-items:center;
+    font-family:ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;
+    font-size:10.5px; line-height:1; letter-spacing:.3px; color:var(--dim);
+    background:rgba(255,255,255,.05); border:1px solid var(--line); border-radius:999px;
+    padding:3px 8px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:240px; min-width:0; }
+  .tile .hd .pair.is-pair { color:var(--accent); border-color:color-mix(in srgb,var(--accent) 55%,transparent);
+    background:color-mix(in srgb,var(--accent) 14%,transparent); }
+  .tile .hd .pair:empty { display:none; }
+  /* crew badge — the pane's crew-order number + role ("C2·coder"); green-tinted, hidden for
+     non-crew panes. The #num badge stays the global panel number; this is the SECOND number. */
+  .tile .hd .crew { flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; display:inline-flex; align-items:center;
+    font-size:10px; line-height:1; font-weight:700; letter-spacing:.2px; white-space:nowrap;
+    padding:3px 7px; border-radius:999px; color:var(--green,#9ece6a);
+    background:color-mix(in srgb,var(--green,#9ece6a) 15%,transparent);
+    border:1px solid color-mix(in srgb,var(--green,#9ece6a) 45%,transparent); }
+  .tile .hd .crew:empty { display:none; }
+  /* train/flow-owner badge — cyan train accent, visibly distinct from the crew green. The span is
+     owner-agnostic even though train is the first producer; later chart owners reuse it unchanged. */
+  .tile .hd .train { flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; display:inline-flex; align-items:center;
+    font-size:10px; line-height:1; font-weight:700; letter-spacing:.2px; white-space:nowrap;
+    padding:3px 7px; border-radius:999px; color:var(--train-holo);
+    background:color-mix(in srgb,var(--train-holo) 15%,transparent);
+    border:1px solid color-mix(in srgb,var(--train-holo) 45%,transparent); }
+  .tile .hd .train:empty { display:none; }
+  .tile .hd .spacer { flex:1; }
+  .tile .hd button { flex:none; cursor:pointer; background:#1b2230; color:var(--fg);
+    border:1px solid var(--line); border-radius:5px; padding:3px 8px; font:inherit; font-size:11px; }
+  .tile .hd button:hover { border-color:var(--accent); }
+  .tile .hd button.danger:hover { border-color:var(--red); color:var(--red); }
+  /* A narrow tile tightens its header so Scroll / STOP / ^C / Kill always fit (down to the 280 px
+     minimum): the 8 px gap is paid between EVERY header child, even labels already shrunk to 0. */
+  .tile { container-type:inline-size; }
+  @container (max-width: 460px) {
+    .tile .hd { gap:4px; padding:6px; }
+    .tile .hd button { padding:3px 5px; }
+  }
+  /* the narrowest tiles (min 280 px, with crew + Train badges) drop the id chip — a badge keeps
+     its own padding even shrunk to nothing, so every px of gap counts here. The id stays in the
+     name's tooltip; the kind label (it carries " · exited") only shrinks, it is never hidden. */
+  @container (max-width: 340px) {
+    .tile .hd { gap:2px; }
+    .tile .hd .sid { display:none; }
+  }
+  .tile .term { flex:1; min-height:0; padding:4px 0 4px 6px; background:#0b0e14;
+    position:relative; overflow:hidden; }
+  /* Detached snapshots are static DOM over the retained base xterm. Hiding (not disposing) the
+     xterm keeps its buffer/canvas ready for reattach without allocating a second renderer. */
+  .tile .term.show-detached > .xterm { visibility:hidden; }
+  .detached-frame { position:absolute; inset:0; z-index:3; overflow:hidden; padding:8px 10px 30px;
+    box-sizing:border-box; background:#121722; color:#aab4c8; opacity:.82; pointer-events:none; }
+  .detached-frame[hidden] { display:none; }
+  .detached-frame pre { position:absolute; left:10px; right:10px; bottom:28px; margin:0;
+    white-space:pre; overflow:hidden;
+    font:12px/1.2 ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace; }
+  .detached-marker { position:absolute; right:10px; bottom:8px; padding:3px 7px;
+    border:1px solid rgba(170,180,200,.3); border-radius:999px; background:rgba(11,14,20,.86);
+    color:#c2cad8; font-size:10px; letter-spacing:.3px; }
+  .empty { color:var(--dim); position:absolute; inset:0; display:flex;
+    align-items:center; justify-content:center; text-align:center; }
+  #status { color:var(--dim); font-size:11px; }
+  #status:empty { display:none; }   /* only "· observatory unreachable" fills it; no empty pill */
+</style>
+</head>
+<body>
+<!-- ============================================================ header / nav
+     Shared upper bar — same .health markup + app.css styling as the main Live page
+     (templates/live.html), so navigation + look stay in sync across pages. -->
+<header class="health">
+  <span class="brand"><img class="logo" src="/static/holo-army.png?v={{ asset_v }}" alt="Holo Army">Agent Observatory<span class="sub">terminal page</span></span>
+  <nav class="nav">
+{% with nav_active = "live_pty" %}{% include "_navbar.html" %}{% endwith %}
+  </nav>
+  <span class="stat">terminals <b id="h-terms">0</b></span>
+  <span class="stat">live <b id="h-live">0</b></span>
+  <span class="stat muted" id="status"></span>
+  <!-- LLM Lab status: is a model loaded in VRAM? (polled cheaply via /api/lab/ping) -->
+  <span class="lab-pill" id="lab-indicator" title="LLM Lab status" style="display:none"><span class="lab-dot"></span><span class="lab-label">—</span></span>
+  <span class="spacer"></span>
+  <!-- spawn a new PTY session (POST /api/terminal/new) -->
+  <span class="spawn">
+    <span class="lbl">spawn:</span>
+    <button class="btn new-term" data-agent="claude" title="open a new Claude pane">+ Claude</button>
+    <button class="btn new-term" data-agent="codex"  title="open a new Codex pane">+ Codex</button>
+    <button class="btn new-term" data-agent="opencode" title="open a new opencode pane">+ opencode</button>
+    <button class="btn new-term" data-agent="qwen" title="open Qwen in YOLO mode — all actions auto-approved">+ Qwen</button>
+    <button class="btn new-term" data-agent="antigravity" title="open Antigravity with permissions skipped — all actions auto-approved">+ <span class="ag-word" aria-label="Antigravity"><span class="ag-blue" aria-hidden="true">A</span><span class="ag-red" aria-hidden="true">n</span><span class="ag-yellow" aria-hidden="true">t</span><span class="ag-green" aria-hidden="true">i</span><span class="ag-blue" aria-hidden="true">g</span><span class="ag-red" aria-hidden="true">r</span><span class="ag-yellow" aria-hidden="true">a</span><span class="ag-green" aria-hidden="true">v</span><span class="ag-blue" aria-hidden="true">i</span><span class="ag-red" aria-hidden="true">t</span><span class="ag-yellow" aria-hidden="true">y</span></span></button>
+    <button class="btn new-term" data-agent="hermes" title="open a new Hermes pane">+ Hermes</button>
+    <button class="btn new-term" data-agent="grok" title="open a new Grok pane">+ Grok</button>
+    <button class="btn new-term" data-agent="kimi" title="open a new Kimi Code pane">+ Kimi</button>
+    <button class="btn" data-agent="bash"   title="open a new bash pane">+ bash</button>
+    <button class="btn" data-agent="python" title="open a new python pane">+ python</button>
+    <button class="btn" data-agent="top"    title="open a new top pane">+ top</button>
+    <!-- Claude Code harness on the LOCAL model the LAB has loaded (gated by lab_indicator.js) -->
+    <button class="btn spawn-local" disabled title="start a model on the LAB page first">+ Local LLM</button>
+  </span>
+  <!-- tidy: reset every pane to the default small size, packed from the top-left in order, and keep
+       it packed when the zoom changes (pty_grid.js rewrites this title for the current mode) -->
+  <button class="btn arrange-tiles" aria-pressed="false" title="arrange panels to default size, packed from the top-left corner in order">⊞ Arrange</button>
+  <!-- colors/theme moved to /settings ("Status Colors") -->
+  <span class="update-pill" id="update-indicator" title="Observatory update status" style="display:none"><span class="update-dot"></span><span class="update-label">Update available</span></span>
+    <button class="btn restart-ui" title="restart the observatory UI service">Restart UI</button>
+</header>
+<div id="grid"><div class="empty">no live sessions — spawn one ↑</div></div>
+
+<script src="/static/obs_header.js?v={{ asset_v }}"></script>
+<script src="/static/update_pill.js?v={{ asset_v }}"></script>
+<script src="/static/vendor/xterm.js?v={{ asset_v }}"></script>
+<script src="/static/vendor/addon-fit.js?v={{ asset_v }}"></script>
+<script src="/static/pane_num.js?v={{ asset_v }}"></script>
+<script src="/static/pty_grid.js?v={{ asset_v }}"></script>
+<script src="/static/lab_indicator.js?v={{ asset_v }}"></script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+• Filed NEEDS_FIX for session 2026-11-26_0001.
+
+  • A mock-verified capture webhook with missing payment details and a conflicting authorization ID unlocked the file before any payment attempt or confirmation email.
+  • A failed PayPal void still triggered a withdrawal email saying the reservation had been cancelled.
+  • The owner’s sales tool hid recorded withdrawal requests when the shop had zero sales.
+
+  The run log includes regression cases and gaps in withdrawal data retention, receipt handling, and the PayPal setup instructions. PayPal’s official schema publishes the voided-authorization fixtures that the implementation marked unavailable. PayPal Payments v2 schema
+  (https://developer.paypal.com/api/payments/v2/schema.json)
+
+  All 112 unit tests and 127 integration tests passed, including the security checks. Changed-file lint passed. Runtime checks used local mocks, and the worktree is clean.
+
+  Worked for 5m 57s • 09:09
+
+
+  Approaching rate limits
+  Switch to gpt-6-luna for lower credit usage?
+
+
+› 1. Switch to gpt-6-luna                   Fast and affordable model for easier tasks.
+  2. Keep current model
+  3. Keep current model (never show again)  Hide future rate limit reminders about switching models
+
+  enter select · esc back

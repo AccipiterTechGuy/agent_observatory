@@ -1,0 +1,25 @@
+Accessing workspace:
+
+/tmp/claude-1000/-home-user-agent-observatory-v1--train-worktrees-2026-08-18-0004/b107ff3f-123d-44c8-99d6-f40e4fed9d92/scratchpad/probe/small_plain
+
+Do you trust the contents of this project?
+
+Antigravity CLI requires permission to read, edit, and execute files here.
+
+> Yes, I trust this folder
+  No, exit
+
+  ↑/↓ Navigate · enter Confirm
+                                                                                                                                                                                                                                                                                      Gemini 3.5 Flash · low
+0;1u1;1u
+
+      ▄▀▀▄        Antigravity CLI 1.1.13
+     ▀▀▀▀▀▀       operator@example.com (Google AI Pro)
+    ▀▀▀▀▀▀▀▀      Gemini 3.5 Flash (Low)
+   ▄▀▀    ▀▀▄     /tmp/claude-1000/-home-user-agent-observatory-v1--train-worktrees-2026-08-18-0004/b107ff3f-123d-44c8-99d6-f40e4fed9d92/scratchpad/probe/small_plain
+  ▄▀▀      ▀▀▄
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+> PROBEHEAD alpha bravo charlie delta echo foxtrot golf hotel india juliett kilo lima mike november oscar papa quebec romeo sierra tango uniform victor whiskey xray yankee zulu PROBETAIL
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                                                                                                                                                                                                                                                                                      Gemini 3.5 Flash · low

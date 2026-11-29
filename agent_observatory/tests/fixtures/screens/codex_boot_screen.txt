@@ -1,0 +1,8 @@
+╭──────────────────────────────────────────────────╮
+│ >_ OpenAI Codex (v0.144.6)                       │
+│                                                  │
+│ model:       gpt-5.5 high   /model to change     │
+│ directory:   ~/…/codex_20260719_062922/workspace │
+│ permissions: YOLO mode                           │
+╰──────────────────────────────────────────────────╯
+  Tip: New Use /fast to enable our fastest inference with increased plan usage.

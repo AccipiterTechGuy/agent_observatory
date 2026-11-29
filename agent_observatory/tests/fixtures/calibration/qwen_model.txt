@@ -1,0 +1,28 @@
+
+  Tips: Use /btw to ask a quick side question without disrupting the conversation.
+
+  > /model
+  ╭──────────────────────────────────────────────────────────────────────────────────────────────────╮
+  │                                                                                                  │
+  │ Select Model                                                                                     │
+  │                                                                                                  │
+  │    1. [openai] [MiniMax] MiniMax-M3 (MiniMax-M3)                                                 │
+  │    2. [openai] [MiniMax] MiniMax-M2.7 (MiniMax-M2.7)                                             │
+  │    3. [openai] [MiniMax] MiniMax-M2.7-highspeed (MiniMax-M2.7-highspeed)                         │
+  │ ›  4. [openai] [MiniMax] MiniMax-M2.5 (MiniMax-M2.5)                                             │
+  │    5. [openai] [MiniMax] MiniMax-M2.5-highspeed (MiniMax-M2.5-highspeed)                         │
+  │    6. [openai] [ModelStudio Token Plan] qwen3.7-plus (qwen3.7-plus)                              │
+  │    7. [openai] [ModelStudio Token Plan] qwen3.6-plus (qwen3.6-plus)                              │
+  │    8. [openai] [ModelStudio Token Plan] qwen3.7-max (qwen3.7-max)                                │
+  │    9. [openai] [ModelStudio Token Plan] qwen3.6-flash (qwen3.6-flash)                            │
+  │   10. [openai] [ModelStudio Token Plan] deepseek-v4-pro (deepseek-v4-pro)                        │
+  │                                                                                                  │
+  │ ──────────────────────────────────────────────────────────────────────────────────────────────── │
+  │ Modality:       text-only                                                                        │
+  │ Context Window: 196,608 tokens                                                                   │
+  │ Base URL:       https://api.minimax.io/v1                                                        │
+  │ API Key:        MINIMAX_API_KEY                                                                  │
+  │                                                                                                  │
+  │ Enter to select, ↑↓ to navigate, Esc to close                                                    │
+  │                                                                                                  │
+  ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯

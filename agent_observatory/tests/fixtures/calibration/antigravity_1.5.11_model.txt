@@ -1,0 +1,30 @@
+     ▄▀▀▄
+    ▀▀▀▀▀▀
+   ▀▀▀▀▀▀▀▀
+  ▄▀▀    ▀▀▄
+ ▄▀▀      ▀▀▄
+ Welcome to the Antigravity CLI. You are currently not signed in.
+      ▄▀▀▄        Antigravity CLI 1.5.11
+     ▀▀▀▀▀▀       user@example.com (Google AI Pro)
+    ▀▀▀▀▀▀▀▀      Gemini 4 Argon (High)
+   ▄▀▀    ▀▀▄     /tmp/train-calibration-scratch
+  ▄▀▀      ▀▀▄
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+>
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Switch Model
+  Search:
+          ────────────────────
+  Gemini 4 Argon        (current)
+> Gemini 4 Hydrogen
+  Orchestrator (Argon)
+  Gemini 3.8 Flash
+  Claude Opus 5.5
+  Claude Sonnet 5.5
+  GPT-OSS 120B (Medium)
+  Gemini 4 Carbon
+  Effort  ◂      ●━━━━━━━━━━◉──────────○──────────○      ▸
+                low      medium      high       xhigh
+            Balanced speed and reasoning quality for most tasks
+Keyboard: ↑/↓ Navigate  ←/→ Effort  enter Select  esc Go Back
+                                                                                                                                    auto · Gemini 4 Argon · high

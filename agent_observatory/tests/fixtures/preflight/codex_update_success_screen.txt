@@ -1,0 +1,5 @@
+Updating Codex via `npm install -g @openai/codex`...
+
+changed 2 packages in 3s
+
+🎉 Update ran successfully! Please restart Codex.

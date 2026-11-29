@@ -1,0 +1,24 @@
+  ╭──────────────────────────────────────────────────────────────────────────────────────────────────╮
+  │                                                                                                  │
+  │ Select Model                                                                                     │
+  │                                                                                                  │
+  │   25. [openai] [ModelStudio Token Plan] kimi-k2.6 (kimi-k2.6)                                    │
+  │   26. [openai] [ModelStudio Token Plan] kimi-k2.5 (kimi-k2.5)                                    │
+  │   27. [openai] [ModelStudio Token Plan] glm-5.2 (glm-5.2)                                        │
+  │   28. [openai] [ModelStudio Token Plan] glm-5.1 (glm-5.1)                                        │
+  │   29. [openai] [ModelStudio Token Plan] glm-5 (glm-5)                                            │
+  │   30. [openai] [ModelStudio Token Plan] MiniMax-M2.5 (MiniMax-M2.5)                              │
+  │   31. [openai] [ModelStudio Token Plan] qwen3.8-flash (qwen3.8-flash)                            │
+  │   32. [openai] [ModelStudio Token Plan] deepseek-v4-pro-0813 (deepseek-v4-pro-0813)              │
+  │   33. [openai] [ModelStudio Token Plan] deepseek-v4-flash (deepseek-v4-flash)                    │
+  │ › 34. [openai] [MiniMax] MiniMax-M3 (MiniMax-M3)                                                 │
+  │                                                                                                  │
+  │ ──────────────────────────────────────────────────────────────────────────────────────────────── │
+  │ Modality:       text · image · video                                                             │
+  │ Context Window: 1,000,000 tokens                                                                 │
+  │ Base URL:       https://api.minimax.io/v1                                                        │
+  │ API Key:        MINIMAX_API_KEY                                                                  │
+  │                                                                                                  │
+  │ Enter to select, ↑↓ to navigate, Esc to close                                                    │
+  │                                                                                                  │
+  ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯

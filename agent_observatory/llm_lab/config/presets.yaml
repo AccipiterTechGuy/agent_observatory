@@ -1,0 +1,61 @@
+# Preset prompts for the LLM Lab. Each renders as a clickable item that
+# fills the chat input — the operator can edit before sending. These are
+# generic, model-agnostic prompts (no references to any other project).
+
+buckets:
+  - id: A
+    name: General
+    description: Quick prompts to exercise a freshly-started model.
+    questions:
+      - id: A01
+        title: Hello / sanity check
+        prompt: |
+          Reply with a single short sentence confirming you are running.
+          Then state which model family you believe you are.
+      - id: A02
+        title: Explain a concept
+        prompt: |
+          Explain how a transformer attention head works, in about
+          150 words, for a software engineer who knows linear algebra.
+      - id: A03
+        title: Summarize
+        prompt: |
+          Summarize the following text in three bullet points:
+
+          (paste text here)
+      - id: A04
+        title: Code review
+        prompt: |
+          Review this Python function for bugs and style, then suggest a
+          cleaner version:
+
+          (paste code here)
+      - id: A05
+        title: Step-by-step reasoning
+        prompt: |
+          A train leaves city A at 60 km/h and another leaves city B,
+          240 km away, at 40 km/h heading toward each other. How long
+          until they meet? Show your reasoning step by step.
+  - id: B
+    name: Writing & extraction
+    description: Prompts that test instruction-following and structure.
+    questions:
+      - id: B01
+        title: JSON extraction
+        prompt: |
+          Extract the name, email, and company from this text and return
+          ONLY valid JSON with keys name, email, company:
+
+          (paste text here)
+      - id: B02
+        title: Rewrite for tone
+        prompt: |
+          Rewrite the following message to be polite and professional
+          while keeping it concise:
+
+          (paste message here)
+      - id: B03
+        title: Brainstorm
+        prompt: |
+          Give me 10 distinct, concrete ideas for (topic). One line each,
+          no preamble.

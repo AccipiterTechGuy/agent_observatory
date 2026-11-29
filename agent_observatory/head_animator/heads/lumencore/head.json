@@ -1,0 +1,15 @@
+{
+  "name": "LumenCore",
+  "slug": "lumencore",
+  "created": "2026-06-30",
+  "model": "model.glb",
+  "sleeping": "sleeping.glb",
+  "tongue_color": null,
+  "default_status": "idle",
+  "voice": {
+    "engine": "chatterbox",
+    "id": "lumencore"
+  },
+  "notes": "model.glb = mouth-half-open gen (239k v); sleeping.glb = sleeping/long_idle pose (191k v); both centered at origin, user-curated. (Different topology, can't morph between them \u2014 sleeping is a separate state head file.)",
+  "preview": "preview.png"
+}

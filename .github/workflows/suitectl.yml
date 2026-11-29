@@ -1,0 +1,191 @@
+name: suitectl portable
+
+on:
+  push:
+  pull_request:
+  # Starts the tri-OS observatory suite by hand (Actions tab → Run workflow).
+  workflow_dispatch:
+
+jobs:
+  portable:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r agent_observatory/requirements.txt -r pty_terminal/requirements.txt pytest pytest-xdist
+
+      # --- train card W4: platform module safety --------------------------------
+      # An OS must be structurally incapable of loading another OS's code. The AST
+      # lock proves the SOURCE obeys the load matrix (the same answer on every OS);
+      # the import-safety suite proves the CONSEQUENCE on each OS in turn — the
+      # modules that used to carry a module-scope fcntl/pty/os.fork//proc dependency
+      # now import on an OS that has none of them.
+      #
+      # Import isolation runs before the platform behaviour lane so an unrelated
+      # service check cannot hide a wrong-OS import.
+      #
+      # STEP ORDER IS LOAD-BEARING — do not move these below the legacy steps.
+      # A GitHub job aborts at its first failing step, and the two steps that follow
+      # have been RED AT MASTER on macOS/Windows for reasons predating this card
+      # (test_start_status_stop_cleans_complete_owned_process_tree, and the observatory
+      # env not being installed on the ubuntu runner). With W4 placed after them, the
+      # tri-OS proof silently never executed on 2 of the 3 OSes — the enforcement was
+      # nominal, not real. Running first, it cannot be masked by an unrelated failure.
+      - name: W4 platform import isolation (AST lock) + tri-OS import safety
+        run: python -m pytest -q tests/test_platform_import_isolation.py tests/test_platform_import_safety.py
+
+      - name: W4 observatory, ptyd and suitectl import + doctor on this OS
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python -c "import sys; sys.path[:0]=['agent_observatory','pty_terminal']; import observatory.platform, observatory.transcript, observatory.config; print('observatory imports OK on', sys.platform)"
+          python -c "import sys; sys.path[:0]=['pty_terminal']; import ptyd, ptyd.session, ptyd.manager, ptyd.platform; print('ptyd imports OK on', sys.platform)"
+          python -c "import suite_control, suite_control.platform, suite_control.process; print('suite_control imports OK')"
+          python -c "import sys; sys.path[:0]=['agent_observatory','pty_terminal']; from suite_control.platform import current_os, make_process_backend, make_desktop_integration; from observatory.platform import make_file_lock, make_process_sensor, make_service_restarter; import ptyd.platform as p; print('OS=%s backend=%s desktop=%s lock=%s sensor=%s restart=%s' % (current_os(), make_process_backend().name, make_desktop_integration().supported, make_file_lock().supported, make_process_sensor().supported, make_service_restarter().supported))"
+          # doctor must RUN TO COMPLETION on every OS. Capability-specific unsupported
+          # rows (Linux /proc, inotify, bwrap, desktop launchers, and native service
+          # restart where not implemented) are reported, never silently treated as green.
+          set +e
+          python suitectl.py doctor
+          DOCTOR_RC=$?
+          set -e
+          echo "doctor exit code on $(python -c 'import sys; print(sys.platform)') = $DOCTOR_RC"
+          python suitectl.py doctor --json > doctor.json
+          # Parsing the JSON is what proves doctor ran end to end rather than dying
+          # part-way: a traceback would leave this unparseable or missing sections.
+          python - <<'PY'
+          import json, sys
+          report = json.load(open("doctor.json"))
+          print("doctor sections:", sorted(report))
+          for section in ("platform", "config", "capabilities"):
+              assert section in report, f"doctor report is missing {section!r}"
+          print("doctor produced a complete report on", sys.platform)
+          PY
+          if [ "$(python -c 'import sys; print(sys.platform)')" = "linux" ] && [ "$DOCTOR_RC" -ne 0 ]; then
+            echo "doctor must exit 0 on Linux (the proven OS)"; exit 1
+          fi
+
+      # --- platform behaviour steps ---------------------------------------------
+      # macOS exercises the shared POSIX backend on a real hosted macOS runner.
+      - name: native macOS PTY acceptance
+        if: runner.os == 'macOS'
+        run: python -m pytest -q pty_terminal/tests/test_platform_acceptance.py
+
+      # tests/test_suitectl.py still RUNS on all three OSes. Its Linux-only
+      # service-lifecycle assertions remain capability-scoped. Native Windows
+      # ConPTY acceptance is held until a hosted Windows lane is available.
+      - name: imports, config, doctor, paths and tree cleanup
+        run: python -m pytest -q tests/test_suitectl.py
+
+      # Linux only, and it needs a real venv: the step launches the observatory service,
+      # whose spec resolves agent_observatory/.venv and whose verify hook refuses to run
+      # on the host interpreter. CI installs requirements into the RUNNER's python, which
+      # is not that venv — so this step failed with "observatory environment is not
+      # installed" on every run until the build below was added. Building it here also
+      # means the transactional installer itself is exercised on every push.
+      - name: build the core tier (Linux — behaviour is proven here)
+        if: runner.os == 'Linux'
+        run: python suitectl.py install --tier core
+
+      - name: build the core tier (native macOS/Windows)
+        if: runner.os != 'Linux'
+        run: python suitectl.py install --tier core --strict
+
+      - name: core-web start/status/stop
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          python suitectl.py --observatory-port 18031 start observatory
+          python suitectl.py --observatory-port 18031 status observatory
+          python suitectl.py --observatory-port 18031 stop observatory
+
+      - name: native core-web start/status/stop
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          set -euxo pipefail
+          # Native Windows ptyd is held pending hosted ConPTY acceptance; exercise
+          # the supported observatory lifecycle without claiming a ptyd success.
+          python suitectl.py --observatory-port 18031 --ptyd-port 18132 start observatory
+          python suitectl.py --observatory-port 18031 --ptyd-port 18132 status observatory
+          python suitectl.py --observatory-port 18031 --ptyd-port 18132 stop observatory
+
+      # macOS hosted runners expose healthy services but deny psutil's listener
+      # ownership probe.  The manager must therefore refuse stop with an
+      # explicit UNKNOWN result; this is the capability row for that host.
+      - name: native core-web macOS capability row
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euxo pipefail
+          python suitectl.py --observatory-port 18031 --ptyd-port 18132 start ptyd observatory
+          python suitectl.py --observatory-port 18031 --ptyd-port 18132 status ptyd observatory
+          set +e
+          STOP_OUTPUT="$(python suitectl.py --observatory-port 18031 --ptyd-port 18132 stop observatory ptyd 2>&1)"
+          STOP_RC=$?
+          set -e
+          printf '%s\n' "$STOP_OUTPUT"
+          test "$STOP_RC" -eq 1
+          grep -q 'UNKNOWN: observatory cannot inspect' <<<"$STOP_OUTPUT"
+          grep -q 'UNKNOWN: ptyd cannot inspect' <<<"$STOP_OUTPUT"
+
+  # --- observatory suite on every OS ---------------------------------------------
+  # The job above proves the platform seam imports and the services start; it never
+  # runs the observatory's own tests. This job does, on all three OSes, so a Linux-only
+  # assumption in a test or in product code shows up as a named failure instead of
+  # surfacing on a user's Mac. It is NON-BLOCKING while the macOS/Windows port lands
+  # (continue-on-error): the junit report is the work list. Flip continue-on-error off
+  # for an OS once its run is green.
+  # COST: hosted macOS minutes bill at 10x and Windows at 2x on private repositories, and this
+  # suite takes 15-60 min per OS, so it runs on pushes to main and manual runs only.
+  # Runs AFTER the portable job (whatever its result): hosted macOS runners are capacity-
+  # constrained, and on 2026-10-26 this job's macOS leg held the slot until the portable
+  # macOS leg was cancelled unstarted ("not acquired by Runner ... after multiple attempts").
+  observatory-suite:
+    needs: portable
+    if: >-
+      always() && (github.event_name == 'workflow_dispatch'
+      || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      # Before checkout: Windows runners default to core.autocrlf=true, which would turn
+      # every byte-exact and source-scanning test into a checkout artefact. Tests that
+      # build throwaway repos also commit into them, and a hosted runner has no identity.
+      - run: |
+          git config --global core.autocrlf false
+          git config --global user.name "observatory-ci"
+          git config --global user.email "observatory-ci@localhost"
+          git config --global init.defaultBranch main
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      # websocket-client: the headless-Chrome panel tests skip without it (Chrome itself is
+      # on every hosted image). pytest-timeout: one hung test must fail by name, not run the
+      # job into its timeout — a killed pytest writes no junit report.
+      - run: python -m pip install -r agent_observatory/requirements.txt -r agent_observatory/requirements-dev.txt -r pty_terminal/requirements.txt websocket-client pytest-timeout
+      # Bare, no path: pytest.ini's testpaths and -n 4 --dist loadfile apply, as in the
+      # local gate (which also has numpy; its importorskip tests skip here). The exit status
+      # is the result; the junit file names every failure.
+      - name: observatory suite
+        working-directory: agent_observatory
+        run: python -m pytest -q -p no:cacheprovider -rfE --timeout=300 --junitxml=../obs-junit-${{ runner.os }}.xml
+      - name: upload the junit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: obs-junit-${{ runner.os }}
+          path: obs-junit-${{ runner.os }}.xml
+          if-no-files-found: warn

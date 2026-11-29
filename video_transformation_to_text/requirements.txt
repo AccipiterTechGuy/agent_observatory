@@ -1,0 +1,23 @@
+# VTT cross-platform ASR backend (Parakeet via sherpa-onnx) + media fetcher.
+# sherpa-onnx runs the DEFAULT engine (parakeet) — CPU + ONNX, no torch, no HF token;
+# the same package also powers --diarize (see requirements-parakeet.txt for the
+# one-time model download). The optional Nemotron engine (NeMo/CUDA) has its own
+# runtime — see docs/NEMOTRON_RUNTIME.md.
+# yt-dlp is date-versioned and security-sensitive; it is kept as a floor and the exact
+# resolved version is captured reproducibly in the per-component .lock the installer writes.
+#
+# sherpa-onnx floor 1.12.26 is LOAD-BEARING for the Parakeet v3 model (VTT-3):
+# releases before 1.12.14 SILENTLY DROP WORDS on the v3 int8 transducer (k2-fsa
+# issue #2605, runtime C++ fix in PR #2606), and PyPI publishes NO wheels between
+# 1.10.46 and 1.12.26 — so the old >=1.10.0 floor could resolve to a build with
+# no v3 support at all. Tested/locked on 1.13.4 (see the installer .lock).
+sherpa-onnx>=1.12.26,<2
+# PyAV — the vtt-owned audio decoder (vtt/audio_decode.py) used by EVERY engine
+# (parakeet, nemotron, diarize). Parity verified on 17.1.0 and 18.0.0.
+# Capped below 19: PyAV 19 removed av.open(metadata_errors=...), which
+# vtt/audio_decode.py passes (install of 2026-10-02 failed every decode on av 19.0.0).
+av>=11,<19
+# numpy: vtt/audio_decode.py imports it. sherpa-onnx 1.13.8 no longer pulls it in,
+# so a fresh venv lacked it and every engine reported 'PyAV audio decoder unavailable'.
+numpy>=2,<3
+yt-dlp>=2025.1.1

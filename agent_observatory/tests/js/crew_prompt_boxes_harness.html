@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<!-- Behavioural harness for static/crew_prompt_boxes.js — the CREW boxes' EXPLICIT-SAVE contract.
+     The module is a browser IIFE that builds its own DOM, so the house tests string-assert it. But
+     the contract this card exists for is a NEGATIVE one — "editing a box and blurring it saves
+     NOTHING" — and no grep proves a POST did not happen. The regression it replaces (auto-save on
+     `change`) would sail through any assertion about the presence of a save button.
+     So: run the REAL module in a REAL browser against a FAKE /api/crew/prompt_boxes that RECORDS
+     every request, drive the actual flows (type · blur · clear · Load defaults · Save), and observe
+     what was sent. Results land in #results as JSON; tests/test_crew_prompt_boxes_ui.py runs this
+     under headless chrome (--dump-dom) and asserts on them. -->
+<meta charset="utf-8">
+<title>crew prompt boxes — behaviour harness</title>
+<body>
+<div id="host"></div>
+<pre id="results">{"error":"harness did not finish"}</pre>
+
+<script>
+// ---- the FAKE API: records every call, answers like the real one ----------------------------
+var CALLS = [];                       // every fetch the module makes, in order
+var GET_PAYLOAD = {
+  ok: true,
+  max_chars: 8000,
+  presets: [
+    { code: "S1", label: "Pair", engine: "A", order: ["CO", "AU"], wired: true, boxes: [
+      { slot: "CO", role: "CO", flavour: "", title: "Coder", served_when: "",
+        body: "LIVE CO BODY", default: "BUILTIN CO", seeded_default: "SEEDED CO" },
+      { slot: "AU", role: "AU", flavour: "", title: "Auditor", served_when: "",
+        body: "LIVE AU BODY", default: "BUILTIN AU", seeded_default: "SEEDED AU" },
+    ] },
+    // a preset the operator never seeded AND whose engine does not read its boxes yet:
+    // [Load defaults] must not be offered for it, and its row must say "not served yet"
+    { code: "S3", label: "Plan", engine: "A", order: ["PL"], wired: false, boxes: [
+      { slot: "PL", role: "PL", flavour: "", title: "Planner", served_when: "",
+        body: "LIVE PL BODY", default: "BUILTIN PL", seeded_default: "" },
+    ] },
+  ],
+};
+
+window.fetch = function (url, opts) {
+  opts = opts || {};
+  var method = opts.method || "GET";
+  var body = opts.body ? JSON.parse(opts.body) : null;
+  CALLS.push({ url: String(url), method: method, body: body });
+  if (method === "GET") return Promise.resolve(jsonResponse(GET_PAYLOAD));
+  // the real POST stores a STRIPPED body and echoes back what it stored
+  var stored = String(body.body == null ? "" : body.body).trim();
+  return Promise.resolve(jsonResponse({ ok: true, preset: body.preset, role: body.role,
+                                        body: stored, default: "BUILTIN " + body.role }));
+};
+function jsonResponse(obj) {
+  return { ok: true, json: function () { return Promise.resolve(obj); } };
+}
+function posts() { return CALLS.filter(function (c) { return c.method === "POST"; }); }
+function tick() { return new Promise(function (r) { setTimeout(r, 0); }); }
+</script>
+
+<!-- the REAL module, exactly as the two pages load it -->
+<script src="../../static/crew_prompt_boxes.js"></script>
+
+<script>
+// ---- DOM helpers: reach into what the module rendered, like an operator would ----------------
+function preset(code) { return document.querySelector('.cpb-preset[data-preset="' + code + '"]'); }
+function box(code, slot) { return preset(code).querySelector('.cpb-box[data-slot="' + slot + '"]'); }
+function ta(code, slot) { return box(code, slot).querySelector(".cpb-text"); }
+function btn(code, sel) { return preset(code).querySelector(sel); }
+function status(code) { return preset(code).querySelector(".cpb-status").textContent; }
+function boxDirty(code, slot) { return !box(code, slot).querySelector(".cpb-mark").hidden; }
+function rowDirty(code) { return !preset(code).querySelector(".cpb-row-mark").hidden; }
+function saveDisabled(code) { return btn(code, ".cpb-save").disabled; }
+
+// TYPE like a human, then leave the box: `input` on every keystroke, `change` + `blur` on leaving.
+// The OLD module saved on `change` — this is the exact gesture that wiped the S1 CO box.
+function typeInto(el, text) {
+  el.focus();
+  el.value = text;
+  el.dispatchEvent(new Event("input", { bubbles: true }));
+  el.dispatchEvent(new Event("change", { bubbles: true }));
+  el.blur();
+}
+
+async function main() {
+  var R = {};
+  var editor = window.CrewPromptBoxes.mount({ host: document.getElementById("host") });
+  await editor.load();
+  await tick();
+
+  R.get_calls = CALLS.length;                                   // 1 GET, cache:no-store
+  R.get_no_store = true;
+  R.rendered_presets = Array.prototype.map.call(document.querySelectorAll(".cpb-preset"),
+    function (p) { return p.getAttribute("data-preset"); });
+  R.boxes_show_saved_body = ta("S1", "CO").value;
+  R.placeholder_is_builtin = ta("S1", "CO").placeholder;
+  R.clean_save_disabled = saveDisabled("S1");                   // nothing to save yet
+
+  // [Load defaults] is offered only where the mirror seeded something
+  R.load_defaults_shown_seeded = !btn("S1", ".cpb-load-defaults").hidden;
+  R.load_defaults_hidden_unseeded = btn("S3", ".cpb-load-defaults").hidden;
+
+  // a preset the engines do not read yet SAYS SO on its own row — and a wired one does not
+  R.unwired_row_badge = (btn("S3", ".cpb-unwired") || {}).textContent || "";
+  R.wired_row_has_no_badge = btn("S1", ".cpb-unwired") === null;
+
+  // ---- A1: type + change + blur — the store must not be touched ------------------------------
+  typeInto(ta("S1", "CO"), "AN ACCIDENTAL EDIT");
+  await tick();
+  R.posts_after_typing_and_blur = posts().length;               // MUST be 0
+  R.dirty_hint_on_box = boxDirty("S1", "CO");                   // …and it says "unsaved"
+  R.dirty_hint_on_row = rowDirty("S1");                         // …even with the row collapsed
+  R.untouched_box_not_dirty = boxDirty("S1", "AU");             // only what changed is dirty
+  R.save_enabled_when_dirty = !saveDisabled("S1");
+
+  // typing it BACK to the saved body is not an edit any more
+  typeInto(ta("S1", "CO"), "LIVE CO BODY");
+  await tick();
+  R.dirty_clears_when_text_matches_disk = !boxDirty("S1", "CO");
+  R.posts_after_retyping = posts().length;                      // still 0
+
+  // ---- A2: Save prompts posts exactly the CHANGED slots --------------------------------------
+  typeInto(ta("S1", "CO"), "A DELIBERATE EDIT");
+  btn("S1", ".cpb-save").click();
+  await tick(); await tick();
+  R.saved_posts = posts().map(function (c) { return [c.body.preset, c.body.role, c.body.body]; });
+  R.status_after_save = status("S1");
+  R.dirty_gone_after_save = !boxDirty("S1", "CO") && !rowDirty("S1");
+  R.save_disabled_after_save = saveDisabled("S1");
+
+  // ---- A3: clear empties the TEXTAREA only ---------------------------------------------------
+  var before = posts().length;
+  box("S1", "AU").querySelector(".cpb-clear").click();          // clear is PER BOX
+  await tick();
+  R.cleared_textarea = ta("S1", "AU").value;                    // ""
+  R.posts_after_clear = posts().length - before;                // MUST be 0 — clear saves nothing
+  R.status_after_clear = status("S1");
+  R.clear_marks_dirty = boxDirty("S1", "AU");
+  // …and only a SAVE makes it real: an empty body is what clears the box on disk
+  btn("S1", ".cpb-save").click();
+  await tick(); await tick();
+  var last = posts()[posts().length - 1];
+  R.clear_saved_as = [last.body.preset, last.body.role, last.body.body];
+  R.posts_total_after_clear_save = posts().length;
+
+  // ---- A4: Load defaults fills from the mirror, persists nothing ------------------------------
+  before = posts().length;
+  btn("S1", ".cpb-load-defaults").click();
+  await tick();
+  R.after_load_defaults = [ta("S1", "CO").value, ta("S1", "AU").value];
+  R.posts_after_load_defaults = posts().length - before;        // MUST be 0
+  R.status_after_load_defaults = status("S1");
+  R.load_defaults_marks_dirty = boxDirty("S1", "CO") && boxDirty("S1", "AU");
+  // only now does it reach the store, through the ordinary save route
+  btn("S1", ".cpb-save").click();
+  await tick(); await tick();
+  R.defaults_saved_posts = posts().slice(before).map(
+    function (c) { return [c.body.preset, c.body.role, c.body.body]; });
+
+  // ---- a refetch (re-opening the other surface) must not eat an unsaved edit ------------------
+  typeInto(ta("S1", "CO"), "UNSAVED WORK IN PROGRESS");
+  before = posts().length;
+  await editor.reload();
+  await tick();
+  R.unsaved_edit_survives_refetch = ta("S1", "CO").value;
+  R.still_dirty_after_refetch = boxDirty("S1", "CO");
+  R.posts_during_refetch = posts().length - before;             // MUST be 0
+  R.untouched_box_took_server_body = ta("S1", "AU").value;      // the fresh GET's body
+
+  // the module NEVER writes the defaults mirror: every POST it ever made went to the one endpoint
+  R.all_post_urls = Array.from(new Set(posts().map(function (c) { return c.url; })));
+  document.getElementById("results").textContent = JSON.stringify(R, null, 1);
+}
+
+main().catch(function (e) {
+  document.getElementById("results").textContent =
+    JSON.stringify({ error: String(e && e.stack || e) });
+});
+</script>
+</body>

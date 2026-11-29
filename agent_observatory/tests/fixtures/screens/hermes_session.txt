@@ -1,0 +1,46 @@
+────────────────────────────────────────
+● Create a file hello.py with greet(name) that prints Hello, name, then also print the length,
+then run python3 -m py_compile hello.py to verify it compiles.
+Initializing agent...
+
+────────────────────────────────────────
+  ┊ ✍
+  ┊ 💻 preparing terminal…
+  ┊ ✍
+  ┊ review diff
+a/hello.py → b/hello.py
+@@ -0,0 +1,3 @@
++def greet(name):
++    print(f"Hello, {name}")
++    print(len(name))
+  ┊ 💻 $         python3 -m py_compile hello.py && echo "COMPILE OK"  0.1s
+
+╭─ ⚕ Hermes ───────────────────────────────────────────────────────────────────────────────────────╮
+    Done. Wrote the file with both print(f"Hello, {name}") and print(len(name)), then compiled it.
+
+    File: hello.py (66 bytes)
+    Compile: exit 0, "COMPILE OK"
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+────────────────────────────────────────
+● Now edit hello.py: change the greeting from "Hello," to "Hi," and keep everything else.
+────────────────────────────────────────
+
+  ┊ 🔧 preparing patch…
+  ┊ 🔧 patch     /tmp/ws/hello.py  0.1s
+  ┊ review diff
+a//tmp/ws/hello.py → b//tmp/ws/hello.py
+@@ -1,3 +1,3 @@
+ def greet(name):
+-    print(f"Hello, {name}")
++    print(f"Hi, {name}")
+     print(len(name))
+  ┊ 💻 $         cd /tmp/ws && python3 -c "from hello import greet; greet('Alex')"  0.0s
+
+╭─ ⚕ Hermes ───────────────────────────────────────────────────────────────────────────────────────╮
+    Works — greet('Alex') prints "Hi, Alex" then "4".
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+ ⚕ MiniMax-M3 │ 18.5K/1M │ [░░░░░░░░░░] 2% │ 2m │ ⏱ 15s │ ⚠ YOLO
+────────────────────────────────────────────────────────────────────────────────────────────────────
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────

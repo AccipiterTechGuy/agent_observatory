@@ -1,0 +1,1145 @@
+{
+  "_comment": "Per-agent LOADOUT config (CREW_TRAIN_PLAN.md '⚙ LOADOUT' + 'Per-agent settings JSON' + 'Pane SETUP SEQUENCE'). T1.5 = the /train ⚙ LOADOUT column reads this to (a) populate each role's AGENT / MODEL / REASONING selectors and (b) resolve the shown launch sequence — REAL formats, still wired to NOTHING (the T2 conveyor_engine/ will own the executing copy). Per agent: setup_template = the ordered commands sent BEFORE the briefing ({placeholders} filled from the card's loadout); models/efforts = that CLI's REAL current switch surface, PROBED LIVE 2026-07-05 (never a hand-picked subset, never invented). The UI ALWAYS prepends 'auto' to every model + reasoning selector; auto = OMIT that setup line entirely (the CLI keeps its own default) — the stale-list guard (added 2026-07-05). An agent whose models/efforts is [] therefore offers exactly one option, 'auto' (no real switch surface = no fake choices). role_defaults = the recipe split (SU claude:opus:high expensive judgment · CO claude:sonnet cheap bulk coding · AU codex auto/auto — AU stays default, no per-card audit tuning). Regenerate every list with the /train CALIBRATE action (conveyor_engine/calibration.py) — never by hand. CODEX and QWEN are now PANE-PROBED: they are asked, in their own UI, what they can do (2026-07-11, crew 0002). That replaced `codex debug models` and the ~/.qwen/settings.json read, which were authoritative but were a SECOND source of truth AND unreachable off Linux (a bare `codex` is unspawnable on Windows, where the CLI is a .cmd shim; ~/.qwen/settings.json is a POSIX-only path holding live API keys). Grok and opencode are now PANE-PROBED from their real switch surfaces. Grok completion display names are valid model arguments: live proof switched Composer 2.5 to Grok Build, and the hint is /model <model> [effort]. OpenCode /models is fully pty-readable and its space-padded model, provider, and price columns are parsed structurally. Hermes calibration walks every provider and every nested model picker; departure pinning remains separate scope. efforts_by_model (OPTIONAL, codex only for now) narrows the REASONING selector to the picked model's real efforts; the flat efforts list is the union fallback for agents/models without a map entry. CODEX SETUP (probed live, codex-cli 0.144.1, run 2026-07-10_0002): codex has NO `/effort` command and inline `/model <slug>` does NOT switch — bare `/model` opens ONE combined 'Select Model and Effort' picker (stage1 models, stage2 'Select Reasoning Level for <slug>'). So codex's setup_template is a SINGLE `/model {model}` step whose EFFORT is carried alongside and applied inside the picker by conveyor_engine/panes.py `_codex_select_model` — do NOT re-add a `/effort` line. PANE-PROBE CORRECTIONS (live 2026-07-12): OpenCode calibration opens /models and parses the full Select model dialog, but setup_template stays empty because /models takes no argument; /models {model} is handled as a chat prompt, burns tokens, and does not switch. OpenCode model choices are INFORMATIONAL until separate departure picker navigation lands. Grok keeps /model {model}; picker names are accepted verbatim, and no concrete effort vocabulary is exposed so efforts remains empty. Parallel command and cache catalog paths are retired and must not be rebuilt. Hermes calibration stores deduplicated bare model names because that is the accepted inline /model FORM (composites with spaces are rejected) — NOT a guarantee the switch succeeds: a name outside the providers this operator holds credentials for errors at switch time with the status bar unchanged (live 2026-07-12: /model MiniMax-M2.7 switches; /model gpt-4o-mini -> credential error). Provider provenance and duplicate names remain in observed so switchability can be judged per provider. QWEN SETUP (crew 2026-07-11_0002): qwen HAS a real effort axis — its `/effort` picker lists low..max — and inline `/effort <level>` is LIVE-PROVEN to switch it (qwen echoes 'Reasoning effort: <level>', the status bar changes, and the picker's 'No effort configured' line disappears). So qwen's setup_template carries BOTH `/model {model}` and `/effort {effort}`, and the effort is genuinely applied at departure (qwen CLAMPS the tier per model, which is qwen documenting clamping, not a failure to apply). Its `/model` picker is a 10-ROW WINDOW over a longer list that WRAPS, so the calibration probe walks the cursor all the way round the ring and refuses to store anything unless the cursor WRAPS onto a row it has already visited — a cursor that merely STOPS is a dropped keypress, not the end of the list, and reading it as one silently stored 10 of 25 models under a success stamp (caught in review, never shipped). KNOWN DEFECT ON QWEN'S SETUP LINES, recorded not fixed (crew 2026-07-11_0002, lead's scope ruling — a known defect written down is a debt; one that lives only in a crew log is a trap): the `/model {model}` line can sit UNEXECUTED in qwen's input box while the departure reports SUCCESS. Typing `/model` opens qwen's slash-command AUTOCOMPLETE popup and the popup EATS the submitting Enter, so the line is typed, rendered, and never run — and conveyor_engine/panes.py LiveTransport._echo_landed only checks that the text APPEARS in the rendered tail, which a line parked in the input box does. So a MODEL a card selects can be silently dropped at departure. (Live 2026-07-11: a second Enter executes it and qwen then prints 'Model: <id>' and carries it in the status bar — an EXECUTED line looks different from a QUEUED one, and we are not looking at the difference.) It PRE-DATES this crew and it is not qwen-specific in principle: any CLI with an autocomplete popup on '/' can do it. THE FIX is to verify each setup line by its EFFECT (the CLI's own confirmation that the switch happened) rather than by its ECHO — a per-agent contract across every agent, which is its own bite. Until then, treat a qwen departure's model as UNCONFIRMED even when the run reports verified.",
+  "agents": {
+    "claude": {
+      "setup_template": [
+        "/model {model}",
+        "/effort {effort}"
+      ],
+      "models": [
+        "opus",
+        "fable",
+        "sonnet",
+        "haiku"
+      ],
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max",
+        "ultracode"
+      ],
+      "calibrated_at": "2026-11-19T12:33:24+02:00",
+      "observed": {
+        "effort_controls": {
+          "slider": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "ultracode": "separate Tab toggle"
+        }
+      }
+    },
+    "codex": {
+      "setup_template": [
+        "/model {model}"
+      ],
+      "models": [
+        "gpt-6.2-sol",
+        "gpt-6.2-astra",
+        "gpt-6.1-terra",
+        "gpt-6.1-sol",
+        "gpt-6-astra",
+        "gpt-6-sol",
+        "gpt-6-luna",
+        "gpt-5.6-sol"
+      ],
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "efforts_by_model": {
+        "gpt-6.2-sol": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ],
+        "gpt-6.2-astra": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ],
+        "gpt-6.1-terra": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ],
+        "gpt-6.1-sol": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ],
+        "gpt-6-astra": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ],
+        "gpt-6-sol": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ],
+        "gpt-6-luna": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ],
+        "gpt-5.6-sol": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ]
+      },
+      "calibrated_at": "2026-11-22T16:14:25+02:00"
+    },
+    "opencode": {
+      "setup_template": [],
+      "models": [
+        "MiniMax-M3",
+        "Big Pickle",
+        "Nemotron 3 Ultra 550B A55B",
+        "Tidepool Alpha Free",
+        "Hy4 flash Free",
+        "Iceman Free",
+        "Inkling 2 Small Free",
+        "LongCat 2.5 Free",
+        "Flint 40B Free",
+        "DeepSeek V4.1 Flash Free",
+        "Nemotron 3.5 Super VL Free",
+        "Beam Free",
+        "MiMo-V2.6-Flash Free",
+        "Nemotron 3.5 Lightning Free",
+        "MiniMax-M3.1-Flash",
+        "Nemotron 3.5 Super VL 120B A12B",
+        "Step 5 Preview",
+        "DeepSeek V4.1 Flash",
+        "GLM-5.3-Flash",
+        "Nemotron 3.5 Lightning 30B A3B",
+        "Muse Glimmer 30B",
+        "Laguna XS 2.1",
+        "DiffusionGemma 26B A4B IT",
+        "Nemotron 3.5 Content Safety",
+        "Nemotron 3 Nano Omni",
+        "Active Speaker Detection",
+        "synthetic-video-detector",
+        "Gemma-4-31B-IT",
+        "nemotron-voicechat",
+        "cosmos-transfer2.5-2b",
+        "FLUX.2 Klein 4B",
+        "llama-nemotron-embed-vl-1b-v2",
+        "llama-nemotron-rerank-vl-1b-v2",
+        "streampetr",
+        "llama-3.1-nemotron-safety-guard-8b-v3",
+        "Qwen Image Edit",
+        "Qwen Image",
+        "GPT OSS 20B",
+        "FLUX.1-Kontext-dev",
+        "magpie-tts-zeroshot",
+        "Llama Guard 4 12B",
+        "bevformer",
+        "sparsedrive",
+        "studiovoice",
+        "Llama 3.2 11b Vision Instruct",
+        "Llama-3.2-90B-Vision-Instruct",
+        "FLUX.1-dev",
+        "FLUX.1-schnell",
+        "paligemma",
+        "Whisper Large v3"
+      ],
+      "efforts": [],
+      "observed": {
+        "kind": "model_dialog",
+        "providers": {
+          "MiniMax-M3": [
+            "MiniMax (minimax.io)",
+            "MiniMax Token Plan (minimax.io)"
+          ],
+          "Big Pickle": [
+            "OpenCode"
+          ],
+          "Nemotron 3 Ultra 550B A55B": [
+            "Nvidia"
+          ],
+          "Tidepool Alpha Free": [
+            "OpenCode"
+          ],
+          "Hy4 flash Free": [
+            "OpenCode"
+          ],
+          "Iceman Free": [
+            "OpenCode"
+          ],
+          "Inkling 2 Small Free": [
+            "OpenCode"
+          ],
+          "LongCat 2.5 Free": [
+            "OpenCode"
+          ],
+          "Flint 40B Free": [
+            "OpenCode"
+          ],
+          "DeepSeek V4.1 Flash Free": [
+            "OpenCode"
+          ],
+          "Nemotron 3.5 Super VL Free": [
+            "OpenCode"
+          ],
+          "Beam Free": [
+            "OpenCode"
+          ],
+          "MiMo-V2.6-Flash Free": [
+            "OpenCode"
+          ],
+          "Nemotron 3.5 Lightning Free": [
+            "OpenCode"
+          ],
+          "MiniMax-M3.1-Flash": [
+            "MiniMax (minimax.io)",
+            "MiniMax Token Plan (minimax.io)",
+            "Nvidia"
+          ],
+          "Nemotron 3.5 Super VL 120B A12B": [
+            "Nvidia"
+          ],
+          "Step 5 Preview": [
+            "Nvidia"
+          ],
+          "DeepSeek V4.1 Flash": [
+            "Nvidia"
+          ],
+          "GLM-5.3-Flash": [
+            "Nvidia"
+          ],
+          "Nemotron 3.5 Lightning 30B A3B": [
+            "Nvidia"
+          ],
+          "Muse Glimmer 30B": [
+            "Nvidia"
+          ],
+          "Laguna XS 2.1": [
+            "Nvidia"
+          ],
+          "DiffusionGemma 26B A4B IT": [
+            "Nvidia"
+          ],
+          "Nemotron 3.5 Content Safety": [
+            "Nvidia"
+          ],
+          "Nemotron 3 Nano Omni": [
+            "Nvidia"
+          ],
+          "Active Speaker Detection": [
+            "Nvidia"
+          ],
+          "synthetic-video-detector": [
+            "Nvidia"
+          ],
+          "Gemma-4-31B-IT": [
+            "Nvidia"
+          ],
+          "nemotron-voicechat": [
+            "Nvidia"
+          ],
+          "cosmos-transfer2.5-2b": [
+            "Nvidia"
+          ],
+          "FLUX.2 Klein 4B": [
+            "Nvidia"
+          ],
+          "llama-nemotron-embed-vl-1b-v2": [
+            "Nvidia"
+          ],
+          "llama-nemotron-rerank-vl-1b-v2": [
+            "Nvidia"
+          ],
+          "streampetr": [
+            "Nvidia"
+          ],
+          "llama-3.1-nemotron-safety-guard-8b-v3": [
+            "Nvidia"
+          ],
+          "Qwen Image Edit": [
+            "Nvidia"
+          ],
+          "Qwen Image": [
+            "Nvidia"
+          ],
+          "GPT OSS 20B": [
+            "Nvidia"
+          ],
+          "FLUX.1-Kontext-dev": [
+            "Nvidia"
+          ],
+          "magpie-tts-zeroshot": [
+            "Nvidia"
+          ],
+          "Llama Guard 4 12B": [
+            "Nvidia"
+          ],
+          "bevformer": [
+            "Nvidia"
+          ],
+          "sparsedrive": [
+            "Nvidia"
+          ],
+          "studiovoice": [
+            "Nvidia"
+          ],
+          "Llama 3.2 11b Vision Instruct": [
+            "Nvidia"
+          ],
+          "Llama-3.2-90B-Vision-Instruct": [
+            "Nvidia"
+          ],
+          "FLUX.1-dev": [
+            "Nvidia"
+          ],
+          "FLUX.1-schnell": [
+            "Nvidia"
+          ],
+          "paligemma": [
+            "Nvidia"
+          ],
+          "Whisper Large v3": [
+            "Nvidia"
+          ]
+        },
+        "rows": [
+          {
+            "name": "MiniMax-M3",
+            "provider": "MiniMax (minimax.io)",
+            "price": "",
+            "free": false
+          },
+          {
+            "name": "Big Pickle",
+            "provider": "OpenCode",
+            "price": "Free",
+            "free": true
+          },
+          {
+            "name": "Nemotron 3 Ultra 550B A55B",
+            "provider": "Nvidia",
+            "price": "",
+            "free": false
+          },
+          {
+            "name": "MiniMax-M3",
+            "provider": "MiniMax Token Plan (minimax.io)",
+            "price": "",
+            "free": false
+          },
+          {
+            "name": "Tidepool Alpha Free",
+            "provider": "OpenCode",
+            "price": "Free",
+            "free": true
+          },
+          {
+            "name": "Hy4 flash Free",
+            "provider": "OpenCode",
+            "price": "Free",
+            "free": true
+          },
+          {
+            "name": "Iceman Free",
+            "provider": "OpenCode",
+            "price": "Free",
+            "free": true
+          },
+          {
+            "name": "Inkling 2 Small Free",
+            "provider": "OpenCode",
+            "price": "Free",
+            "free": true
+          },
+          {
+            "name": "LongCat 2.5 Free",
+            "provider": "OpenCode",
+            "price": "Free",
+            "free": true
+          },
+          {
+            "name": "Flint 40B Free",
+            "provider": "OpenCode",
+            "price": "Free",
+            "free": true
+          },
+          {
+            "name": "DeepSeek V4.1 Flash Free",
+            "provider": "OpenCode",
+            "price": "Free",
+            "free": true
+          },
+          {
+            "name": "Nemotron 3.5 Super VL Free",
+            "provider": "OpenCode",
+            "price": "Free",
+            "free": true
+          },
+          {
+            "name": "Beam Free",
+            "provider": "OpenCode",
+            "price": "Free",
+            "free": true
+          },
+          {
+            "name": "MiMo-V2.6-Flash Free",
+            "provider": "OpenCode",
+            "price": "Free",
+            "free": true
+          },
+          {
+            "name": "Nemotron 3.5 Lightning Free",
+            "provider": "OpenCode",
+            "price": "Free",
+            "free": true
+          },
+          {
+            "name": "MiniMax-M3.1-Flash",
+            "provider": "MiniMax (minimax.io)",
+            "price": "",
+            "free": false
+          },
+          {
+            "name": "MiniMax-M3.1-Flash",
+            "provider": "MiniMax Token Plan (minimax.io)",
+            "price": "",
+            "free": false
+          },
+          {
+            "name": "MiniMax-M3.1-Flash",
+            "provider": "Nvidia",
+            "price": "",
+            "free": false
+          },
+          {
+            "name": "Nemotron 3.5 Super VL 120B A12B",
+            "provider": "Nvidia",
+            "price": "",
+            "free": false
+          },
+          {
+            "name": "Step 5 Preview",
+            "provider": "Nvidia",
+            "price": "",
+            "free": false
+          },
+          {
+            "name": "DeepSeek V4.1 Flash",
+            "provider": "Nvidia",
+            "price": "",
+            "free": false
+          },
+          {
+            "name": "GLM-5.3-Flash",
+            "provider": "Nvidia",
+            "price": "",
+            "free": false
+          },
+          {
+            "name": "Nemotron 3.5 Lightning 30B A3B",
+            "provider": "Nvidia",
+            "price": "",
+            "free": false
+          },
+          {
+            "name": "Muse Glimmer 30B",
+            "provider": "Nvidia",
+            "price": "",
+            "free": false
+          },
+          {
+            "name": "Laguna XS 2.1",
+            "provider": "Nvidia",
+            "price": "",
+            "free": false
+          },
+          {
+            "name": "DiffusionGemma 26B A4B IT",
+            "provider": "Nvidia",
+            "price": "",
+            "free": false
+          },
+          {
+            "name": "Nemotron 3.5 Content Safety",
+            "provider": "Nvidia",
+            "price": "",
+            "free": false
+          },
+          {
+            "name": "Nemotron 3 Nano Omni",
+            "provider": "Nvidia",
+            "price": "",
+            "free": false
+          },
+          {
+            "name": "Active Speaker Detection",
+            "provider": "Nvidia",
+            "price": "",
+            "free": false
+          },
+          {
+            "name": "synthetic-video-detector",
+            "provider": "Nvidia",
+            "price": "",
+            "free": false
+          },
+          {
+            "name": "Gemma-4-31B-IT",
+            "provider": "Nvidia",
+            "price": "",
+            "free": false
+          },
+          {
+            "name": "nemotron-voicechat",
+            "provider": "Nvidia",
+            "price": "",
+            "free": false
+          },
+          {
+            "name": "cosmos-transfer2.5-2b",
+            "provider": "Nvidia",
+            "price": "",
+            "free": false
+          },
+          {
+            "name": "FLUX.2 Klein 4B",
+            "provider": "Nvidia",
+            "price": "",
+            "free": false
+          },
+          {
+            "name": "llama-nemotron-embed-vl-1b-v2",
+            "provider": "Nvidia",
+            "price": "",
+            "free": false
+          },
+          {
+            "name": "llama-nemotron-rerank-vl-1b-v2",
+            "provider": "Nvidia",
+            "price": "",
+            "free": false
+          },
+          {
+            "name": "streampetr",
+            "provider": "Nvidia",
+            "price": "",
+            "free": false
+          },
+          {
+            "name": "llama-3.1-nemotron-safety-guard-8b-v3",
+            "provider": "Nvidia",
+            "price": "",
+            "free": false
+          },
+          {
+            "name": "Qwen Image Edit",
+            "provider": "Nvidia",
+            "price": "",
+            "free": false
+          },
+          {
+            "name": "Qwen Image",
+            "provider": "Nvidia",
+            "price": "",
+            "free": false
+          },
+          {
+            "name": "GPT OSS 20B",
+            "provider": "Nvidia",
+            "price": "",
+            "free": false
+          },
+          {
+            "name": "FLUX.1-Kontext-dev",
+            "provider": "Nvidia",
+            "price": "",
+            "free": false
+          },
+          {
+            "name": "magpie-tts-zeroshot",
+            "provider": "Nvidia",
+            "price": "",
+            "free": false
+          },
+          {
+            "name": "Llama Guard 4 12B",
+            "provider": "Nvidia",
+            "price": "",
+            "free": false
+          },
+          {
+            "name": "bevformer",
+            "provider": "Nvidia",
+            "price": "",
+            "free": false
+          },
+          {
+            "name": "sparsedrive",
+            "provider": "Nvidia",
+            "price": "",
+            "free": false
+          },
+          {
+            "name": "studiovoice",
+            "provider": "Nvidia",
+            "price": "",
+            "free": false
+          },
+          {
+            "name": "Llama 3.2 11b Vision Instruct",
+            "provider": "Nvidia",
+            "price": "",
+            "free": false
+          },
+          {
+            "name": "Llama-3.2-90B-Vision-Instruct",
+            "provider": "Nvidia",
+            "price": "",
+            "free": false
+          },
+          {
+            "name": "FLUX.1-dev",
+            "provider": "Nvidia",
+            "price": "",
+            "free": false
+          },
+          {
+            "name": "FLUX.1-schnell",
+            "provider": "Nvidia",
+            "price": "",
+            "free": false
+          },
+          {
+            "name": "paligemma",
+            "provider": "Nvidia",
+            "price": "",
+            "free": false
+          },
+          {
+            "name": "Whisper Large v3",
+            "provider": "Nvidia",
+            "price": "",
+            "free": false
+          }
+        ],
+        "free": [
+          "Big Pickle",
+          "Tidepool Alpha Free",
+          "Hy4 flash Free",
+          "Iceman Free",
+          "Inkling 2 Small Free",
+          "LongCat 2.5 Free",
+          "Flint 40B Free",
+          "DeepSeek V4.1 Flash Free",
+          "Nemotron 3.5 Super VL Free",
+          "Beam Free",
+          "MiMo-V2.6-Flash Free",
+          "Nemotron 3.5 Lightning Free"
+        ]
+      },
+      "calibrated_at": "2026-11-19T12:27:54+02:00",
+      "favorites": [
+        "Ling-3.0-flash Free",
+        "MiMo V2.5 Free",
+        "Laguna S 2.1 Free",
+        "North Mini Code Free"
+      ]
+    },
+    "antigravity": {
+      "setup_template": [
+        "/model {model}",
+        "/effort {effort}"
+      ],
+      "models": [
+        "Gemini 4 Neon",
+        "Gemini 4 Argon",
+        "Gemini 4 Hydrogen",
+        "Orchestrator",
+        "Gemini 3.8 Flash",
+        "Claude Opus 5.5",
+        "Claude Sonnet 5.5",
+        "GPT-OSS 120B (Medium)"
+      ],
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "calibrated_at": "2026-11-19T19:08:37+02:00",
+      "efforts_by_model": {
+        "Gemini 4 Neon": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ],
+        "Gemini 4 Argon": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "Gemini 4 Hydrogen": [
+          "low",
+          "medium",
+          "high",
+          "xhigh"
+        ],
+        "Orchestrator": [],
+        "Gemini 3.8 Flash": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "Claude Opus 5.5": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "Claude Sonnet 5.5": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "GPT-OSS 120B (Medium)": []
+      },
+      "observed": {
+        "kind": "per_model_slider",
+        "walked": 9,
+        "unselectable": [
+          "Gemini 4 Carbon"
+        ],
+        "no_effort_slider": [
+          "Orchestrator",
+          "GPT-OSS 120B (Medium)"
+        ]
+      }
+    },
+    "hermes": {
+      "setup_template": [
+        "/model {model}",
+        "/reasoning {effort}"
+      ],
+      "models": [
+        "local",
+        "local-qwen",
+        "local-deepseek",
+        "local-small",
+        "local-qwen35b",
+        "default",
+        "MiniMax-M3",
+        "MiniMax-M2.7",
+        "MiniMax-M2.7-highspeed",
+        "claude-fable-5.1",
+        "claude-fable-5",
+        "claude-haiku-5.5",
+        "claude-opus-4.8-fast",
+        "claude-opus-4.8",
+        "claude-opus-5.5",
+        "claude-opus-5",
+        "claude-sonnet-5.5",
+        "claude-sonnet-5",
+        "copilot-search-a",
+        "copilot-search-b",
+        "copilot-search-c",
+        "exec-agent-a",
+        "exec-agent-b",
+        "exec-agent-c",
+        "gemini-3.7-flash",
+        "gemini-3.8-flash",
+        "gpt-5.4-mini-free-auto",
+        "gpt-5.4-mini",
+        "gpt-5.4",
+        "gpt-5.5",
+        "gpt-5.6-luna",
+        "gpt-5.6-sol",
+        "gpt-5.6-terra",
+        "gpt-6.1-sol",
+        "gpt-6-astra",
+        "gpt-6-luna",
+        "gpt-6-sol",
+        "kimi-k3-base",
+        "kimi-k3-copilot",
+        "kimi-k3",
+        "mai-code-1.1-flash",
+        "mai-code-1-flash-4th",
+        "mai-code-1-flash-secondary",
+        "mai-code-1-flash-tertiary",
+        "trajectory-compaction",
+        "gpt-5-mini",
+        "gpt-4o-mini-2024-07-18",
+        "gpt-4o-2024-11-20",
+        "gpt-4o-2024-08-06",
+        "claude-haiku-4.5",
+        "gpt-4.1-2025-04-14",
+        "gpt-5.6-luna-free-auto",
+        "gpt-3.5-turbo-0613",
+        "gpt-4",
+        "gpt-4-0613",
+        "gpt-4-0125-preview",
+        "gpt-4o-2024-05-13",
+        "gpt-4-o-preview",
+        "gpt-4.1",
+        "gpt-3.5-turbo",
+        "gpt-4o-mini",
+        "gpt-4o",
+        "claude-opus-4-8",
+        "claude-opus-4-7",
+        "claude-opus-4-6",
+        "claude-sonnet-4-6",
+        "claude-opus-4-5-20251101",
+        "claude-sonnet-4-5-20250929",
+        "claude-opus-4-20250514",
+        "claude-sonnet-4-20250514",
+        "claude-haiku-4-5-20251001",
+        "claude-opus-5-5",
+        "claude-sonnet-5-5",
+        "claude-haiku-5-5",
+        "claude-fable-5-1"
+      ],
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "observed": {
+        "current": "MiniMax-M3 on MiniMax (minimax.io)",
+        "providers": [
+          {
+            "name": "Mixture of Agents",
+            "count": 1,
+            "cursor": false
+          },
+          {
+            "name": "MiniMax (minimax.io)",
+            "count": 3,
+            "cursor": true
+          },
+          {
+            "name": "GitHub Copilot",
+            "count": 53,
+            "cursor": false
+          },
+          {
+            "name": "Anthropic",
+            "count": 17,
+            "cursor": false
+          }
+        ],
+        "kind": "provider_model_picker",
+        "models_by_provider": {
+          "Mixture of Agents": [
+            "default"
+          ],
+          "MiniMax (minimax.io)": [
+            "MiniMax-M3",
+            "MiniMax-M2.7",
+            "MiniMax-M2.7-highspeed"
+          ],
+          "GitHub Copilot": [
+            "claude-fable-5.1",
+            "claude-fable-5",
+            "claude-haiku-5.5",
+            "claude-opus-4.8-fast",
+            "claude-opus-4.8",
+            "claude-opus-5.5",
+            "claude-opus-5",
+            "claude-sonnet-5.5",
+            "claude-sonnet-5",
+            "copilot-search-a",
+            "copilot-search-b",
+            "copilot-search-c",
+            "exec-agent-a",
+            "exec-agent-b",
+            "exec-agent-c",
+            "gemini-3.7-flash",
+            "gemini-3.8-flash",
+            "gpt-5.4-mini-free-auto",
+            "gpt-5.4-mini",
+            "gpt-5.4",
+            "gpt-5.5",
+            "gpt-5.6-luna",
+            "gpt-5.6-sol",
+            "gpt-5.6-terra",
+            "gpt-6.1-sol",
+            "gpt-6-astra",
+            "gpt-6-luna",
+            "gpt-6-sol",
+            "kimi-k3-base",
+            "kimi-k3-copilot",
+            "kimi-k3",
+            "mai-code-1.1-flash",
+            "mai-code-1-flash-4th",
+            "mai-code-1-flash-secondary",
+            "mai-code-1-flash-tertiary",
+            "trajectory-compaction",
+            "gpt-5-mini",
+            "gpt-4o-mini-2024-07-18",
+            "gpt-4o-2024-11-20",
+            "gpt-4o-2024-08-06",
+            "claude-haiku-4.5",
+            "gpt-4.1-2025-04-14",
+            "gpt-5.6-luna-free-auto",
+            "gpt-3.5-turbo-0613",
+            "gpt-4",
+            "gpt-4-0613",
+            "gpt-4-0125-preview",
+            "gpt-4o-2024-05-13",
+            "gpt-4-o-preview",
+            "gpt-4.1",
+            "gpt-3.5-turbo",
+            "gpt-4o-mini",
+            "gpt-4o"
+          ],
+          "Anthropic": [
+            "claude-fable-5.1",
+            "claude-fable-5",
+            "claude-opus-5",
+            "claude-sonnet-5",
+            "claude-opus-4-8",
+            "claude-opus-4-7",
+            "claude-opus-4-6",
+            "claude-sonnet-4-6",
+            "claude-opus-4-5-20251101",
+            "claude-sonnet-4-5-20250929",
+            "claude-opus-4-20250514",
+            "claude-sonnet-4-20250514",
+            "claude-haiku-4-5-20251001",
+            "claude-opus-5-5",
+            "claude-sonnet-5-5",
+            "claude-haiku-5-5",
+            "claude-fable-5-1"
+          ]
+        },
+        "duplicate_ids": [
+          "claude-fable-5.1",
+          "claude-fable-5",
+          "claude-opus-5",
+          "claude-sonnet-5"
+        ]
+      },
+      "calibrated_at": "2026-10-08T19:00:17+03:00",
+      "efforts_by_model": {
+        "local-qwen": [
+          "low",
+          "medium",
+          "high"
+        ],
+        "local-deepseek": [
+          "low",
+          "high",
+          "max"
+        ]
+      },
+      "favorites": []
+    },
+    "grok": {
+      "setup_template": [
+        "/model {model}"
+      ],
+      "models": [
+        "Grok 4.7"
+      ],
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
+      "observed": {
+        "kind": "model_completion",
+        "descriptions": {
+          "Grok 4.7": "SpaceXAI's latest frontier model"
+        },
+        "argument_hint": "/model <model> [window] [effort]",
+        "context_windows": [
+          "256k",
+          "500k"
+        ],
+        "efforts_source": "stage 3 of /model, after the context window completion"
+      },
+      "calibrated_at": "2026-11-19T12:29:29+02:00"
+    },
+    "kimi": {
+      "setup_template": [],
+      "models": [
+        "K2.8 Preview",
+        "K2.7 Code Highspeed",
+        "K3",
+        "K3-256k"
+      ],
+      "efforts": [
+        "low",
+        "high",
+        "max"
+      ],
+      "observed": {
+        "models": [
+          "K2.8 Preview",
+          "K2.7 Code Highspeed",
+          "K3",
+          "K3-256k"
+        ],
+        "efforts": [
+          "low",
+          "high",
+          "max"
+        ],
+        "current_model": "K3",
+        "current_effort": "max",
+        "surface_seen": true,
+        "note": "observed 4 model(s), 3 effort(s)",
+        "kind": "model_surface"
+      },
+      "calibrated_at": "2026-09-27T22:41:34+03:00"
+    },
+    "qwen": {
+      "setup_template": [
+        "/model {model}",
+        "/effort {effort}"
+      ],
+      "models": [
+        "qwen3.6-plus",
+        "qwen3.7-plus",
+        "qwen3.7-max",
+        "glm-5.3",
+        "glm-5.2",
+        "glm-5.1",
+        "deepseek-v4-pro",
+        "deepseek-v4.1-flash",
+        "deepseek-v4.1-flash-1017",
+        "qwen3.8-max",
+        "qwen3.8-max-0902",
+        "qwen3.8-flash",
+        "deepseek-v4-pro-0813",
+        "deepseek-v4-flash-0731",
+        "kimi-k3",
+        "kimi-k2.7-code",
+        "kimi-k2.6",
+        "deepseek-v4-flash",
+        "qwen3.6-flash",
+        "kimi-k2.5",
+        "glm-5",
+        "MiniMax-M2.5",
+        "qwen3.8-max-preview",
+        "deepseek-v3.2",
+        "MiniMax-M3",
+        "MiniMax-M2.7",
+        "MiniMax-M2.7-highspeed",
+        "MiniMax-M2.5-highspeed"
+      ],
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "observed": {
+        "kind": "model_picker",
+        "rows": {
+          "1": "qwen3.6-plus",
+          "2": "qwen3.7-plus",
+          "3": "qwen3.7-max",
+          "4": "glm-5.3",
+          "5": "glm-5.2",
+          "6": "glm-5.1",
+          "7": "deepseek-v4-pro",
+          "8": "deepseek-v4.1-flash",
+          "9": "deepseek-v4.1-flash-1017",
+          "10": "qwen3.8-max",
+          "11": "qwen3.8-max-0902",
+          "12": "qwen3.8-flash",
+          "13": "deepseek-v4-pro-0813",
+          "14": "deepseek-v4-flash-0731",
+          "15": "kimi-k3",
+          "16": "kimi-k2.7-code",
+          "17": "kimi-k2.6",
+          "18": "deepseek-v4-flash",
+          "19": "qwen3.7-plus",
+          "20": "qwen3.6-plus",
+          "21": "qwen3.7-max",
+          "22": "qwen3.8-max",
+          "23": "qwen3.6-flash",
+          "24": "deepseek-v4-pro",
+          "25": "deepseek-v4-flash-0731",
+          "26": "deepseek-v4.1-flash",
+          "27": "deepseek-v4.1-flash-1017",
+          "28": "kimi-k2.7-code",
+          "29": "kimi-k2.6",
+          "30": "kimi-k2.5",
+          "31": "glm-5.3",
+          "32": "glm-5.2",
+          "33": "glm-5.1",
+          "34": "glm-5",
+          "35": "MiniMax-M2.5",
+          "36": "qwen3.8-flash",
+          "37": "deepseek-v4-pro-0813",
+          "38": "qwen3.8-max-preview",
+          "39": "deepseek-v3.2",
+          "40": "deepseek-v4-flash",
+          "41": "MiniMax-M3",
+          "42": "MiniMax-M2.7",
+          "43": "MiniMax-M2.7-highspeed",
+          "44": "MiniMax-M2.5",
+          "45": "MiniMax-M2.5-highspeed"
+        },
+        "duplicate_ids": [
+          "qwen3.6-plus",
+          "qwen3.7-plus",
+          "qwen3.7-max",
+          "glm-5.3",
+          "glm-5.2",
+          "glm-5.1",
+          "deepseek-v4-pro",
+          "deepseek-v4.1-flash",
+          "deepseek-v4.1-flash-1017",
+          "qwen3.8-max",
+          "qwen3.8-flash",
+          "deepseek-v4-pro-0813",
+          "deepseek-v4-flash-0731",
+          "kimi-k2.7-code",
+          "kimi-k2.6",
+          "deepseek-v4-flash",
+          "MiniMax-M2.5"
+        ]
+      },
+      "calibrated_at": "2026-11-19T12:31:07+02:00"
+    }
+  },
+  "role_defaults": {
+    "SU": {
+      "agent": "claude",
+      "model": "opus",
+      "effort": "high"
+    },
+    "CO": {
+      "agent": "claude",
+      "model": "opus",
+      "effort": "high"
+    },
+    "AU": {
+      "agent": "codex",
+      "model": "auto",
+      "effort": "auto"
+    }
+  }
+}

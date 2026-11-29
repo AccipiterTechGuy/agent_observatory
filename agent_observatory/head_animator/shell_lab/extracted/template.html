@@ -1,0 +1,1375 @@
+<!DOCTYPE html>
+<html><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="31268521-8925-4a96-bde7-95fc41e8ba66"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <style>/* cyrillic-ext */
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("e4d821b0-81be-4c85-b6fe-88385015ec85") format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+/* cyrillic */
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("52d6c429-b710-40f2-81ba-d1a759d3f17d") format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+/* greek */
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("95a50c8a-43e7-4654-a730-a08ce9f4c05a") format('woff2');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+/* vietnamese */
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("eaa53e63-0769-4478-ac7d-ac919261e322") format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("1a82fcc8-ea47-4583-9ce7-ff61a3eed220") format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("57fd5794-0836-465f-9945-e3135783ed9d") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* cyrillic-ext */
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("e4d821b0-81be-4c85-b6fe-88385015ec85") format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+/* cyrillic */
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("52d6c429-b710-40f2-81ba-d1a759d3f17d") format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+/* greek */
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("95a50c8a-43e7-4654-a730-a08ce9f4c05a") format('woff2');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+/* vietnamese */
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("eaa53e63-0769-4478-ac7d-ac919261e322") format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("1a82fcc8-ea47-4583-9ce7-ff61a3eed220") format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("57fd5794-0836-465f-9945-e3135783ed9d") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* cyrillic-ext */
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("e4d821b0-81be-4c85-b6fe-88385015ec85") format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+/* cyrillic */
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("52d6c429-b710-40f2-81ba-d1a759d3f17d") format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+/* greek */
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("95a50c8a-43e7-4654-a730-a08ce9f4c05a") format('woff2');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+/* vietnamese */
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("eaa53e63-0769-4478-ac7d-ac919261e322") format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("1a82fcc8-ea47-4583-9ce7-ff61a3eed220") format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("57fd5794-0836-465f-9945-e3135783ed9d") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* cyrillic-ext */
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("e4d821b0-81be-4c85-b6fe-88385015ec85") format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+/* cyrillic */
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("52d6c429-b710-40f2-81ba-d1a759d3f17d") format('woff2');
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+/* greek */
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("95a50c8a-43e7-4654-a730-a08ce9f4c05a") format('woff2');
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+/* vietnamese */
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("eaa53e63-0769-4478-ac7d-ac919261e322") format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("1a82fcc8-ea47-4583-9ce7-ff61a3eed220") format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("57fd5794-0836-465f-9945-e3135783ed9d") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* vietnamese */
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("82e664a6-6533-4142-bbcd-fc694f9d66db") format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("0e055288-0346-4f95-8391-86b47295f0b2") format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("17e37afe-e9ef-4a03-a9bb-e052978650f2") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* vietnamese */
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("82e664a6-6533-4142-bbcd-fc694f9d66db") format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("0e055288-0346-4f95-8391-86b47295f0b2") format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("17e37afe-e9ef-4a03-a9bb-e052978650f2") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* vietnamese */
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("82e664a6-6533-4142-bbcd-fc694f9d66db") format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("0e055288-0346-4f95-8391-86b47295f0b2") format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Space Grotesk';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("17e37afe-e9ef-4a03-a9bb-e052978650f2") format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+</style>
+  <style>
+    html,body{margin:0;padding:0;height:100%;background:transparent;}
+    *{box-sizing:border-box;}
+    @keyframes bar{0%,100%{transform:scaleY(0.28);}50%{transform:scaleY(1);}}
+    @keyframes glowpulse{0%,100%{opacity:.55;transform:translate(-50%,-50%) scale(1);}50%{opacity:.85;transform:translate(-50%,-50%) scale(1.06);}}
+    @keyframes spin{to{transform:rotate(360deg);}}
+    button:focus{outline:none;}
+  </style>
+  <script src="1625dba1-e295-48f8-9f4e-ddda5ce78556"></script>
+</helmet>
+
+<div ref="{{ containerRef }}" ondragover="{{ onDragOver }}" ondragleave="{{ onDragLeave }}" ondrop="{{ onDrop }}" style="position:fixed;inset:0;width:100%;height:100%;overflow:hidden;background:transparent;font-family:'Manrope',system-ui,sans-serif;color:#e9edf4;">
+
+  <input ref="{{ fileRef }}" type="file" accept=".glb,.gltf" onchange="{{ onFile }}" style="display:none;">
+  <input ref="{{ sleepFileRef }}" type="file" accept=".glb,.gltf" onchange="{{ onSleepFile }}" style="display:none;">
+
+  <div style="position:absolute;left:50%;top:45%;width:min(64vmin,600px);height:min(64vmin,600px);border-radius:50%;background:radial-gradient(circle, rgba(122,162,255,0.22) 0%, rgba(122,162,255,0) 68%);filter:blur(8px);pointer-events:none;animation:glowpulse 4.5s ease-in-out infinite;"></div>
+
+  <canvas ref="{{ canvasRef }}" style="position:absolute;inset:0;width:100%;height:100%;display:block;"></canvas>
+
+  <div style="position:absolute;top:0;left:0;right:0;display:flex;align-items:flex-start;justify-content:space-between;padding:22px 26px;pointer-events:none;">
+    <div style="display:flex;flex-direction:column;gap:9px;align-items:flex-start;pointer-events:auto;">
+      <button onclick="{{ onToggleSettings }}" title="Settings" style="display:flex;align-items:center;gap:8px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.12);color:#cfd6e4;font-family:'Manrope',sans-serif;font-size:12.5px;font-weight:600;padding:7px 13px;border-radius:9px;cursor:pointer;transition:background .2s;" style-hover="background:rgba(255,255,255,0.1);">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+        Settings
+        <span style="font-size:8px;line-height:1;opacity:.7;">{{ settingsChevron }}</span>
+      </button>
+      <sc-if value="{{ settingsOpen }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;flex-direction:column;gap:13px;background:rgba(18,23,36,0.92);border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:14px;min-width:212px;backdrop-filter:blur(10px);box-shadow:0 12px 34px rgba(0,0,0,0.42);">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+            <span style="font-size:10.5px;font-weight:700;letter-spacing:.6px;color:#7e879a;">STATUS</span>
+            <div style="display:flex;align-items:center;gap:7px;">
+              <div style="width:8px;height:8px;border-radius:50%;background:{{ settingsStatusColor }};box-shadow:0 0 9px {{ settingsStatusColor }};transition:background .3s;"></div>
+              <span style="font-size:12.5px;font-weight:600;color:#e9edf4;letter-spacing:.2px;">{{ settingsStatusLabel }}</span>
+            </div>
+          </div>
+          <div style="height:1px;background:rgba(255,255,255,0.08);"></div>
+          <div style="display:flex;flex-direction:column;gap:7px;">
+            <button onclick="{{ onPickFile }}" style="display:flex;align-items:center;gap:7px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.12);color:#cfd6e4;font-family:'Manrope',sans-serif;font-size:12.5px;font-weight:600;padding:7px 12px;border-radius:8px;cursor:pointer;transition:background .2s;" style-hover="background:rgba(255,255,255,0.1);">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"></path></svg>
+              Load model
+            </button>
+            <div style="font-size:11px;font-weight:500;color:{{ statusColor }};letter-spacing:.2px;">{{ modelStatus }}</div>
+            <button onclick="{{ onPickSleep }}" title="A separate posed mesh shown for the Sleeping status" style="display:flex;align-items:center;gap:7px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.12);color:#cfd6e4;font-family:'Manrope',sans-serif;font-size:12.5px;font-weight:600;padding:7px 12px;border-radius:8px;cursor:pointer;transition:background .2s;margin-top:3px;" style-hover="background:rgba(255,255,255,0.1);">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"></path></svg>
+              Load sleeping model
+            </button>
+            <div style="font-size:11px;font-weight:500;color:#8b94a8;letter-spacing:.2px;">{{ sleepStatus }}</div>
+          </div>
+          <div style="height:1px;background:rgba(255,255,255,0.08);"></div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+              <span style="font-size:10.5px;font-weight:700;letter-spacing:.6px;color:#7e879a;">TONGUE</span>
+              <button onclick="{{ onToggleTongue }}" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#cfd6e4;font-family:'Manrope',sans-serif;font-size:11px;font-weight:600;padding:4px 10px;border-radius:6px;cursor:pointer;" style-hover="background:rgba(255,255,255,0.12);">{{ tongueHideLabel }}</button>
+            </div>
+            <sc-if value="{{ tongueVisible }}" hint-placeholder-val="{{ true }}">
+              <div style="display:flex;align-items:center;gap:9px;">
+                <button onclick="{{ onTongueBlack }}" title="Black" style="width:18px;height:18px;border-radius:50%;padding:0;cursor:pointer;background:#1c1c1c;border:2px solid {{ ringBlack }};box-shadow:0 1px 3px rgba(0,0,0,0.4);"></button>
+                <button onclick="{{ onTongueGold }}" title="Golden" style="width:18px;height:18px;border-radius:50%;padding:0;cursor:pointer;background:#d4a83a;border:2px solid {{ ringGold }};box-shadow:0 1px 3px rgba(0,0,0,0.4);"></button>
+                <button onclick="{{ onTonguePink }}" title="Default" style="width:18px;height:18px;border-radius:50%;padding:0;cursor:pointer;background:#bf5566;border:2px solid {{ ringPink }};box-shadow:0 1px 3px rgba(0,0,0,0.4);"></button>
+                <button onclick="{{ onTongueRed }}" title="Red" style="width:18px;height:18px;border-radius:50%;padding:0;cursor:pointer;background:#c0303a;border:2px solid {{ ringRed }};box-shadow:0 1px 3px rgba(0,0,0,0.4);"></button>
+                <button onclick="{{ onTongueTeal }}" title="Teal" style="width:18px;height:18px;border-radius:50%;padding:0;cursor:pointer;background:#5cd1c8;border:2px solid {{ ringTeal }};box-shadow:0 1px 3px rgba(0,0,0,0.4);"></button>
+              </div>
+            </sc-if>
+          </div>
+          <div style="height:1px;background:rgba(255,255,255,0.08);"></div>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+              <span style="font-size:10.5px;font-weight:700;letter-spacing:.6px;color:#7e879a;">TEST STATUS</span>
+              <button onclick="{{ onAuto }}" title="Resume auto cycle" style="background:{{ autoBg }};border:1px solid rgba(255,255,255,0.14);color:#dfe4ee;font-family:'Manrope',sans-serif;font-size:11px;font-weight:600;padding:4px 11px;border-radius:6px;cursor:pointer;">Auto</button>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;max-width:236px;">
+              <sc-for list="{{ statusButtons }}" as="s" hint-placeholder-count="9">
+                <button onclick="{{ s.onClick }}" style="display:flex;align-items:center;gap:5px;background:{{ s.bg }};border:1px solid {{ s.bd }};color:#dfe4ee;font-family:'Manrope',sans-serif;font-size:11px;font-weight:600;padding:5px 9px;border-radius:6px;cursor:pointer;">
+                  <span style="width:7px;height:7px;border-radius:50%;background:{{ s.color }};box-shadow:0 0 6px {{ s.color }};"></span>
+                  {{ s.label }}
+                </button>
+              </sc-for>
+            </div>
+          </div>
+        </div>
+      </sc-if>
+    </div>
+    <div style="display:flex;align-items:center;gap:9px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.09);padding:7px 14px;border-radius:999px;backdrop-filter:blur(8px);">
+      <div style="width:8px;height:8px;border-radius:50%;background:{{ stateColor }};box-shadow:0 0 10px {{ stateColor }};transition:background .35s;"></div>
+      <div style="font-size:13px;font-weight:600;letter-spacing:.2px;">{{ stateLabel }}</div>
+    </div>
+  </div>
+
+  <sc-if value="{{ showCaptions }}" hint-placeholder-val="{{ false }}">
+    <div style="position:absolute;left:50%;bottom:122px;transform:translateX(-50%);max-width:min(680px,84vw);text-align:center;font-size:21px;line-height:1.45;font-weight:500;color:#eef2f8;text-wrap:pretty;text-shadow:0 2px 22px rgba(0,0,0,0.7);">{{ captionText }}</div>
+  </sc-if>
+
+  <sc-if value="{{ isListening }}" hint-placeholder-val="{{ false }}">
+    <div style="position:absolute;left:50%;bottom:132px;transform:translateX(-50%);display:flex;align-items:center;gap:5px;height:30px;">
+      <div style="width:5px;height:28px;border-radius:99px;background:{{ stateColor }};transform-origin:center;animation:bar .9s ease-in-out 0s infinite;"></div>
+      <div style="width:5px;height:28px;border-radius:99px;background:{{ stateColor }};transform-origin:center;animation:bar .9s ease-in-out .12s infinite;"></div>
+      <div style="width:5px;height:28px;border-radius:99px;background:{{ stateColor }};transform-origin:center;animation:bar .9s ease-in-out .24s infinite;"></div>
+      <div style="width:5px;height:28px;border-radius:99px;background:{{ stateColor }};transform-origin:center;animation:bar .9s ease-in-out .36s infinite;"></div>
+      <div style="width:5px;height:28px;border-radius:99px;background:{{ stateColor }};transform-origin:center;animation:bar .9s ease-in-out .48s infinite;"></div>
+      <div style="width:5px;height:28px;border-radius:99px;background:{{ stateColor }};transform-origin:center;animation:bar .9s ease-in-out .6s infinite;"></div>
+      <div style="width:5px;height:28px;border-radius:99px;background:{{ stateColor }};transform-origin:center;animation:bar .9s ease-in-out .72s infinite;"></div>
+    </div>
+  </sc-if>
+
+  <div style="position:absolute;left:0;right:0;bottom:46px;display:flex;flex-direction:column;align-items:center;gap:15px;">
+    <button onclick="{{ onTalk }}" style="width:66px;height:66px;border-radius:50%;border:1px solid rgba(255,255,255,0.14);background:linear-gradient(160deg, #8db0ff 0%, #6a8cf0 100%);box-shadow:0 10px 30px rgba(106,140,240,0.45), inset 0 1px 1px rgba(255,255,255,0.4);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .15s ease;" style-hover="transform:scale(1.06);" style-active="transform:scale(0.95);">
+      <svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="9" y="3" width="6" height="11" rx="3"></rect>
+        <path d="M6 11a6 6 0 0 0 12 0"></path>
+        <line x1="12" y1="17" x2="12" y2="21"></line>
+      </svg>
+    </button>
+    <div style="font-size:12.5px;color:#828ca0;font-weight:500;letter-spacing:.2px;">{{ hint }}</div>
+  </div>
+
+  <sc-if value="{{ loadingModel }}" hint-placeholder-val="{{ false }}">
+    <div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:15px;pointer-events:none;z-index:15;">
+      <div style="width:44px;height:44px;border-radius:50%;border:3px solid rgba(255,255,255,0.14);border-top-color:#8db0ff;animation:spin .85s linear infinite;"></div>
+      <div style="font-size:13px;color:#9aa5bb;font-weight:500;letter-spacing:.2px;">Loading your model…</div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ showDrop }}" hint-placeholder-val="{{ false }}">
+    <div style="position:absolute;inset:16px;border-radius:18px;border:2px dashed rgba(141,176,255,0.7);background:rgba(20,28,46,0.72);backdrop-filter:blur(3px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;pointer-events:none;z-index:20;">
+      <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#8db0ff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="M7 10l5 5 5-5"></path><path d="M12 15V3"></path></svg>
+      <div style="font-family:'Space Grotesk',sans-serif;font-size:20px;font-weight:600;color:#eaf0fb;">Drop your .glb to load it</div>
+      <div style="font-size:13px;color:#9aa5bb;">glTF binary with mouth blend shapes works best</div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script="" data-props="{&quot;$preview&quot;:{&quot;width&quot;:1200,&quot;height&quot;:760},&quot;accentColor&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;default&quot;:&quot;#7aa2ff&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;options&quot;:[&quot;#7aa2ff&quot;,&quot;#5cd1c8&quot;,&quot;#c98ad6&quot;,&quot;#f0a868&quot;]},&quot;autoLoop&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Behavior&quot;},&quot;showHalo&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Scene&quot;},&quot;mouthMode&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;default&quot;:&quot;auto&quot;,&quot;options&quot;:[&quot;auto&quot;,&quot;open-on-speech&quot;,&quot;close-at-rest&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Lip-sync&quot;},&quot;jawStrength&quot;:{&quot;editor&quot;:&quot;range&quot;,&quot;default&quot;:0.17,&quot;min&quot;:0,&quot;max&quot;:0.32,&quot;step&quot;:0.01,&quot;unit&quot;:&quot;rad&quot;,&quot;tsType&quot;:&quot;number&quot;,&quot;section&quot;:&quot;Lip-sync&quot;},&quot;jawCloseScale&quot;:{&quot;editor&quot;:&quot;range&quot;,&quot;default&quot;:0.5,&quot;min&quot;:0,&quot;max&quot;:2,&quot;step&quot;:0.05,&quot;tsType&quot;:&quot;number&quot;,&quot;section&quot;:&quot;Lip-sync&quot;},&quot;showTongue&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Mouth&quot;},&quot;tongueColor&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;default&quot;:&quot;#5cd1c8&quot;,&quot;options&quot;:[&quot;#bf5566&quot;,&quot;#8a3a48&quot;,&quot;#5cd1c8&quot;,&quot;#c98ad6&quot;],&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Mouth&quot;}}">
+class Component extends DCLogic {
+  constructor(props){
+    super(props);
+    this.containerRef = React.createRef();
+    this.canvasRef = React.createRef();
+    this.fileRef = React.createRef();
+    this.sleepFileRef = React.createRef();
+    this.closedRef = React.createRef();
+    this.state = { phase: 'idle', captionText: '', modelName: '', loadError: '', showDrop: false, blendStatus: '', blendError: '', loadingModel: false, tongueColor: null, tonguePanelOpen: true, settingsOpen: false, tongueHidden: false, manualStatus: null, sleepName: '' };
+    this.blendActive = false;
+    this.lastBlendV = -1;
+    this.proceduralJaw = false;
+    this.lastJawAngle = -1;
+    // jaw-open params (fractions of mesh bbox); jawStrength prop overrides openMax (radians)
+    // mouthBelowNose = lip seam below nose tip; hinge = jaw pivot; feather ramps BELOW the
+    // seam so the upper lip never moves; cavW/cavH size the dark mouth interior.
+    this.jawParams = { mouthBelowNose: 0.10, hingeAboveNose: 0.05, hingeZ: 0.18, feather: 0.045, frontStart: 0.46, frontEnd: 0.78, openMax: 0.18, innerScale: 0.965,
+      // close-mode params (for OPEN-mouth source models): wide smooth region + up-rotation
+      openMouthBelowNose: 0.06, lowerLipBelowNose: 0.12, closeFeather: 0.16, closeFrontStart: 0.18, closeFrontEnd: 0.46, closeHingeAboveNose: 0.05, closeHingeZ: 0.08, closeRest: 0.075 };
+    this.jawMode = 'open';
+    this.timers = [];
+    this.intervals = [];
+    this.phase = 'idle';
+    this.cycleActive = false;
+    this.manual = false;
+    this.STATUSES = [
+      { key: 'idle',      label: 'Idle',      color: '#7b8494', hint: 'Ready' },
+      { key: 'talking',   label: 'Talking',   color: '#5cc98a', hint: 'Speaking a response' },
+      { key: 'listening', label: 'Listening', color: '#7aa2ff', hint: 'Listening to you' },
+      { key: 'thinking',  label: 'Thinking',  color: '#e0a85c', hint: 'Working it out' },
+      { key: 'working',   label: 'Working',   color: '#4cc4e0', hint: 'Processing' },
+      { key: 'waiting',   label: 'Waiting',   color: '#9aa5bb', hint: 'Waiting for input' },
+      { key: 'sleeping',  label: 'Sleeping',  color: '#5b6680', hint: 'Long idle' },
+      { key: 'finished',  label: 'Finished',  color: '#46d27f', hint: 'Done' },
+      { key: 'error',     label: 'Error',     color: '#e0655f', hint: 'Something went wrong' },
+    ];
+    this.mouthOpen = 0.12;
+    this.mouthOpenNorm = 0;
+    this.eyeLook = 0;
+    this.browRaise = 0;
+    this.blinkStart = -10;
+    this.nextBlink = 1.5;
+    this.lastT = 0;
+    this.modelLoaded = false;
+    this.mouthMorphs = [];
+    this.blinkMorphs = [];
+    this.dragDepth = 0;
+    this.sentence = "Hi there \u2014 I'm "+(window.AVATAR_NAME||"LumenCore")+". Ask me anything, and I'll listen, think it over, and reply out loud in real time.";
+  }
+
+  componentDidMount(){
+    window.__ariaComp = this;
+    this.whenThree(() => {
+      this.initThree();
+      this.animate();
+      this.restoreSavedModel();
+    });
+    this.timers.push(setTimeout(() => this.startCycle(), 1500));
+  }
+
+  componentWillUnmount(){
+    cancelAnimationFrame(this.raf);
+    this.timers.forEach(clearTimeout);
+    this.intervals.forEach(clearInterval);
+    if (this.ro) this.ro.disconnect();
+    if (this.renderer) this.renderer.dispose();
+  }
+
+  componentDidUpdate(prev){
+    if (prev.accentColor !== this.props.accentColor && this.ring){
+      const c = new THREE.Color(this.props.accentColor || '#7aa2ff');
+      this.ring.material.color.copy(c);
+      this.ring.material.emissive.copy(c);
+      this.accentLight.color.copy(c);
+    }
+    if (prev.showHalo !== this.props.showHalo && this.ring) this.ring.visible = !!this.props.showHalo;
+    if (prev.mouthMode !== this.props.mouthMode && this.modelLoaded && !this.blendActive){
+      const pos = this.primaryMesh.geometry.attributes.position;
+      pos.array.set(this.openPositions); pos.needsUpdate = true; // reset before re-detecting
+      this.computeJaw();
+    }
+    if ((prev.tongueColor !== this.props.tongueColor || prev.showTongue !== this.props.showTongue) && this.jawMode === 'close' && this.mouthAnchor){
+      this.buildTongue(this.mouthAnchor);
+    }
+  }
+
+  whenThree(cb){
+    if (window.THREE) cb();
+    else this.timers.push(setTimeout(() => this.whenThree(cb), 50));
+  }
+
+  // Resolve once THREE.GLTFLoader exists, injecting it from several CDNs (with
+  // sequential fallback) if the helmet <script> failed. Single shared promise.
+  ensureGLTF(){
+    if (window.THREE && THREE.GLTFLoader) return Promise.resolve();
+    if (this._gltfPromise) return this._gltfPromise;
+    const urls = [
+      'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js',
+      'https://unpkg.com/three@0.128.0/examples/js/loaders/GLTFLoader.js',
+      'https://threejs.org/examples/js/loaders/GLTFLoader.js'
+    ];
+    this._gltfPromise = new Promise((resolve, reject) => {
+      let i = 0;
+      const tryNext = () => {
+        if (window.THREE && THREE.GLTFLoader){ resolve(); return; }
+        if (i >= urls.length){ this._gltfPromise = null; reject(new Error('GLTFLoader unavailable')); return; }
+        const s = document.createElement('script');
+        s.src = urls[i++]; s.async = false;
+        s.onload = () => setTimeout(() => { (window.THREE && THREE.GLTFLoader) ? resolve() : tryNext(); }, 120);
+        s.onerror = tryNext;
+        document.head.appendChild(s);
+      };
+      tryNext();
+    });
+    return this._gltfPromise;
+  }
+
+  /* ---------- three.js scene ---------- */
+  initThree(){
+    const accent = new THREE.Color(this.props.accentColor || '#7aa2ff');
+    const canvas = this.canvasRef.current;
+    const cont = this.containerRef.current;
+    const w = cont.clientWidth, h = cont.clientHeight;
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(w, h, false);
+    renderer.setClearColor(0x000000, 0);
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    this.renderer = renderer;
+
+    const scene = new THREE.Scene();
+    this.scene = scene;
+    const camera = new THREE.PerspectiveCamera(38, w/h, 0.1, 100);
+    camera.position.set(0, -0.42, 5.5);   // larger face fills the frame; mouth above the mic
+    camera.lookAt(0, -0.42, 0);
+    this.camera = camera;
+
+    scene.add(new THREE.HemisphereLight(0x9fb4dd, 0x141821, 0.9));
+    const key = new THREE.DirectionalLight(0xffffff, 1.15);
+    key.position.set(2.5, 3.5, 4);
+    scene.add(key);
+    const fill = new THREE.DirectionalLight(0xbcd0ff, 0.4);
+    fill.position.set(-3, 1, 2);
+    scene.add(fill);
+    const accentLight = new THREE.PointLight(accent.getHex(), 1.1, 14);
+    accentLight.position.set(-3, 0.6, 2.2);
+    scene.add(accentLight);
+    this.accentLight = accentLight;
+
+    // placeholder character
+    const headGroup = new THREE.Group();
+    scene.add(headGroup);
+    headGroup.visible = false; // shown only if there's no saved model (prevents the ball flashing)
+    this.headGroup = headGroup;
+    const skin = new THREE.MeshStandardMaterial({ color: 0xeef1f7, roughness: 0.4, metalness: 0.08 });
+    const head = new THREE.Mesh(new THREE.SphereGeometry(1, 64, 64), skin);
+    head.scale.set(1, 1.07, 0.95);
+    headGroup.add(head);
+    const eyeMat = new THREE.MeshStandardMaterial({ color: 0x222a3b, roughness: 0.15, metalness: 0.35 });
+    const hiMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const browMat = new THREE.MeshStandardMaterial({ color: 0x2a3346, roughness: 0.6 });
+    this.eyes = []; this.brows = [];
+    [-1, 1].forEach(s => {
+      const g = new THREE.Group();
+      g.add(new THREE.Mesh(new THREE.SphereGeometry(0.14, 32, 32), eyeMat));
+      const hi = new THREE.Mesh(new THREE.SphereGeometry(0.045, 16, 16), hiMat);
+      hi.position.set(0.05, 0.05, 0.11); g.add(hi);
+      g.position.set(0.33 * s, 0.13, 0.85); g.userData.baseY = 0.13;
+      headGroup.add(g); this.eyes.push(g);
+      const brow = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.055, 0.1), browMat);
+      brow.position.set(0.33 * s, 0.42, 0.9); brow.userData.baseY = 0.42;
+      headGroup.add(brow); this.brows.push(brow);
+    });
+    const mouthMat = new THREE.MeshStandardMaterial({ color: 0x14192a, roughness: 0.55 });
+    const mouth = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 32), mouthMat);
+    mouth.position.set(0, -0.36, 0.84);
+    mouth.scale.set(0.34, this.mouthOpen, 0.16);
+    headGroup.add(mouth);
+    this.mouth = mouth;
+
+    // model holder
+    this.modelGroup = new THREE.Group();
+    scene.add(this.modelGroup);
+
+    // second holder for a dedicated "sleeping" mesh (swapped in for that status)
+    this.sleepGroup = new THREE.Group();
+    this.sleepGroup.visible = false;
+    scene.add(this.sleepGroup);
+
+    // reactive ring
+    const ringMat = new THREE.MeshStandardMaterial({ color: accent, emissive: accent, emissiveIntensity: 0.5, roughness: 0.4, metalness: 0.3 });
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(1.62, 0.022, 16, 140), ringMat);
+    ring.position.set(0, 0, -0.25);
+    ring.visible = !!this.props.showHalo; // halo removed by default; toggle in Tweaks
+    scene.add(ring);
+    this.ring = ring;
+
+    this.clock = new THREE.Clock();
+    const resize = () => {
+      const W = cont.clientWidth, H = cont.clientHeight;
+      renderer.setSize(W, H, false);
+      camera.aspect = W / H; camera.updateProjectionMatrix();
+    };
+    this.ro = new ResizeObserver(resize);
+    this.ro.observe(cont);
+  }
+
+  getModelInfo(){
+    const out = { loaded: this.modelLoaded, meshes: 0, totalVerts: 0, materials: [], box: null, scale: this.modelBaseScale };
+    if (!this.modelGroup) return out;
+    const box = new THREE.Box3().setFromObject(this.modelGroup);
+    out.box = { min: box.min.toArray().map(n => +n.toFixed(2)), max: box.max.toArray().map(n => +n.toFixed(2)) };
+    this.modelGroup.traverse(o => {
+      if (o.isMesh){
+        out.meshes++;
+        if (o.geometry && o.geometry.attributes.position) out.totalVerts += o.geometry.attributes.position.count;
+        const m = o.material; const mm = Array.isArray(m) ? m[0] : m;
+        out.materials.push({ type: mm && mm.type, transparent: mm && mm.transparent, opacity: mm && mm.opacity, map: !!(mm && mm.map), skinned: !!o.isSkinnedMesh });
+      }
+    });
+    return out;
+  }
+
+  /* ---------- model loading ---------- */
+  onPickFile(){ if (this.fileRef.current) this.fileRef.current.click(); }
+
+  setTongueColor(hex){
+    this.setState({ tongueColor: hex }, () => {
+      if (this.mouthAnchor && this.jawMode === 'close' && !this.blendActive) this.buildTongue(this.mouthAnchor);
+    });
+  }
+
+  // ---- second "sleeping" mesh ----
+  handleSleepFile(file){
+    if (!file) return;
+    const name = file.name || 'sleeping';
+    const ext = name.split('.').pop().toLowerCase();
+    if (ext !== 'glb' && ext !== 'gltf'){ this.setState({ sleepName: 'Use a .glb / .gltf file' }); return; }
+    this.setState({ sleepName: 'loading ' + name + '\u2026' });
+    file.arrayBuffer().then(buf => { this.loadSleepBuffer(buf, name); this.saveBlob('sleeping', buf, name); })
+      .catch(() => this.setState({ sleepName: 'Could not read that file' }));
+  }
+  loadSleepBuffer(buf, name){
+    this.ensureGLTF().then(() => {
+      const ext = (name || '').split('.').pop().toLowerCase();
+      const loader = new THREE.GLTFLoader();
+      const onLoad = (gltf) => this.placeSleepModel(gltf, name);
+      const onErr = (e) => { console.warn('sleep glb error', e); this.setState({ sleepName: 'Failed to parse' }); };
+      try { if (ext === 'gltf') loader.parse(new TextDecoder().decode(buf), '', onLoad, onErr); else loader.parse(buf, '', onLoad, onErr); }
+      catch (e) { onErr(e); }
+    }).catch(() => this.setState({ sleepName: '3D loader blocked' }));
+  }
+  placeSleepModel(gltf, name){
+    const root = gltf.scene || gltf.scenes[0];
+    if (!root) { this.setState({ sleepName: 'No scene in model' }); return; }
+    while (this.sleepGroup.children.length) this.sleepGroup.remove(this.sleepGroup.children[0]);
+    const box = new THREE.Box3().setFromObject(root);
+    const size = box.getSize(new THREE.Vector3());
+    const center = box.getCenter(new THREE.Vector3());
+    const maxDim = Math.max(size.x, size.y, size.z) || 1;
+    const s = 2.7 / maxDim;
+    root.position.sub(center);
+    root.traverse(o => {
+      if (o.isMesh && o.material){
+        const ms = Array.isArray(o.material) ? o.material : [o.material];
+        ms.forEach(m => { m.side = THREE.DoubleSide; if (m.map) m.map.encoding = THREE.sRGBEncoding; m.needsUpdate = true; });
+        o.frustumCulled = false;
+      }
+    });
+    this.sleepGroup.add(root);
+    this.sleepGroup.scale.setScalar(s);
+    this.sleepGroup.position.set(0, 0, 0);
+    this.sleepLoaded = true;
+    this.setState({ sleepName: name });
+  }
+
+  handleFile(file){
+    if (!file) return;
+    const name = file.name || 'model';
+    const ext = name.split('.').pop().toLowerCase();
+    if (ext !== 'glb' && ext !== 'gltf'){
+      this.setState({ loadError: 'Please use a .glb or .gltf file', modelName: '' });
+      return;
+    }
+    this.setState({ loadError: '', modelName: 'loading ' + name + '\u2026' });
+    file.arrayBuffer().then(buf => {
+      this.loadModelBuffer(buf, name);
+      this.saveModel(buf, name);
+    }).catch(() => this.setState({ loadError: 'Could not read that file', modelName: '' }));
+  }
+
+  loadModelBuffer(buf, name){
+    this.ensureGLTF().then(() => {
+      const ext = name.split('.').pop().toLowerCase();
+      const loader = new THREE.GLTFLoader();
+      const onLoad = (gltf) => this.placeModel(gltf, name);
+      const onErr = (e) => { console.warn('glb load error', e); this.setState({ loadError: 'Failed to parse the model', modelName: '', loadingModel: false }); };
+      try {
+        if (ext === 'gltf') loader.parse(new TextDecoder().decode(buf), '', onLoad, onErr);
+        else loader.parse(buf, '', onLoad, onErr);
+      } catch (e) { onErr(e); }
+    }).catch(() => this.setState({ loadError: '3D loader blocked \u2014 check network / reload', modelName: '', loadingModel: false }));
+  }
+
+  placeModel(gltf, name){
+    const root = gltf.scene || gltf.scenes[0];
+    if (!root) { this.setState({ loadError: 'No scene in model', modelName: '' }); return; }
+
+    // clear previous
+    while (this.modelGroup.children.length) this.modelGroup.remove(this.modelGroup.children[0]);
+    this.mouthMorphs = []; this.blinkMorphs = [];
+
+    // fit & center
+    const box = new THREE.Box3().setFromObject(root);
+    const size = box.getSize(new THREE.Vector3());
+    const center = box.getCenter(new THREE.Vector3());
+    const maxDim = Math.max(size.x, size.y, size.z) || 1;
+    const s = 2.7 / maxDim;
+    root.position.sub(center);
+    // robustness: many exported meshes have inverted winding / linear textures
+    root.traverse(o => {
+      if (o.isMesh && o.material){
+        const ms = Array.isArray(o.material) ? o.material : [o.material];
+        ms.forEach(m => {
+          m.side = THREE.DoubleSide;
+          if (m.map) m.map.encoding = THREE.sRGBEncoding;
+          m.needsUpdate = true;
+        });
+        o.frustumCulled = false;
+      }
+    });
+    this.modelGroup.add(root);
+    this.modelGroup.scale.setScalar(s);
+    this.modelGroup.position.set(0, 0, 0);
+    this.modelBaseScale = s;
+
+    // pick the highest-poly mesh as the primary (for vertex-blend lip-sync)
+    let best = null, bestN = -1;
+    root.traverse(o => {
+      if (o.isMesh && o.geometry && o.geometry.attributes.position){
+        const n = o.geometry.attributes.position.count;
+        if (n > bestN){ bestN = n; best = o; }
+      }
+    });
+    this.primaryMesh = best;
+    // a new open model invalidates any prior blend
+    this.blendActive = false;
+    this.openPositions = best ? new Float32Array(best.geometry.attributes.position.array) : null;
+
+    // collect morph targets
+    const mouthRe = /(mouth.*open|jaw.?open|mouthopen|jawopen|viseme|lipsync|mbp|\baa\b|\bah\b|\boh\b)/i;
+    const blinkRe = /(blink|eyeclos|eye_close|eyesclosed|eye.?blink)/i;
+    root.traverse(o => {
+      if (o.isMesh && o.morphTargetDictionary && o.morphTargetInfluences){
+        for (const keyRaw in o.morphTargetDictionary){
+          const idx = o.morphTargetDictionary[keyRaw];
+          const key = keyRaw.toLowerCase();
+          if (mouthRe.test(key)) this.mouthMorphs.push({ mesh: o, idx, w: /open|aa|jaw/.test(key) ? 1 : 0.6 });
+          else if (blinkRe.test(key)) this.blinkMorphs.push({ mesh: o, idx });
+        }
+      }
+    });
+    // fallback: any morph mentioning mouth / open / jaw
+    if (!this.mouthMorphs.length){
+      root.traverse(o => {
+        if (o.isMesh && o.morphTargetDictionary){
+          for (const keyRaw in o.morphTargetDictionary){
+            const key = keyRaw.toLowerCase();
+            if (key.includes('mouth') || key.includes('jaw') || key.includes('open'))
+              this.mouthMorphs.push({ mesh: o, idx: o.morphTargetDictionary[keyRaw], w: 1 });
+          }
+        }
+      });
+    }
+
+    // baked animations (idle, etc.)
+    if (this.mixer) this.mixer.stopAllAction();
+    this.mixer = null;
+    if (gltf.animations && gltf.animations.length){
+      this.mixer = new THREE.AnimationMixer(root);
+      gltf.animations.forEach(clip => this.mixer.clipAction(clip).play());
+    }
+
+    this.modelLoaded = true;
+    this.headGroup.visible = false;
+    this.setState({ loadingModel: false });
+
+    let note = name;
+    this.proceduralJaw = false;
+    if (this.mouthMorphs.length){
+      note += '  \u00b7  ' + this.mouthMorphs.length + ' mouth shape' + (this.mouthMorphs.length > 1 ? 's' : '') + ' \u2192 lip-sync on';
+      this.setState({ blendStatus: '', blendError: '' });
+    } else if (!this.blendActive){
+      this.computeJaw();
+    }
+    this.setState({ modelName: note, loadError: '' });
+  }
+
+  // Detect whether the model's mouth is CLOSED (→ open it on speech, clean) or OPEN
+  // (→ close it at rest and open toward the sculpted pose on speech, best-effort), then
+  // build the right lower-jaw vertex group + hinge. mouthMode prop can force either way.
+  computeJaw(){
+    const mesh = this.primaryMesh;
+    if (!mesh || !this.openPositions){ this.proceduralJaw = false; return; }
+    if (this.tongue && this.tongue.parent){ this.tongue.parent.remove(this.tongue); this.tongue = null; } // rebuilt only in close mode
+    const arr = this.openPositions, count = arr.length / 3;
+    let xMin = Infinity, xMax = -Infinity, yMin = Infinity, yMax = -Infinity, zMin = Infinity, zMax = -Infinity;
+    for (let i = 0; i < count; i++){
+      const x = arr[3*i], y = arr[3*i+1], z = arr[3*i+2];
+      if (x < xMin) xMin = x; if (x > xMax) xMax = x;
+      if (y < yMin) yMin = y; if (y > yMax) yMax = y;
+      if (z < zMin) zMin = z; if (z > zMax) zMax = z;
+    }
+    const H = (yMax - yMin) || 1, D = (zMax - zMin) || 1, W = (xMax - xMin) || 1, cx = (xMin + xMax) / 2;
+    const P = this.jawParams;
+    const smooth = (e0, e1, x) => { let t = (x - e0) / (e1 - e0); t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); };
+    // nose tip = most forward point along the vertical centerline
+    const B = 48, prof = new Float32Array(B).fill(-Infinity);
+    for (let i = 0; i < count; i++){
+      const x = arr[3*i], y = arr[3*i+1], z = arr[3*i+2];
+      if (Math.abs(x - cx) / (0.5 * W) < 0.16){ const bi = Math.max(0, Math.min(B-1, Math.floor((y - yMin) / H * B))); if (z > prof[bi]) prof[bi] = z; }
+    }
+    let noseZ = -Infinity, noseF = 0.45;
+    for (let bi = Math.floor(B*0.2); bi < Math.floor(B*0.78); bi++){ if (prof[bi] > noseZ){ noseZ = prof[bi]; noseF = (bi + 0.5) / B; } }
+
+    // mode: auto-detect by the share of recessed (interior/cavity) verts in the mouth band
+    let mode = this.props.mouthMode || 'auto';
+    if (mode === 'auto'){
+      const yLo = yMin + H * (noseF - 0.17), yHi = yMin + H * (noseF - 0.02);
+      let lipZ = -Infinity, inBand = 0;
+      for (let i = 0; i < count; i++){ const x = arr[3*i], y = arr[3*i+1], z = arr[3*i+2];
+        if (y >= yLo && y < yHi && Math.abs(x - cx) / (0.5 * W) < 0.18){ inBand++; if (z > lipZ) lipZ = z; } }
+      const thr = lipZ - D * 0.13; let recessed = 0;
+      for (let i = 0; i < count; i++){ const x = arr[3*i], y = arr[3*i+1], z = arr[3*i+2];
+        if (y >= yLo && y < yHi && Math.abs(x - cx) / (0.5 * W) < 0.18 && z < thr) recessed++; }
+      const ratio = inBand ? recessed / inBand : 0;
+      this._mouthOpenRatio = +ratio.toFixed(3);
+      mode = ratio > 0.22 ? 'open' : 'closed';
+    } else {
+      mode = (mode === 'close-at-rest') ? 'open' : 'closed';
+    }
+
+    const idx = [], wts = [];
+    if (mode === 'closed'){
+      // CLOSED-MOUTH SOURCE → jaw hinges DOWN to open on speech (rests closed). Upper lip fixed.
+      const mouthLine = noseF - P.mouthBelowNose;
+      const Hy = yMin + H * (noseF + P.hingeAboveNose), Hz = zMin + D * P.hingeZ;
+      for (let i = 0; i < count; i++){
+        const fy = (arr[3*i+1] - yMin) / H, fz = (arr[3*i+2] - zMin) / D;
+        const wy = 1 - smooth(mouthLine - P.feather, mouthLine, fy);
+        if (wy <= 0.001) continue;
+        const wz = smooth(P.frontStart, P.frontEnd, fz);
+        const w = wy * wz;
+        if (w > 0.02){ idx.push(i); wts.push(w); }
+      }
+      if (idx.length < count * 0.002 || idx.length > count * 0.85){ this.proceduralJaw = false; return; }
+      this.jawHinge = { y: Hy, z: Hz }; this.jawMode = 'open'; this.jawTravel = null;
+      const mouthBi = Math.max(0, Math.min(B-1, Math.floor(mouthLine * B)));
+      let mfz = prof[mouthBi]; if (!isFinite(mfz)) mfz = zMin + D * 0.8;
+      this.buildCavity(cx, yMin + H * mouthLine, mfz, W, H, D);
+      this.setState({ blendStatus: 'closed-mouth model \u00b7 jaw opens on speech (' + idx.length.toLocaleString() + ' verts)', blendError: '' });
+    } else {
+      // OPEN-MOUTH SOURCE → the UPPER LIP stays anchored; the lower jaw rotates UP to seal the
+      // lips, and the tongue / lower interior travels rigidly with it (keeps its shape, no shear).
+      const upperBotF = noseF - P.openMouthBelowNose;     // upper-lip bottom: at/above this is FIXED
+      const lowerTopF = noseF - P.lowerLipBelowNose;      // lower-lip top (bottom of the opening)
+      const midF = (upperBotF + lowerTopF) / 2;           // opening middle — interior split
+      const Hy = yMin + H * (noseF + P.closeHingeAboveNose), Hz = zMin + D * P.closeHingeZ;
+      // lip-plane depth (front) so we can flag interior (tongue/teeth/throat) verts
+      let lipZ = -Infinity; const yl = yMin + H * (noseF - 0.15), yh = yMin + H * (noseF - 0.02);
+      for (let i = 0; i < count; i++){ const x = arr[3*i], y = arr[3*i+1], z = arr[3*i+2];
+        if (y >= yl && y < yh && Math.abs(x - cx) / (0.5 * W) < 0.2 && z > lipZ) lipZ = z; }
+      const interiorThr = lipZ - D * 0.10;
+      for (let i = 0; i < count; i++){
+        const x = arr[3*i], y = arr[3*i+1], z = arr[3*i+2];
+        const fx = Math.abs(x - cx) / (0.5 * W), fy = (y - yMin) / H, fz = (z - zMin) / D;
+        // lower interior (tongue + lower teeth) rides with the jaw; upper interior (roof) stays
+        const wInt = fy < midF ? 1 : (1 - smooth(midF, midF + 0.035, fy));
+        // surface: upper lip fixed (above lowerTopF), lower lip + jaw lift. Confine tightly to the
+        // central mouth/chin so the rigid sci-fi cheek panels never move.
+        const feather = 0.03 + smooth(0.16, 0.50, fx) * 0.20;
+        const wx = 1 - smooth(0.26, 0.46, fx);          // motion gone before the cheek panels
+        const wzf = 0.4 + 0.6 * smooth(0.34, 0.66, fz);  // front (lips/chin) leads, sides trail
+        const wSurf = (1 - smooth(lowerTopF - feather, lowerTopF, fy)) * wx * wzf;
+        // CORNER-CRACK FIX (2026-11-10): interior vs surface used to be four HARD cut-offs
+        // (z < interiorThr, fy > lowerTopF-0.06, fy < midF+0.02, fx < 0.22); neighbours either
+        // side of a cut got weights ~1 vs ~0 and closing the jaw tore their triangle open (the
+        // crack at the mouth corners). Each cut is now a smooth ramp centred on the same edge.
+        const m = (1 - smooth(interiorThr - D * 0.08, interiorThr + D * 0.08, z))
+                * (1 - smooth(0.14, 0.30, fx))
+                * smooth(lowerTopF - 0.08, lowerTopF - 0.04, fy)
+                * (1 - smooth(midF, midF + 0.04, fy));
+        const w = wSurf + (wInt - wSurf) * m;
+        if (w > 0.005){ idx.push(i); wts.push(w); }
+      }
+      if (idx.length < count * 0.002 || idx.length > count * 0.92){ this.proceduralJaw = false; return; }
+      this.jawHinge = { y: Hy, z: Hz }; this.jawMode = 'close'; this.jawTravel = P.closeRest;
+      if (this.cavity && this.cavity.parent) this.cavity.parent.remove(this.cavity);
+      this.cavity = null; // interior glow is in front of any backing shell — a cavity wouldn't help
+      this.mouthAnchor = { x: cx, y: yMin + H * midF, z: lipZ, w: W, h: H, d: D };
+      this.buildTongue(this.mouthAnchor);
+      this.setState({ blendStatus: 'open-mouth model \u00b7 closes at rest, opens on speech (' + idx.length.toLocaleString() + ' verts)', blendError: '' });
+    }
+    this.jawIdx = new Int32Array(idx);
+    this.jawW = new Float32Array(wts);
+    this.lastJawAngle = -999;
+    this.proceduralJaw = true;
+  }
+
+  // Procedural tongue: a soft tapered form seated in the mouth cavity (child of the face mesh
+  // so it travels with the head). Hidden behind the lips when sealed, revealed as they part.
+  // The source GLB has no separable tongue, so we synthesize one — fully tweakable.
+  buildTongue(a){
+    if (this.tongue && this.tongue.parent) this.tongue.parent.remove(this.tongue);
+    this.tongue = null;
+    if (!this.primaryMesh || !a || this.props.showTongue === false) return;
+    const geo = new THREE.SphereGeometry(1, 32, 22);
+    const p = geo.attributes.position;
+    for (let i = 0; i < p.count; i++){               // taper toward the tip (+z), flatten on top
+      let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      const front = Math.max(0, z);                  // 0..1 toward the tip
+      const taper = 1 - 0.45 * front;                // narrower at the tip
+      x *= taper; y *= (1 - 0.25 * front) * (y > 0 ? 0.85 : 1); // slightly flatter top
+      p.setXYZ(i, x, y, z);
+    }
+    geo.computeVertexNormals();
+    const col = new THREE.Color(this.state.tongueColor || this.props.tongueColor || '#bf5566');
+    const mat = new THREE.MeshStandardMaterial({ color: col, roughness: 0.5, metalness: 0.05,
+      emissive: col.clone().multiplyScalar(0.22) });
+    const t = new THREE.Mesh(geo, mat);
+    t.scale.set(a.w * 0.058, a.h * 0.034, a.d * 0.072);  // compact; sits inside the mouth
+    t.position.set(a.x, a.y - a.h * 0.05, a.z - a.d * 0.23); // recessed well behind the lips → never protrudes
+    t.rotation.x = -0.24;                            // tip dips down toward the lower lip
+    t.renderOrder = 0;
+    this.primaryMesh.add(t);
+    this.tongue = t;
+    this.tongueBase = { y: t.position.y, z: t.position.z };
+  }
+
+  // Dark interior: a slightly shrunk, undeformed copy of the head sitting just inside the
+  // outer shell. Any real opening — the mouth when the jaw drops, the nostrils — reveals it
+  // as darkness. Robust because it's uniformly inside and never pokes through a curved surface.
+  buildCavity(cx, mouthY, frontZ, W, H, D){
+    if (this.cavity && this.cavity.parent) this.cavity.parent.remove(this.cavity);
+    if (!this.primaryMesh) return;
+    const geo = this.primaryMesh.geometry;
+    geo.computeBoundingBox();
+    const ctr = new THREE.Vector3(); geo.boundingBox.getCenter(ctr);
+    const s = this.jawParams.innerScale;
+    const cloneGeo = geo.clone();
+    if (this.openPositions && cloneGeo.attributes.position.array.length === this.openPositions.length){
+      cloneGeo.attributes.position.array.set(this.openPositions); // always the pristine closed pose
+      cloneGeo.attributes.position.needsUpdate = true;
+    }
+    const inner = new THREE.Mesh(cloneGeo, new THREE.MeshBasicMaterial({ color: 0x05070c }));
+    inner.scale.setScalar(s);
+    inner.position.copy(ctr).multiplyScalar(1 - s); // scale about the head center
+    inner.frustumCulled = false;
+    inner.renderOrder = -1;
+    this.primaryMesh.add(inner);
+    this.cavity = inner;
+  }
+
+  recomputeJaw(){ // re-run after a jawParams tweak
+    if (this.modelLoaded && !this.blendActive) this.computeJaw();
+  }
+
+  /* ---------- closed-mouth blend pose ---------- */
+  onPickClosed(){ if (this.closedRef.current) this.closedRef.current.click(); }
+
+  handleClosedFile(file){
+    if (!file) return;
+    if (!this.primaryMesh){ this.setState({ blendError: 'Load the open-mouth model first', blendStatus: '' }); return; }
+    const name = file.name || 'closed';
+    const ext = name.split('.').pop().toLowerCase();
+    if (ext !== 'glb' && ext !== 'gltf'){ this.setState({ blendError: 'Use a .glb/.gltf', blendStatus: '' }); return; }
+    this.setState({ blendError: '', blendStatus: 'reading closed pose\u2026' });
+    file.arrayBuffer().then(buf => {
+      this.setupBlendFromBuffer(buf, name);
+      this.saveBlob('closed', buf, name);
+    }).catch(() => this.setState({ blendError: 'Could not read file', blendStatus: '' }));
+  }
+
+  setupBlendFromBuffer(buf, name){
+    const ext = name.split('.').pop().toLowerCase();
+    const loader = new THREE.GLTFLoader();
+    const onLoad = (gltf) => {
+      const root = gltf.scene || (gltf.scenes && gltf.scenes[0]);
+      let best = null, bestN = -1;
+      root.traverse(o => {
+        if (o.isMesh && o.geometry && o.geometry.attributes.position){
+          const n = o.geometry.attributes.position.count;
+          if (n > bestN){ bestN = n; best = o; }
+        }
+      });
+      const openAttr = this.primaryMesh.geometry.attributes.position;
+      if (!best){ this.setState({ blendError: 'No mesh in closed file', blendStatus: '' }); return; }
+      if (best.geometry.attributes.position.count !== openAttr.count){
+        this.setState({ blendError: 'Topology mismatch (' + best.geometry.attributes.position.count + ' vs ' + openAttr.count + ' verts) \u2014 needs the same mesh re-posed', blendStatus: '' });
+        this.blendActive = false;
+        return;
+      }
+      this.closedPositions = new Float32Array(best.geometry.attributes.position.array);
+      // use the pristine open pose captured at model load (openAttr may already be mid-blend)
+      if (!this.openPositions || this.openPositions.length !== openAttr.array.length)
+        this.openPositions = new Float32Array(openAttr.array);
+      this.blendAttr = openAttr;
+      this.blendActive = true;
+      this.proceduralJaw = false;
+      this.lastBlendV = -1;
+      this.setState({ blendError: '', blendStatus: 'lip-sync on \u00b7 ' + openAttr.count.toLocaleString() + ' verts blending' });
+    };
+    const onErr = () => this.setState({ blendError: 'Failed to parse closed model', blendStatus: '' });
+    try {
+      if (ext === 'gltf') loader.parse(new TextDecoder().decode(buf), '', onLoad, onErr);
+      else loader.parse(buf, '', onLoad, onErr);
+    } catch (e) { onErr(e); }
+  }
+
+  /* ---------- IndexedDB persistence ---------- */
+  openDB(){
+    return new Promise((res, rej) => {
+      const r = indexedDB.open('aria-3d', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('models');
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+  }
+  saveModel(buf, name){ this.saveBlob('current', buf, name); }
+  saveBlob(key, buf, name){
+    this.openDB().then(db => {
+      const tx = db.transaction('models', 'readwrite');
+      tx.objectStore('models').put({ buf, name }, key);
+    }).catch(() => {});
+  }
+  getBlob(key){
+    return this.openDB().then(db => new Promise(res => {
+      const g = db.transaction('models', 'readonly').objectStore('models').get(key);
+      g.onsuccess = () => res(g.result);
+      g.onerror = () => res(null);
+    }));
+  }
+  restoreSavedModel(){
+    this.setState({ loadingModel: true });
+    this.getBlob('current').then(rec => {
+      if (rec && rec.buf){ this.setState({ modelName: 'loading your model\u2026' }); this.loadModelBuffer(rec.buf, rec.name || 'model.glb'); }
+      else { this.headGroup.visible = true; this.setState({ loadingModel: false }); } // no saved model → show placeholder
+    }).catch(() => { this.headGroup.visible = true; this.setState({ loadingModel: false }); });
+    this.getBlob('sleeping').then(rec => { if (rec && rec.buf) this.loadSleepBuffer(rec.buf, rec.name || 'sleeping.glb'); }).catch(() => {});
+  }
+
+  /* ---------- drag & drop ---------- */
+  onDragOver(e){ e.preventDefault(); if (!this.state.showDrop) this.setState({ showDrop: true }); }
+  onDragLeave(e){ e.preventDefault(); const r = this.containerRef.current.getBoundingClientRect(); if (e.clientX <= r.left || e.clientX >= r.right || e.clientY <= r.top || e.clientY >= r.bottom) this.setState({ showDrop: false }); }
+  onDrop(e){ e.preventDefault(); this.setState({ showDrop: false }); const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; this.handleFile(f); }
+
+  /* ---------- speech / animation ---------- */
+  speechAmp(tt){
+    const gate = Math.sin(tt * 3.0) > -0.35 ? 1 : 0.1;
+    let a = (0.5 + 0.5 * Math.sin(tt * 20)) * (0.45 + 0.55 * Math.sin(tt * 7.7 + 1));
+    return Math.max(0, a) * gate;
+  }
+
+  animate(){
+    this.raf = requestAnimationFrame(() => this.animate());
+    if (!this.renderer) return;
+    const t = this.clock.getElapsedTime();
+    const dt = Math.min(0.05, t - this.lastT); this.lastT = t;
+    const phase = this.phase;
+
+    if (t > this.nextBlink){ this.blinkStart = t; this.nextBlink = t + 2 + Math.random() * 3.2; }
+    let blink = 1;
+    const since = t - this.blinkStart;
+    if (since < 0.16) blink = 1 - Math.sin((since / 0.16) * Math.PI) * 0.93;
+
+    let amp = 0;
+    if (phase === 'talking') amp = this.speechAmp(t - this.speakStart);
+
+    // normalized mouth (0..1) for morph targets
+    let mnTarget = 0;
+    if (phase === 'talking') mnTarget = Math.min(1, amp * 1.12);
+    this.mouthOpenNorm += (mnTarget - this.mouthOpenNorm) * 0.45;
+
+    if (this.mixer) this.mixer.update(dt);
+
+    if (this.modelLoaded){
+      const v = this.mouthOpenNorm;
+      this.mouthMorphs.forEach(m => { m.mesh.morphTargetInfluences[m.idx] = Math.min(1, v * m.w); });
+      this.blinkMorphs.forEach(m => { m.mesh.morphTargetInfluences[m.idx] = 1 - blink; });
+      // two-pose vertex blend (closed <-> open) for rigless lip-sync
+      if (this.blendActive && Math.abs(v - this.lastBlendV) > 0.004){
+        this.lastBlendV = v;
+        const arr = this.blendAttr.array, op = this.openPositions, cl = this.closedPositions, n = arr.length;
+        for (let i = 0; i < n; i++) arr[i] = cl[i] + (op[i] - cl[i]) * v;
+        this.blendAttr.needsUpdate = true;
+      }
+      // procedural jaw: closed-source opens DOWN on speech; open-source closes UP at rest
+      if (this.proceduralJaw && !this.blendActive){
+        const vv = Math.max(0, Math.min(1, v));
+        let theta;
+        if (this.jawMode === 'close'){
+          const rest = (this.props.jawCloseScale != null ? this.props.jawCloseScale : 1) * (this.jawTravel != null ? this.jawTravel : this.jawParams.closeRest);
+          theta = -rest * (1 - vv);   // up-rotation closes the lips at rest; relaxes toward the open pose on speech
+        } else {
+          const openMax = this.props.jawStrength != null ? this.props.jawStrength : this.jawParams.openMax;
+          theta = openMax * vv;       // down-rotation opens the mouth on speech
+        }
+        if (Math.abs(theta - this.lastJawAngle) > 0.0015){
+          this.lastJawAngle = theta;
+          const pos = this.primaryMesh.geometry.attributes.position;
+          const arr = pos.array, base = this.openPositions, Hy = this.jawHinge.y, Hz = this.jawHinge.z;
+          const ca = Math.cos(theta), sa = Math.sin(theta);
+          const idxs = this.jawIdx, ws = this.jawW, m = idxs.length;
+          for (let k = 0; k < m; k++){
+            const i = idxs[k], w = ws[k], b = i * 3;
+            const by = base[b + 1], bz = base[b + 2];
+            const dy = by - Hy, dz = bz - Hz;
+            const ry = Hy + (dy * ca - dz * sa);
+            const rz = Hz + (dy * sa + dz * ca);
+            arr[b + 1] = by + (ry - by) * w;
+            arr[b + 2] = bz + (rz - bz) * w;
+          }
+          pos.needsUpdate = true;
+        }
+        if (this.tongue && this.jawMode === 'close' && this.mouthAnchor){
+          const a = this.mouthAnchor, op = vv;        // 0 = lips sealed, 1 = native open pose
+          this.tongue.visible = this.props.showTongue !== false && !this.state.tongueHidden; // always backs the opening → hides the model's baked cyan interior
+          this.tongue.position.y = this.tongueBase.y + op * a.h * 0.012; // rides up a touch as it opens
+          this.tongue.position.z = this.tongueBase.z + op * a.d * 0.012; // small forward shift, stays well inside
+        }
+      }
+    } else {
+      // placeholder mouth scale
+      let mouthTarget = 0.12;
+      if (phase === 'talking') mouthTarget = 0.12 + amp * 0.9;
+      else if (phase === 'listening') mouthTarget = 0.14 + 0.03 * Math.sin(t * 4);
+      this.mouthOpen += (mouthTarget - this.mouthOpen) * 0.4;
+      this.mouth.scale.set(0.34, this.mouthOpen, 0.16);
+      this.eyes.forEach(g => { g.scale.y = blink; g.position.y = g.userData.baseY + this.eyeLook; });
+      this.brows.forEach(b => { b.position.y = b.userData.baseY + this.browRaise; });
+    }
+
+    // ---- per-status head motion + lighting ----
+    let rx = 0, ry = 0, rz = 0, eyeUp = 0, browT = 0;
+    let bobAmp = 0.03, bobFreq = 1.4, breathFreq = 1.4, breathAmp = 0.006;
+    let lightMul = 1, tint = this.props.accentColor || '#7aa2ff';
+    switch (phase){
+      case 'talking':
+        rx = -amp * 0.06; ry = Math.sin(t * 0.45) * 0.05; browT = amp * 0.05;
+        lightMul = 1.05; tint = '#9fe6c0'; break;
+      case 'listening':
+        rx = 0.12; ry = Math.sin(t * 0.5) * 0.05; browT = 0.03;
+        lightMul = 1 + 0.18 * Math.sin(t * 3); break;
+      case 'thinking':
+        rz = 0.14; rx = -0.06; ry = 0.12 + Math.sin(t * 0.6) * 0.05; eyeUp = 0.05; browT = -0.025;
+        lightMul = 0.9 + 0.15 * Math.sin(t * 1.6); tint = '#e0a85c'; break;
+      case 'working':
+        ry = Math.sin(t * 2.2) * 0.17; rx = Math.sin(t * 4.4) * 0.025;
+        bobAmp = 0.018; bobFreq = 4.4; lightMul = 1.05 + 0.22 * Math.sin(t * 5); tint = '#4cc4e0'; break;
+      case 'waiting':
+        ry = Math.sin(t * 0.28) * 0.09; rz = Math.sin(t * 0.4) * 0.05; rx = 0.02;
+        breathFreq = 1.0; bobAmp = 0.022; lightMul = 0.82; tint = '#9aa5bb'; break;
+      case 'sleeping':
+        rx = 0.22 + Math.sin(t * 0.6) * 0.05; ry = Math.sin(t * 0.3) * 0.03;
+        breathFreq = 0.7; breathAmp = 0.014; bobAmp = 0.05; bobFreq = 0.7;
+        lightMul = 0.45; tint = '#5b6680'; break;
+      case 'finished':
+        rx = -0.1 + Math.sin(t * 1.2) * 0.02; ry = Math.sin(t * 0.5) * 0.04;
+        lightMul = 1.3; tint = '#46d27f'; break;
+      case 'error':
+        ry = Math.sin(t * 9) * 0.1; rx = 0.05;
+        lightMul = 0.7 + 0.3 * (0.5 + 0.5 * Math.sin(t * 12)); tint = '#e0655f'; break;
+      default:
+        ry = Math.sin(t * 0.4) * 0.1; break;
+    }
+    this.eyeLook += (eyeUp - this.eyeLook) * 0.1;
+    this.browRaise += (browT - this.browRaise) * 0.12;
+
+    const ag = this.modelLoaded ? this.modelGroup : this.headGroup;
+    const rk = this.modelLoaded ? 0.6 : 1; // gentler for real models
+    ag.rotation.x += (rx * rk - ag.rotation.x) * 0.08;
+    ag.rotation.y += (ry * rk - ag.rotation.y) * 0.06;
+    ag.rotation.z += (rz * rk - ag.rotation.z) * 0.08;
+    ag.position.y = Math.sin(t * bobFreq) * bobAmp;
+    if (!this.modelLoaded){
+      const breath = 1 + Math.sin(t * breathFreq) * breathAmp;
+      ag.scale.set(breath, breath, breath);
+    }
+    if (this.accentLight){
+      if (!this._tintCol) this._tintCol = new THREE.Color();
+      this._tintCol.set(tint);
+      this.accentLight.color.lerp(this._tintCol, 0.08);
+      this.accentLight.intensity += (1.1 * lightMul - this.accentLight.intensity) * 0.1;
+    }
+
+    let rScale = 1, rEmis = 0.45;
+    if (phase === 'listening'){ rScale = 1 + 0.035 * Math.sin(t * 3); rEmis = 0.6 + 0.3 * Math.sin(t * 3); }
+    else if (phase === 'thinking'){ this.ring.rotation.z += 0.035; rEmis = 0.7; }
+    else if (phase === 'talking'){ rScale = 1 + amp * 0.06; rEmis = 0.5 + amp * 0.8; }
+    else rEmis = 0.4 + 0.06 * Math.sin(t * 1.5);
+    this.ring.scale.set(rScale, rScale, 1);
+    this.ring.material.emissiveIntensity = rEmis;
+
+    // swap to the dedicated sleeping mesh when one is loaded
+    const sleepingNow = phase === 'sleeping' && this.sleepLoaded;
+    if (this.sleepGroup){
+      this.sleepGroup.visible = sleepingNow;
+      if (sleepingNow){
+        this.sleepGroup.rotation.y = Math.sin(t * 0.3) * 0.04;
+        this.sleepGroup.position.y = Math.sin(t * 0.7) * 0.02;
+      }
+    }
+    if (this.modelGroup && this.modelLoaded) this.modelGroup.visible = !sleepingNow;
+
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  /* ---------- state machine ---------- */
+  setPhase(p){ this.phase = p; this.setState({ phase: p }); }
+  setStatus(key){
+    // manual override (for testing) — freezes the auto-cycle and holds the chosen status
+    this.manual = true;
+    this.timers.forEach(clearTimeout); this.timers = [];
+    this.intervals.forEach(clearInterval); this.intervals = [];
+    this.cycleActive = false;
+    if (key === 'talking' && this.clock) this.speakStart = this.clock.getElapsedTime();
+    this.phase = key;
+    this.setState({ phase: key, manualStatus: key, captionText: '' });
+  }
+  resumeAuto(){
+    this.manual = false;
+    this.setState({ manualStatus: null });
+    this.setPhase('idle');
+    this.startCycle();
+  }
+  startCycle(){
+    if (this.cycleActive || this.manual) return;
+    this.cycleActive = true;
+    this.setPhase('listening');
+    this.timers.push(setTimeout(() => this.toThinking(), 2300));
+  }
+  toThinking(){ this.setPhase('thinking'); this.timers.push(setTimeout(() => this.toSpeaking(), 1500)); }
+  toSpeaking(){
+    this.setPhase('talking');
+    this.speakStart = this.clock.getElapsedTime();
+    const words = this.sentence.split(' ');
+    const per = 300; let n = 0;
+    const iv = setInterval(() => {
+      n++;
+      this.setState({ captionText: words.slice(0, n).join(' ') });
+      if (n >= words.length) clearInterval(iv);
+    }, per);
+    this.intervals.push(iv);
+    this.timers.push(setTimeout(() => this.endCycle(), words.length * per + 900));
+  }
+  endCycle(){
+    this.cycleActive = false;
+    this.setPhase('idle');
+    this.timers.push(setTimeout(() => this.setState({ captionText: '' }), 700));
+    if (!this.manual && this.props.autoLoop !== false) this.timers.push(setTimeout(() => this.startCycle(), 3200));
+  }
+
+  renderVals(){
+    const phase = this.state.phase;
+    const accent = this.props.accentColor || '#7aa2ff';
+    const sdef = this.STATUSES.find(s => s.key === phase) || this.STATUSES[0];
+    const manual = this.state.manualStatus;
+    return {
+      containerRef: this.containerRef,
+      canvasRef: this.canvasRef,
+      fileRef: this.fileRef,
+      sleepFileRef: this.sleepFileRef,
+      closedRef: this.closedRef,
+      blendStatus: this.state.blendError || this.state.blendStatus,
+      blendColor: this.state.blendError ? '#e07a7a' : '#6fc99a',
+      onPickClosed: () => this.onPickClosed(),
+      onClosedFile: (e) => this.handleClosedFile(e.target.files && e.target.files[0]),
+      stateLabel: phase === 'idle' ? 'Tap to talk' : sdef.label,
+      stateColor: sdef.color,
+      settingsStatusLabel: sdef.label,
+      settingsStatusColor: sdef.color,
+      statusButtons: this.STATUSES.map(s => ({
+        key: s.key, label: s.label, color: s.color,
+        bg: manual === s.key ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.04)',
+        bd: manual === s.key ? s.color : 'rgba(255,255,255,0.1)',
+        onClick: () => this.setStatus(s.key)
+      })),
+      autoBg: manual == null ? 'rgba(122,162,255,0.22)' : 'rgba(255,255,255,0.04)',
+      onAuto: () => this.resumeAuto(),
+      hint: phase === 'idle' ? 'Tap the mic to start' : sdef.hint,
+      captionText: this.state.captionText,
+      showCaptions: !!this.state.captionText,
+      isListening: phase === 'listening',
+      loadingModel: this.state.loadingModel,
+      showDrop: this.state.showDrop,
+      modelStatus: this.state.loadError || this.state.modelName,
+      statusColor: this.state.loadError ? '#e07a7a' : '#8b94a8',
+      onTalk: () => { if (this.phase === 'idle') this.startCycle(); },
+      onPickFile: () => this.onPickFile(),
+      onTongueBlack: () => this.setTongueColor('#1c1c1c'),
+      onTongueGold: () => this.setTongueColor('#d4a83a'),
+      onTonguePink: () => this.setTongueColor('#bf5566'),
+      onTongueRed: () => this.setTongueColor('#c0303a'),
+      ringBlack: (this.state.tongueColor || this.props.tongueColor || '#bf5566').toLowerCase() === '#1c1c1c' ? '#ffffff' : 'rgba(255,255,255,0.22)',
+      ringGold: (this.state.tongueColor || this.props.tongueColor || '#bf5566').toLowerCase() === '#d4a83a' ? '#ffffff' : 'rgba(255,255,255,0.22)',
+      ringPink: (this.state.tongueColor || this.props.tongueColor || '#bf5566').toLowerCase() === '#bf5566' ? '#ffffff' : 'rgba(255,255,255,0.22)',
+      ringRed: (this.state.tongueColor || this.props.tongueColor || '#bf5566').toLowerCase() === '#c0303a' ? '#ffffff' : 'rgba(255,255,255,0.22)',
+      onTongueTeal: () => this.setTongueColor('#5cd1c8'),
+      ringTeal: (this.state.tongueColor || this.props.tongueColor || '#bf5566').toLowerCase() === '#5cd1c8' ? '#ffffff' : 'rgba(255,255,255,0.22)',
+      tonguePanelOpen: this.state.tonguePanelOpen,
+      onToggleTonguePanel: () => this.setState(s => ({ tonguePanelOpen: !s.tonguePanelOpen })),
+      tongueChevron: this.state.tonguePanelOpen ? '\u25be' : '\u25b8',
+      settingsOpen: this.state.settingsOpen,
+      onToggleSettings: () => this.setState(s => ({ settingsOpen: !s.settingsOpen })),
+      settingsChevron: this.state.settingsOpen ? '\u25be' : '\u25b8',
+      tongueVisible: !this.state.tongueHidden,
+      tongueHideLabel: this.state.tongueHidden ? 'Show' : 'Hide',
+      onToggleTongue: () => this.setState(s => ({ tongueHidden: !s.tongueHidden })),
+      onFile: (e) => this.handleFile(e.target.files && e.target.files[0]),
+      onPickSleep: () => { if (this.sleepFileRef.current) this.sleepFileRef.current.click(); },
+      onSleepFile: (e) => this.handleSleepFile(e.target.files && e.target.files[0]),
+      sleepStatus: this.state.sleepName ? ('\uD83D\uDE34 ' + this.state.sleepName) : 'none \u00b7 falls back to motion',
+      onDragOver: (e) => this.onDragOver(e),
+      onDragLeave: (e) => this.onDragLeave(e),
+      onDrop: (e) => this.onDrop(e)
+    };
+  }
+}
+</script>
+
+
+</body></html>

@@ -1,0 +1,60 @@
+❯ You have joined coding session 2026-07-20_0006 as the coder. FIRST run `/home/user/agent_observatory_v1/train_runs/2026-07-20_0006/bin/coder join` in your shell, then read /home/user/agent_observatory_v1/train_runs/2026-07-20_0006/briefing_coder.md and follow it. Work only …
+      748
+      749          # gallery_settings and loop_engine are preserved from load() (already included in data).
+      750          path = settings_path()
+
+● Now add effective readers next to effective_wavefront_custom_commands:
+
+● Update(~/agent_observatory_v1/.train-worktrees/2026-07-20_0006/agent_observatory/operator_settings/store.py)
+  ⎿  Added 16 lines
+      619      return list(load()["wavefront"]["custom_commands"])
+      620
+      621
+      622 +def effective_wavefront_release_from_jail() -> bool:
+      623 +    """Whether the NEXT wavefront spawn should release exec from the approval gate (default False ==
+      624 +    today's jailed behavior). Read from the saved settings; the spawner turns this into the fixed-key
+      625 +    WAVEFRONT_RELEASE_JAIL env var."""
+      626 +    return bool(load()["wavefront"]["release_from_jail"])
+      627 +
+      628 +
+      629 +def effective_wavefront_exec_allowlist() -> list[str]:
+      630 +    """The validated exec-allowlist entries a NEW wavefront pane receives (empty == today's behavior,
+      631 +    every command stays approval-gated). Read from the saved settings; the spawner JSON-encodes this
+      632 +    into the WAVEFRONT_EXEC_ALLOWLIST env var."""
+      633 +    return list(load()["wavefront"]["exec_allowlist"])
+      634 +
+      635 +
+      636  def effective_wavefront() -> dict[str, Any]:
+      637      """Resolved Wavefront block for the Settings UI: the effective workspace (path/display/exists/
+      638      source/env_override) + the saved custom commands + the built-in default workspace display."""
+     ...
+      645          "workspace": effective_wavefront_workspace(),
+      646          "custom_commands": effective_wavefront_custom_commands(),
+      647          "default_workspace_display": default_display,
+      648 +        "release_from_jail": effective_wavefront_release_from_jail(),
+      649 +        "exec_allowlist": effective_wavefront_exec_allowlist(),
+      650      }
+      651
+      652
+
+● Now let's move to holo_army/wavefront/gate/policy.py to add the allowlist matching logic.
+
+● Update(wavefront/gate/policy.py)
+  ⎿  Added 89 lines, removed 2 lines
+      2
+      3    * ``read``  (read_file / ls / grep) — auto-run, no prompt.
+      4    * ``write`` (write_file / edit_file) — auto-run **inside the workspace**; refused outside root.
+      5 -  * ``exec``  (bash) — **gated**: never runs until an approver says yes (or explicit auto-approve).
+      5 +  * ``exec``  (bash) — **gated**: never runs until an approver says yes (or explicit auto-approve, or
+      6 +    the command matches the operator's exec allowlist — release-jail card).
+      7
+      8  The cross-pane effect router on top of this (calling the observatory's ``actions.py`` envelopes) is
+      9  HA-0.8; this module is the in-process risk table the tools consult today. Anything not covered is
+     ...
+       11  """
+       12  from __future__ import annotations                                                                                 1 new message (ctrl+End) ↓
+
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── Windows research synthesis and cross-platform planning ──
+❯ Thi
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle)

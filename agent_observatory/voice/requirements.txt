@@ -1,0 +1,30 @@
+# HoloChat STT + TTS sidecar (voice/stt_sidecar.py) — runs OUTSIDE the read-only observer on :8078.
+# It receives the mic blob (needs python-multipart for UploadFile) and bridges to the VTT
+# service on :8077 via stdlib urllib (no extra HTTP client needed).
+fastapi==0.138.2
+uvicorn==0.49.0
+python-multipart==0.0.32
+# voice-OUT: local Kokoro-82M neural TTS — the GUARANTEED voice (offline, CPU, cross-platform).
+# Rides ONNX Runtime, NOT torch: the `kokoro` (torch) package pulled torch + CUDA + nvidia +
+# triton + spaCy (~4.9 GB of a 5.3 GB venv) behind a fragile 3-part install (torch wheels, an HF
+# fetch, a spaCy G2P model). kokoro-onnx is the same model + the same voices with none of it:
+# espeak-ng ships prebuilt in the espeakng-loader wheel (no system package, no G2P model to fetch),
+# so it installs identically on Linux/Windows/macOS-arm64. The model + voices files are provisioned
+# at INSTALL time by suite_control/install.py (checksummed) — the runtime never downloads.
+# Piper was the second CPU engine until TTS-2 (2026-07-16) removed it: redundant once kokoro-onnx
+# matched its weight and beat its quality, and upstream relicensed MIT -> GPL-3.0 (this repo is
+# public). Kokoro is now the only implicit engine — chatterbox (GPU) stays explicit-only.
+# Python 3.14 (Ubuntu 26.04's default python3) needs a marker split: kokoro-onnx capped ITSELF at
+# `Requires-Python <3.14` from 0.4.8 onward and has published nothing for 3.14 since, so 0.4.9 is
+# uninstallable there and 0.4.7 is the newest release that is not. Without this split the whole
+# voice tier fails to resolve on 26.04. 3.11–3.13 keep the proven 0.4.9 pin untouched.
+# The API this module uses is identical across the two — tts_kokoro.py only calls
+# Kokoro(model, voices) and .create(text, voice=, speed=, lang=) — and the v1.0 model/voices
+# assets the installer provisions are version-independent.
+kokoro-onnx==0.4.9; python_version < "3.14"
+kokoro-onnx==0.4.7; python_version >= "3.14"
+# Changed 2026-11-10: upstream stopped Intel macOS wheels after 1.23.2.
+# Those wheels support Python 3.10–3.13, so Intel Macs must install on 3.13.
+# Keep Linux and Apple Silicon on the original runtime pin.
+onnxruntime==1.23.2; sys_platform == "darwin" and platform_machine == "x86_64"
+onnxruntime==1.27.0; sys_platform != "darwin" or platform_machine != "x86_64"

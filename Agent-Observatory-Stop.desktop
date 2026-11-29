@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Stop Agent Observatory V2
+Comment=Stop the V2 agent observatory suite (ptyd + observatory on :8132/:8131 only)
+Exec=sh -c 'k=${1:-$0}; k=${k#file://}; root=${k%%/*}; [ -n "$k" ] && [ -x "$root/observatory_stop_launch.sh" ] || { command -v notify-send >/dev/null 2>&1 && notify-send "Agent Observatory V2" "Launcher could not locate observatory_stop_launch.sh beside this .desktop file. Install a launcher with an absolute path: python3 suitectl.py repair --desktop-dir ~/.local/share/applications"; exit 1; }; exec "$root/observatory_stop_launch.sh"' %k %k
+Icon=agent-observatory-stop
+Terminal=false
+Categories=Development;Utility;

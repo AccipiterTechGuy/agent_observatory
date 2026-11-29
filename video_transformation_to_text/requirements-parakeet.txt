@@ -1,0 +1,32 @@
+# Parakeet ASR engine (the DEFAULT engine). Reuses sherpa-onnx — the SAME package
+# already required for --diarize (see requirements-diarize.txt). Nothing new to
+# install if you've set up --diarize; otherwise:
+#   pip install -r requirements-parakeet.txt
+# CPU + ONNX-only — NO PyTorch, NO HuggingFace token, NO system deps. Audio is
+# decoded via the vtt-owned PyAV decoder (vtt/audio_decode.py).
+# Floor 1.12.26 is LOAD-BEARING (VTT-3): sherpa-onnx < 1.12.14 silently drops
+# words on the Parakeet v3 int8 model (k2-fsa #2605 / fix PR #2606 — a runtime
+# C++ fix, not a model fix), and PyPI has NO wheels between 1.10.46 and 1.12.26,
+# so an older floor can resolve to a build with no v3 support at all.
+# Tested/locked on 1.13.4.
+sherpa-onnx>=1.12.26,<2
+av>=11
+
+# --- Model (NEVER downloaded at runtime) — provisioned by the installer -----
+# The NeMo Parakeet TDT 0.6b v3 int8 transducer (encoder/decoder/joiner *.onnx +
+# tokens.txt; 25 European languages, CC-BY-4.0). The suite installer fetches and
+# CHECKSUM-VERIFIES it (archive sha256 + all four inner file sha256s + a load
+# smoke that decodes the bundled en.wav) into
+# models/parakeet/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/:
+#   ./suitectl.py install --tier voice-in        (from the suite root)
+# Manual fallback (same pinned artifact; override the dir with
+# --parakeet-model-dir or $VTT_PARAKEET_DIR — the retained v2 dir is the
+# documented instant rollback):
+#   mkdir -p models/parakeet && cd models/parakeet
+#   curl -L -o pk.tar.bz2 https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8.tar.bz2
+#   echo "5793d0fd397c5778d2cf2126994d58e9d56b1be7c04d13c7a15bb1b4eafb16bf  pk.tar.bz2" | sha256sum -c
+#   tar xf pk.tar.bz2 && rm pk.tar.bz2
+#
+# Silero VAD (for silence-aligned long-audio windowing — flawless boundaries):
+#   curl -L -o models/parakeet/silero_vad.onnx \
+#     https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/silero_vad.onnx

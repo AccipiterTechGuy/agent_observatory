@@ -1,0 +1,16 @@
+{
+  "name": "SageNode",
+  "slug": "sagenode",
+  "created": "2026-07-01",
+  "model": "mouth half open.glb",
+  "sleeping": "sleeping.glb",
+  "tongue_color": null,
+  "default_status": "idle",
+  "voice": {
+    "engine": "chatterbox",
+    "id": "sagenode"
+  },
+  "mouth": {"close": 0.6},
+  "notes": "SageNode catalog entry. mouth half open.glb is the current/default talking head; sleeping.glb is the long-idle sleeping head.",
+  "preview": "preview.png"
+}

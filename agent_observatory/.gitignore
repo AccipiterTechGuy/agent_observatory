@@ -1,0 +1,60 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Tooling caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtualenvs (the dashboard uses the lab venv or a package-local .venv)
+.venv/
+venv/
+
+# holo animation intermediate frames (regenerable build artifacts)
+static/holo/frames/
+static/holo/ai_frames/
+
+# Gallery editor runtime media (transient): the Downloads inbox, the not-yet-saved
+# staging area, and per-save backups. Saved slots live in static/holo/agents/<bot>/.
+static/holo/_inbox/
+static/holo/_staging/
+static/holo/_backups/
+
+# Gallery v2 keeps inbox and conversion staging outside the static tree. The saved
+# manifest, import report, reversible archive, and committed library are versioned.
+gallery_store/data/inbox/
+gallery_store/data/staging/
+gallery_store/data/gallery_manifest.pending.json
+
+# TTS engine models (kokoro) — re-downloadable binaries provisioned by
+# `suitectl install --tier voice`. NOTE: tests that assert against voices on REAL disk therefore
+# pass in this checkout and fail in any worktree (a worktree gets the code, never this dir).
+voice/models/
+
+# Crew Train (/train) RUNTIME state: the spec cards the human/AI create + drag, and
+# the board flags (maiden_departure_played). This is per-install board state, not
+# source — the versioned piece is train/agent_config.json (the launch-sequence config).
+train/cards/
+# the board's inter-process mutation lock (train_store.store_lock)
+train/.board.lock
+train/board.json
+
+# The LIVE role-prompt store the engine reads — the operator edits it from the UI, so it is
+# per-install state. Its read-only companion train/role_prompts.defaults.json IS versioned:
+# that is the payload the "Load defaults" button restores from, and without it in the repo a
+# fresh clone ships the button with nothing behind it.
+train/role_prompts.json
+
+# Space Hub — PAID add-on, deliberately NOT part of this repo.
+# It has its own git repo at agent_observatory/space_hub/. Keeping it out of
+# here means the public release can never carry it, not even in history.
+# See agent_observatory/space_hub/README.md for the rip-out contract.
+space_hub/
+
+# Gamecraft Foundry — PAID add-on, same deal as Space Hub: a separate themed HUD
+# that is deliberately NOT part of this repo, so the public release can never
+# carry it, not even in history. See agent_observatory/gamecraft_foundry/README.md.
+gamecraft_foundry/
+.train-worktrees/

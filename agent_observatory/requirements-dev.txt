@@ -1,0 +1,20 @@
+# Test-runner dependencies for the observatory's OPTIONAL own-venv test lane.
+# Deliberately SEPARATE from requirements.txt: `suitectl install --tier core` builds the
+# production venv, and a production venv should not carry a test runner.
+#
+# THE CANONICAL GATES RUN ON THE SYSTEM python3 — stated in ONE place: "Running the
+# tests" in docs/testing.md. This file exists only for running THIS component's
+# tests under its own venv (a fresh checkout has no venvs at all):
+#   ./.venv/bin/python -m pip install -r requirements-dev.txt
+#   ./.venv/bin/python -m pytest -q          # no path arg — pytest.ini sets testpaths
+#
+# Pinned to the version the V1 checkout's venv carries, so a gate total measured here is
+# comparable with the baselines recorded against V1's borrowed interpreter.
+pytest==9.0.3
+
+# NOT OPTIONAL, despite being a parallelism plugin: pytest.ini's addopts now carries
+# `-n 4 --dist loadfile`, and pytest rejects an unknown `-n` at startup. Without xdist this
+# venv does not run a slower gate — it fails to start one, with `unrecognized arguments: -n`,
+# which reads like a broken checkout rather than a missing dep. Drop the flag from addopts in
+# the same commit if this line is ever removed.
+pytest-xdist==3.8.0

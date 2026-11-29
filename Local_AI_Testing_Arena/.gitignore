@@ -1,0 +1,5 @@
+# Scratch space for jailed agent runs — never commit agent output.
+runs/
+*
+!.gitignore
+!README.md

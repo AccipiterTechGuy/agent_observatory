@@ -1,0 +1,31 @@
+# Machine-local suitectl configuration. Copy to suite.local.toml (gitignored).
+# Precedence is: defaults < .suite.local.env < this file < process environment < CLI.
+
+[suite]
+# Cross-platform replacement for shell-only PATH/nvm setup.
+extra_path = []
+browser_timeout = 30
+
+[ports]
+# V2 isolated namespace (V1 uses 8031/8032/8077/8078).
+observatory = 8131
+ptyd = 8132
+vtt = 8177
+sidecar = 8178
+chatterbox = 8095
+
+[tiers]
+# VTT and the browser-facing voice sidecar preserve today's best-effort defaults.
+voice_in = true
+voice = true
+# Chatterbox is first-class but remains opt-in, as it was before P1.
+gpu_tts = false
+
+[models]
+# Kokoro is the guaranteed voice (TTS-2 removed piper). Its voices all ride ONE voices file,
+# so these name what the installer VERIFIES is present, not per-voice downloads.
+kokoro_voice = "af_heart"
+kokoro_voices = ["af_heart", "am_michael"]
+chatterbox_preload = "original,turbo"
+# Optional external model location; empty means VTT's project-relative default.
+vtt_nemotron_dir = ""

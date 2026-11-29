@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+#
+# crewctl — thin wrapper that runs `python -m crew.cli` with the package venv.
+#
+# An agent-friendly CLI to start & inspect crews from the shell. It talks to the
+# running observatory over loopback HTTP (the same /api/crew the web page uses), so
+# any crew it starts shows up live on /crew. See crew/cli.py for the subcommands.
+#
+# Resolves the package dir from this script's own location (no hardcoded /home path),
+# prefers the package-local .venv (which already has httpx), and falls back to python3.
+set -euo pipefail
+
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd -P)"
+PKG_DIR="$(cd -- "$SCRIPT_DIR/.." >/dev/null 2>&1 && pwd -P)"
+
+PY="$PKG_DIR/.venv/bin/python"
+if [ ! -x "$PY" ]; then
+    PY="$(command -v python3)"
+fi
+
+# Run from the package dir so `python -m crew.cli` resolves the crew/ + observatory/ pkgs.
+cd -- "$PKG_DIR"
+exec "$PY" -m crew.cli "$@"

@@ -1,0 +1,9 @@
+╭─ ⚙ Model Picker — Mixture of Agents ──────────────╮
+│                                                   │
+│ Select a model (1 available) — type to filter     │
+│                                                   │
+│ ❯ default                                         │
+│   ← Back                                          │
+│   Cancel                                          │
+│                                                   │
+╰───────────────────────────────────────────────────╯

@@ -1,0 +1,55 @@
+# Tool I/O settings for the LLM Lab agent sandbox.
+#
+# NOTE: the agent tool-call loop is not yet ported into this package (the
+# /api/lab/chat/agent endpoint returns 501). These settings are kept so the
+# allowlists are repointed under llm_lab/ only — no outside project paths. They
+# describe the intended sandbox for a future agent port.
+
+scratch_dir: /tmp/llm-lab-scratch
+read_allowlist:
+- /tmp
+- agent_observatory/llm_lab/workspace   # repo-relative; the Lab's WORKSPACE_DIR
+write_allowlist:
+- /tmp/llm-lab-scratch
+- agent_observatory/llm_lab/workspace   # repo-relative; the Lab's WORKSPACE_DIR
+write_extensions:
+- .txt
+- .md
+- .json
+- .py
+- .yaml
+- .csv
+write_confirm: true
+bash_timeout_s: 30
+python_timeout_s: 30
+web_fetch_timeout_s: 15
+output_truncate_kb: 4
+max_read_kb: 256
+max_write_kb: 1024
+http_methods_allowed:
+- GET
+- HEAD
+http_allow_localhost: true
+http_allow_private: false
+http_max_body_kb: 256
+sqlite_read_only: true
+sqlite_max_rows: 1000
+bash_deny_patterns:
+- \brm\s+-rf?\s+/
+- \bchmod\s+(-R\s+)?777\s+/
+- '>\s*/dev/sd[a-z]'
+- '>>?\s*/etc/'
+- ':\(\)\{\s*:\|:&\s*\};:'
+- \bdd\s+if=/dev/(zero|random|urandom)
+- \bmkfs\b
+- \bshutdown\b
+- \breboot\b
+- \bhalt\b
+- \bpoweroff\b
+- \binit\s+[06]\b
+- \b(bash|sh|zsh|ksh|dash)\s+-c\b
+- \beval\b
+- \bsudo\b
+- \bbase64\b.*(-d|--decode)
+- \bcurl\b[^|]*\|\s*\b(bash|sh|zsh)\b
+- \bwget\b[^|]*\|\s*\b(bash|sh|zsh)\b

@@ -1,0 +1,48 @@
+[build-system]
+# >=77 is LOAD-BEARING: `project.license` below is a PEP 639 SPDX expression, and setuptools
+# only accepts the string form from v77.0.0. On 61-76 it fails metadata validation outright
+# ("invalid pyproject.toml config: `project.license`"), so a lower floor lets a build break.
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "video-transformation-to-text"
+description = "Turn any video into a text transcript (URL or local file)."
+readme = "README.md"
+requires-python = ">=3.9"
+license = "GPL-3.0-only"
+# Without this the wheel would declare GPL-3.0-only and ship no licence text: setuptools' default
+# globs are relative to THIS directory, and there was no LICENSE here. GPLv3 s4 requires giving
+# recipients a copy of the Licence along with the Program.
+license-files = ["LICENSE"]
+dynamic = ["version"]
+dependencies = [
+    "sherpa-onnx>=1.10.0",
+    "av>=11",
+    "yt-dlp>=2025.1.1",
+]
+
+[project.optional-dependencies]
+ocr = [
+    "rapidocr-onnxruntime>=1.4.4",
+    "opencv-python-headless>=4.10,<5.0",
+]
+diarize = [
+    "sherpa-onnx>=1.10.0",
+]
+dev = [
+    "pytest>=8",
+]
+
+[project.scripts]
+transcribe = "vtt.cli:main"
+vtt-server = "vtt.server:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.setuptools]
+packages = ["vtt"]
+
+[tool.setuptools.dynamic]
+version = {attr = "vtt.__version__"}

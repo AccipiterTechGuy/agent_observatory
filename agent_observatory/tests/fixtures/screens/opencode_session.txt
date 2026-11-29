@@ -1,0 +1,47 @@
+  ┃
+  ┃  Create a file hello.py with greet(name) that prints Hello, name. Then edit it to also
+  ┃  print the length of the name. Then run python3 -m py_compile hello.py to verify.
+  ┃
+
+     + Thought: 1.1s
+
+     </think>
+
+  ┃
+  ┃  # Wrote hello.py
+  ┃
+  ┃   1 def greet(name):
+  ┃   2     print(f"Hello, {name}")
+  ┃
+
+     + Thought: 891ms
+
+     </think>
+
+  ┃
+  ┃  ← Edit hello.py
+  ┃
+  ┃    1   def greet(name):
+  ┃    2 -     print(f"Hello, {name}")
+  ┃    2 +     print(f"Hello, {name}")
+  ┃    3 +     print(len(name))
+  ┃
+
+  ┃
+  ┃  # Compile hello.py to verify
+  ┃
+  ┃  $ python3 -m py_compile hello.py && echo "OK"
+  ┃
+  ┃  OK
+  ┃
+
+     + Thought: 344ms
+
+     Done. hello.py compiles cleanly.
+
+     ▣  Build · MiniMax-M3 · 14.5s
+
+  ┃
+  ┃  Build · MiniMax-M3 MiniMax (minimax.io) · thinking
+  ╹▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+   ■■■⬝⬝⬝⬝⬝  esc interrupt                          9.9K (2%) · $0.01  ctrl+p commands

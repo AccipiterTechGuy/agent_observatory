@@ -1,0 +1,19 @@
+
+  > /model
+
+  > /effort
+  ╭──────────────────────────────────────────────────────────────────────────────────────────────────╮
+  │                                                                                                  │
+  │ > Reasoning Effort (applied across all providers; clamped per model)                             │
+  │                                                                                                  │
+  │ › 1. low — Fastest and cheapest; least reasoning.                                                │
+  │   2. medium — Balanced speed, cost, and reasoning.                                               │
+  │   3. high — Default — strong reasoning for hard tasks.                                           │
+  │   4. xhigh — Extended reasoning for agentic/coding work.                                         │
+  │   5. max — Maximum reasoning; highest cost and latency.                                          │
+  │                                                                                                  │
+  │ No effort configured — using the model/provider default.                                         │
+  │                                                                                                  │
+  │ (Use Enter to select, Esc to cancel)                                                             │
+  │                                                                                                  │
+  ╰──────────────────────────────────────────────────────────────────────────────────────────────────╯

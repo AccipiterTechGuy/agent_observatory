@@ -1,0 +1,10 @@
+.venv/
+.venv_nemo/
+output/
+models/
+__pycache__/
+*.pyc
+
+# Local agent harness settings (per-machine, not module code)
+.claude/
+.crew-worktrees/

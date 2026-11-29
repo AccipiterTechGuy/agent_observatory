@@ -1,0 +1,21 @@
+# Chatterbox zero-shot TTS — RUNTIME dependencies only (what server.py + the thin
+# pipeline clients import). Installed into head_animator/tts/.venv by the transactional
+# suite installer: `python suitectl.py install --tier gpu-tts`.
+# Eval/benchmark extras are a separate, explicit opt-in: see requirements-eval.txt.
+# Pins are the versions proven on the live Linux CUDA env (P2 pin policy).
+
+# The engine. MIT (Resemble AI). Pins torch==2.6.0 / transformers==5.2.0 itself, and
+# brings ResembleAI/chatterbox (0.5B, MIT) + ResembleAI/chatterbox-turbo (350M, MIT).
+chatterbox-tts==0.1.7
+
+# REQUIRED ceiling — keep it: chatterbox's watermarker (resemble-perth) still imports
+# `pkg_resources`, which setuptools >=81 no longer ships. Without this pin BOTH models
+# die on load with "TypeError: 'NoneType' object is not callable"
+# (perth.PerthImplicitWatermarker is None).
+setuptools<81
+
+# The server + the pipeline clients (client.py / voice_tool.py use requests).
+fastapi==0.139.0
+uvicorn[standard]==0.51.0
+soundfile==0.14.0
+requests==2.34.2

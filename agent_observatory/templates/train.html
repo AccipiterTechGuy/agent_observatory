@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="/static/favicon.png?v={{ asset_v }}">
+  <title>agent observatory - crew train</title>
+  <link rel="stylesheet" href="/static/app.css?v={{ asset_v }}">
+  <link rel="stylesheet" href="/static/train.css?v={{ asset_v }}">
+</head>
+<body>
+  <header class="health">
+    <span class="brand"><img class="logo" src="/static/holo-army.png?v={{ asset_v }}" alt="Holo Army">Agent Observatory<span class="sub">crew train</span></span>
+    <nav class="nav">
+{% with nav_active = "train" %}{% include "_navbar.html" %}{% endwith %}
+    </nav>
+    <span class="spacer"></span>
+    <span class="update-pill" id="update-indicator" title="Observatory update status" style="display:none"><span class="update-dot"></span><span class="update-label">Update available</span></span>
+    <button class="btn restart-ui" title="restart the observatory UI service">Restart UI</button>
+  </header>
+
+  <div class="train-topbar">
+    <img class="section-emblem" src="/static/section_icons/crew_train.png?v={{ asset_v }}" alt=""
+         onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'section-emblem section-emblem-fallback',textContent:'🚂'}))">
+    <span class="section-title">Crew Train</span>
+    <span class="train-sub">spec conveyor · one crew at a time</span>
+    <span class="tc-legend" title="Track colors — the number always rides with the color">
+      <span class="tc-legend-lbl">🎫 tracks</span>
+      <span class="tc-legend-balls">
+        <span class="tc-legend-ball tc-legend-ball-1" title="Track 1">1</span>
+        <span class="tc-legend-ball tc-legend-ball-2" title="Track 2">2</span>
+        <span class="tc-legend-ball tc-legend-ball-3" title="Track 3">3</span>
+        <span class="tc-legend-ball tc-legend-ball-4" title="Track 4">4</span>
+        <span class="tc-legend-ball tc-legend-ball-5" title="Track 5">5</span>
+        <span class="tc-legend-ball tc-legend-ball-6" title="Track 6">6</span>
+        <span class="tc-legend-ball tc-legend-ball-7" title="Track 7">7</span>
+        <span class="tc-legend-ball tc-legend-ball-8" title="Track 8">8</span>
+      </span>
+    </span>
+    <span class="spacer"></span>
+    <!-- TRAIN-MODULE: the AUTO-FEED arming switch — observed 2026-07-06: "if we place things on
+         the rails and it's ON, it should auto feed — that's the design." Lives ON the train
+         page (Settings has a twin). CSS lever now; .tc-feedswitch is sized/structured so
+         custom on/off art can slot in later (img-per-state like section emblems). -->
+    <button class="tc-feedswitch" id="tc-feedswitch" data-state="off"
+            title="AUTO-FEED: when ON, sealed cards on the rails depart automatically, one at a time">
+      <span class="tc-feedswitch-track"><span class="tc-feedswitch-knob">🚂</span></span>
+      <span class="tc-feedswitch-lbl">AUTO-FEED <b id="tc-feedswitch-state">OFF</b></span>
+    </button>
+    <!-- TRAIN-MODULE: ⏹ STOP — halts the ACTIVE run (engine + panes), frees its card. Danger
+         styling, distinct from the purple AUTO-FEED lever; shown ONLY while a run is live. -->
+    <button class="tc-stop" id="tc-stop" hidden
+            title="STOP the active run: the engine halts, the agents are told to stop, and the card becomes movable">
+      <span class="tc-stop-ico">⏹</span><span class="tc-stop-lbl">STOP</span>
+    </button>
+    <!-- TRAIN-MODULE: ⟳ Restart obs — the manual UNSTICK + restart control, ON the train bar where
+         a stall is noticed. Its own handler (train.js) FIRST POSTs /api/train/unstick — clears a
+         stale departure lock + orphans any run whose driver died mid-flight, which is what actually
+         freezes the board (2026-07-21) — THEN restarts obs and reloads. The unstick keys off the
+         run lock's liveness, so a genuinely-driven run is never touched. NOT the shared .restart-ui
+         class: this one unsticks before it restarts. -->
+    <button class="btn tc-restart" id="tc-restart-btn"
+            title="Free the board and restart the observatory. Clears a stale departure lock, orphans any run whose driver died mid-flight, then restarts obs. Safe on a healthy board — a live run is never touched.">⟳ Restart obs</button>
+    <!-- TRAIN-MODULE: 🌿 Worktrees — every train worktree still on disk (a blocked / orphaned /
+         uncommitted run's checkout is never auto-reaped), with a ✕ to delete one. Count + size on
+         the chip; the panel lists them biggest first. static/train_worktrees.js; the delete keeps
+         the branch and refuses a worktree a run still uses (conveyor_engine/worktrees.py). -->
+    <span class="tc-wt-wrap">
+      <button type="button" class="btn tc-wt" id="tc-wt-btn" aria-expanded="false" aria-controls="tc-wt-panel"
+              title="Train worktrees still on disk — open to review and delete">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+             stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="5" r="2"></circle><circle cx="6" cy="19" r="2"></circle><circle cx="18" cy="9" r="2"></circle><path d="M6 7v10M18 11c0 4-6 3-12 6"></path></svg>
+        <span>Worktrees</span><b id="tc-wt-count">…</b><span class="tc-wt-size" id="tc-wt-size"></span><span class="tc-wt-caret" aria-hidden="true">▾</span>
+      </button>
+      <div class="tc-wt-panel" id="tc-wt-panel" role="dialog" aria-label="Train worktrees" hidden></div>
+    </span>
+    <!-- TRAIN-MODULE: live-crew count badge (train card: crew GHOST-RECONCILE nro 2b) — a glance
+         next to ⟳ Restart obs so the operator spots a ghost build-up and presses it. Filled from
+         GET /api/crew/live_count on the same poll cycle as the AUTO-FEED pill (train.js); title
+         gets the crew ids on a successful read so hovering shows WHICH crews are counted live. -->
+    <span class="train-state tc-live-count" id="tc-live-count" title="live crews">
+      <span class="dot"></span><span id="tc-live-count-txt">— live</span>
+    </span>
+    <!-- 🟢 engine-running light — PULSES while a run is live, steady-dim when idle. -->
+    <span class="tc-engine-light" id="tc-engine-light" data-live="0"
+          title="engine-running indicator — pulses while a run is live"></span>
+    <span class="train-state" id="train-state" title="the conveyor dispatcher — heartbeat from train_status.json">
+      <span class="dot"></span><span id="train-state-txt">manual · flip AUTO-FEED to arm</span>
+    </span>
+  </div>
+
+  <!-- Banner band: photo default; the maiden-departure VIDEO can swap in (muted
+       autoplay), but the TRIGGER stays inert in T1 (T3 wires the first departure).
+       Falls back to the photo instantly when the flag is set or the video errors. -->
+  <div class="train-banner" id="train-banner">
+    <img class="train-banner-img" id="train-banner-img"
+         src="/static/train_art/train_banner.png?v={{ asset_v }}" alt="Crew Train — holo bullet train with three AI robots">
+    <video class="train-banner-video" id="train-banner-video" muted playsinline preload="none" hidden
+           poster="/static/train_art/train_banner.png?v={{ asset_v }}">
+      <source src="/static/train_art/train_maiden_departure.mp4?v={{ asset_v }}" type="video/mp4">
+    </video>
+    <div class="train-banner-size" title="banner height — drag to give the art room">
+      <span class="tbs-ico">🖼</span>
+      <input type="range" id="train-banner-slider" min="60" max="520" step="10"
+             aria-label="banner height">
+    </div>
+  </div>
+  <script>
+    // TRAIN-MODULE: banner height slider — the art must never render squished (observed 2026-07-06).
+    (function () {
+      var KEY = "train_banner_h";
+      var slider = document.getElementById("train-banner-slider");
+      if (!slider) return;
+      function apply(px) {
+        document.documentElement.style.setProperty("--train-banner-h", px + "px");
+      }
+      var saved = parseInt(localStorage.getItem(KEY) || "", 10);
+      if (saved >= 60 && saved <= 520) { slider.value = saved; apply(saved); }
+      else { slider.value = 280; }              /* thumb parked at a sane default, no override */
+      slider.addEventListener("input", function () {
+        var v = parseInt(slider.value, 10);
+        apply(v);
+        try { localStorage.setItem(KEY, String(v)); } catch (_) {}
+      });
+    })();
+  </script>
+
+  <!-- TRAIN-MODULE: ✏ role prompts — the SAME three editable instruction bodies as
+       Settings § "Crew Train — role prompts" (one store: /api/train/prompts). Collapsed by
+       default; collapsed = display:none, so the board keeps every pixel it has today. -->
+  <div class="tc-prompts" id="tc-prompts">
+    <button type="button" class="tc-prompts-toggle" id="tc-prompts-toggle"
+            aria-expanded="false" aria-controls="tc-prompts-body"
+            title="edit what each departing agent is told to do — the engine's protocol block is always appended">
+      <span class="caret">▶</span><span>✏ role prompts</span>
+    </button>
+    <div class="tc-prompts-body" id="tc-prompts-body">
+      <p class="tc-prompts-note">
+        What each departing agent is told to do / check. Saved to <code>train/role_prompts.json</code>; the next
+        departure uses it. The engine ALWAYS appends its own protocol block (the card's goal, the worktree, the
+        <code>bin/&lt;role&gt;</code> commands, the <code>DECISION: PASS | NEEDS_FIX | FAIL</code> verdict discipline) —
+        an edit here can never remove those. Placeholders: <code>&lt;cmd&gt;</code> (coder/auditor),
+        <code>&lt;base&gt;</code> / <code>&lt;run_dir&gt;</code> (supervisor). Empty box = the built-in default.
+      </p>
+      <div class="tc-prompts-grid">
+        <div class="tc-prompt-box">
+          <div class="tc-prompt-head">
+            <label class="tc-prompt-lbl" for="tc-prompt-co">Coder</label>
+            <button type="button" class="tc-prompt-clear" data-role="co">clear</button>
+          </div>
+          <textarea id="tc-prompt-co" class="tc-prompt-text" maxlength="8000" spellcheck="false"></textarea>
+        </div>
+        <div class="tc-prompt-box">
+          <div class="tc-prompt-head">
+            <label class="tc-prompt-lbl" for="tc-prompt-au">Auditor</label>
+            <button type="button" class="tc-prompt-clear" data-role="au">clear</button>
+          </div>
+          <textarea id="tc-prompt-au" class="tc-prompt-text" maxlength="8000" spellcheck="false"></textarea>
+        </div>
+        <div class="tc-prompt-box">
+          <div class="tc-prompt-head">
+            <label class="tc-prompt-lbl" for="tc-prompt-su">Supervisor</label>
+            <button type="button" class="tc-prompt-clear" data-role="su">clear</button>
+          </div>
+          <textarea id="tc-prompt-su" class="tc-prompt-text" maxlength="8000" spellcheck="false"></textarea>
+        </div>
+      </div>
+      <div class="tc-prompts-actions">
+        <button type="button" class="btn tc-prompts-save" id="tc-prompts-save">Save prompts</button>
+        <button type="button" class="btn tc-prompts-load-defaults" id="tc-prompts-load-defaults" hidden
+                title="fill the boxes from the operator-seeded backup (train/role_prompts.defaults.json) — still needs Save prompts">Load defaults</button>
+        <span class="tc-prompts-status" id="tc-prompts-status" role="status"></span>
+      </div>
+    </div>
+  </div>
+
+  <main class="train-board" id="train-board" aria-label="Crew Train board"></main>
+
+  <div class="tc-toast" id="tc-toast" hidden></div>
+
+  <div class="tc-calib" id="tc-calib" hidden role="alert">
+    <span class="tc-calib-ic">⚠</span>
+    <div class="tc-calib-body">
+      <div class="tc-calib-title" id="tc-calib-title">Departure needs calibration</div>
+      <div class="tc-calib-detail" id="tc-calib-detail"></div>
+    </div>
+    <button class="tc-calib-x" id="tc-calib-x" title="dismiss" type="button">✕</button>
+  </div>
+
+  <script src="/static/obs_header.js?v={{ asset_v }}"></script>
+  <script src="/static/update_pill.js?v={{ asset_v }}"></script>
+  <!-- the board is ES modules (static/train/*.js, entry train.js); the two deferred scripts after
+       it run after it, in this order, exactly as when all three were one file -->
+  <script type="module" src="/static/train.js?v={{ asset_v }}"></script>
+  <script defer src="/static/train_prompts.js?v={{ asset_v }}"></script>
+  <script defer src="/static/train_topbar.js?v={{ asset_v }}"></script>
+  <script defer src="/static/train_worktrees.js?v={{ asset_v }}"></script>
+</body>
+</html>

@@ -1,0 +1,69 @@
+# LLM Lab model registry — TEMPLATE.
+#
+# Copy to llm_lab_registry.yaml (gitignored) and list YOUR models. Each row's
+# `path` is the absolute path to a .gguf on disk — point it at llm_lab/models/
+# (the default, gitignored) or any disk where your models live. The Lab Popens
+# llama-server with this path and gates Start on free VRAM.
+#
+# Two illustrative rows (edit/replace freely):
+models:
+- id: example-qwen
+  name: "Qwen3.x MoE (Q4_K_M) — example"
+  path: models/qwen-example-q4_k_m.gguf   # relative to llm_lab/, or use an absolute path
+  size_gb: 21
+  family: qwen
+  params: "36B (3B active)"
+  quant: Q4_K_M
+  recommended_ctx: 131072
+  recommended_kv_quant: q8_0
+  # MoE expert offload: --n-cpu-moe N moves the first N layers' experts to CPU RAM
+  # (~0.46 GB/layer, slower) so a big MoE fits a 24 GB GPU. 0 = max speed/VRAM.
+  recommended_n_cpu_moe: 8
+  available: false          # set true once the .gguf exists at `path`
+  is_default: false
+  vram_mib: 20000
+  supports_tools: true
+  reasoning_format: deepseek
+  extra_args: []
+  port: 8090
+
+- id: example-small
+  name: "Small dense model (Q8_0) — example"
+  path: models/small-example-q8_0.gguf
+  size_gb: 8
+  family: gemma
+  params: "7B"
+  quant: Q8_0
+  recommended_ctx: 32768
+  recommended_kv_quant: q8_0
+  available: false
+  is_default: false
+  vram_mib: 9000
+  supports_tools: true
+  extra_args: []
+  port: 8090
+
+# A vLLM row (README "Engines"): Linux + NVIDIA, many parallel agents. `path` is a Hugging Face
+# model DIRECTORY, and the server is named after `id`. Not the shipped default — llama.cpp rows
+# run on every platform.
+- id: example-qwen38-27b-vllm
+  name: "Qwen3.8-27B INT4 on vLLM — example"
+  engine: vllm
+  path: /srv/models/hf/hub/models--RedHatAI--Qwen3.8-27B-INT4/snapshots/<hash>
+  hf_repo: RedHatAI/Qwen3.8-27B-INT4
+  family: qwen
+  params: "27B"
+  quant: W4A16
+  size_gb: 19.5
+  recommended_ctx: 16384
+  gpu_memory_utilization: 0.90
+  max_num_seqs: 8
+  supports_tools: true
+  tool_call_parser: qwen3_coder
+  reasoning_parser: qwen3
+  available: false
+  is_default: false
+  vram_mib: 21500
+  # --language-model-only skips the vision tower; the fp8-KV workaround is for SM86 + CUDA < 12.8.
+  extra_args: [--language-model-only, --kv-cache-dtype, bfloat16, --attention-backend, FLASH_ATTN]
+  port: 8090

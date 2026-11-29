@@ -1,0 +1,317 @@
+{
+  "schema_version": 2,
+  "revision": 13,
+  "statuses": [
+    "thinking",
+    "working",
+    "waiting",
+    "idle",
+    "long_idle",
+    "finished",
+    "exited"
+  ],
+  "sets": {
+    "robot-01": {
+      "label": "Robot 1",
+      "source": "import-20260620T142835Z",
+      "slots": {
+        "thinking": {
+          "photo": {
+            "path": "robot-01/thinking.png",
+            "sha256": "418344c9b4d770fa242f5664dd534dd4ff7448d5a9847484a6c363eb0ae66054",
+            "bytes": 263626,
+            "width": 480,
+            "height": 480,
+            "media_type": "image/png",
+            "imported_at": "2026-06-20T14:28:35.451930Z"
+          },
+          "video": {
+            "path": "robot-01/videos/thinking.webm",
+            "sha256": "4436d8a9f1ee93bac6651f2f7cfef215b9b6958ec7f0e335b4748bb07437300d",
+            "bytes": 523193,
+            "width": 480,
+            "height": 480,
+            "media_type": "video/webm",
+            "imported_at": "2026-06-20T14:28:35.451930Z",
+            "duration_s": 6.042,
+            "first_frame_similarity": 0.97946
+          }
+        },
+        "working": {
+          "photo": {
+            "path": "robot-01/working.png",
+            "sha256": "8d687e98d39bb1432a1a6fcac2bbf58acc1d880456e5216f1671ae9476e23ace",
+            "bytes": 314993,
+            "width": 480,
+            "height": 480,
+            "media_type": "image/png",
+            "imported_at": "2026-06-20T14:28:35.451930Z"
+          },
+          "video": {
+            "path": "robot-01/videos/working.webm",
+            "sha256": "257cbf9e35225a07b30b4296a9bd5b97973a13da97c66236b1e914438a2610fb",
+            "bytes": 1149146,
+            "width": 480,
+            "height": 480,
+            "media_type": "video/webm",
+            "imported_at": "2026-06-20T14:28:35.451930Z",
+            "duration_s": 6.042,
+            "first_frame_similarity": 0.97021
+          }
+        },
+        "waiting": {
+          "photo": {
+            "path": "robot-01/waiting.png",
+            "sha256": "f6d87cba031c50f62887bfdaced06f05e0f30622c440a12f4d78385e2dd133c6",
+            "bytes": 271750,
+            "width": 480,
+            "height": 480,
+            "media_type": "image/png",
+            "imported_at": "2026-06-20T14:28:35.451930Z"
+          },
+          "video": {
+            "path": "robot-01/videos/waiting.webm",
+            "sha256": "3697fbe77cd620f0f0ec007b84cb9d7061e78e2b33feb5e275fdc2000f102627",
+            "bytes": 854474,
+            "width": 480,
+            "height": 480,
+            "media_type": "video/webm",
+            "imported_at": "2026-06-20T14:28:35.451930Z",
+            "duration_s": 6.042,
+            "first_frame_similarity": 0.97429
+          }
+        },
+        "idle": {
+          "photo": {
+            "path": "robot-01/idle.png",
+            "sha256": "aef815e9a1a1da12f8d4ba147f5cdcd2a47ea3b3e4dcae11b35241867144928f",
+            "bytes": 259709,
+            "width": 480,
+            "height": 480,
+            "media_type": "image/png",
+            "imported_at": "2026-06-20T14:28:35.451930Z"
+          },
+          "video": {
+            "path": "robot-01/videos/idle.webm",
+            "sha256": "928727907a2ec3a73c2a3af7b3c7cb143de9deb9772bb934255bd3266b8c06e0",
+            "bytes": 411727,
+            "width": 480,
+            "height": 480,
+            "media_type": "video/webm",
+            "imported_at": "2026-06-20T14:28:35.451930Z",
+            "duration_s": 6.042,
+            "first_frame_similarity": 0.9806
+          }
+        },
+        "long_idle": {
+          "photo": {
+            "path": "robot-01/long_idle.png",
+            "sha256": "b7392438be7272464a4e7bfb6a6833502e7c678877158dd04d3736dbc81267d7",
+            "bytes": 286347,
+            "width": 480,
+            "height": 480,
+            "media_type": "image/png",
+            "imported_at": "2026-06-20T14:28:35.451930Z"
+          },
+          "video": {
+            "path": "robot-01/videos/long_idle.webm",
+            "sha256": "e0e7814e4fef5d3523e39dd4c83f755d7c7981977575f9ce318625d41b031a4d",
+            "bytes": 653342,
+            "width": 480,
+            "height": 480,
+            "media_type": "video/webm",
+            "imported_at": "2026-06-20T14:28:35.451930Z",
+            "duration_s": 6.042,
+            "first_frame_similarity": 0.97628
+          }
+        },
+        "finished": {
+          "photo": {
+            "path": "robot-01/finished.png",
+            "sha256": "bd0471c301ab9385291544784a3284bf410efabe609545804bc562a6ab9b9486",
+            "bytes": 277477,
+            "width": 480,
+            "height": 480,
+            "media_type": "image/png",
+            "imported_at": "2026-06-20T14:28:35.451930Z"
+          },
+          "video": {
+            "path": "robot-01/videos/finished.webm",
+            "sha256": "fbb9a5fd96aba6fbe68798958c3bbce5a858a9ef381e17164382fe4c876c4496",
+            "bytes": 642468,
+            "width": 480,
+            "height": 480,
+            "media_type": "video/webm",
+            "imported_at": "2026-06-20T14:28:35.451930Z",
+            "duration_s": 6.042,
+            "first_frame_similarity": 0.97256
+          }
+        },
+        "exited": {
+          "photo": null,
+          "video": null,
+          "fallback_from": "long_idle"
+        }
+      }
+    },
+    "robot-02": {
+      "label": "Robot 2",
+      "source": "import-20260620T142835Z",
+      "slots": {
+        "thinking": {
+          "photo": {
+            "path": "robot-02/thinking.png",
+            "sha256": "4eb7f443ec1fa7261cdbcb920c1342fb0e7720f67c4c6c20cf82c82caf025772",
+            "bytes": 265813,
+            "width": 480,
+            "height": 480,
+            "media_type": "image/png",
+            "imported_at": "2026-06-20T14:28:35.451930Z"
+          },
+          "video": {
+            "path": "robot-02/videos/thinking.webm",
+            "sha256": "dafbb248ef5de58700add68c3c3e821f5c4999181a30a6a1080c0ba6aac5c1dd",
+            "bytes": 390984,
+            "width": 480,
+            "height": 480,
+            "media_type": "video/webm",
+            "imported_at": "2026-06-20T14:28:35.451930Z",
+            "duration_s": 6.042,
+            "first_frame_similarity": 0.98571
+          }
+        },
+        "working": {
+          "photo": {
+            "path": "robot-02/working.png",
+            "sha256": "7aafc84b3ecb018283ad2171db2518f138cb4ec358b1ca415889328936cac0a8",
+            "bytes": 290486,
+            "width": 480,
+            "height": 480,
+            "media_type": "image/png",
+            "imported_at": "2026-06-20T14:28:35.451930Z"
+          },
+          "video": {
+            "path": "robot-02/videos/working.webm",
+            "sha256": "cdfbb38e73de812d305c0185e133cc34735c9cbddb93e44fd1465826f8858c3d",
+            "bytes": 702407,
+            "width": 480,
+            "height": 480,
+            "media_type": "video/webm",
+            "imported_at": "2026-06-20T14:28:35.451930Z",
+            "duration_s": 6.042,
+            "first_frame_similarity": 0.97962
+          }
+        },
+        "waiting": {
+          "photo": {
+            "path": "robot-02/waiting.png",
+            "sha256": "179ccb17587d8bdf44a73a7f2bb5dfc2222edad1512179d6a364c43f25d346a6",
+            "bytes": 267671,
+            "width": 480,
+            "height": 480,
+            "media_type": "image/png",
+            "imported_at": "2026-06-20T14:28:35.451930Z"
+          },
+          "video": {
+            "path": "robot-02/videos/waiting.webm",
+            "sha256": "a36dab84af0657c17e183261a7d12d3fc5977ed66d48091b86e5bccb01f52817",
+            "bytes": 400212,
+            "width": 480,
+            "height": 480,
+            "media_type": "video/webm",
+            "imported_at": "2026-06-20T14:28:35.451930Z",
+            "duration_s": 6.042,
+            "first_frame_similarity": 0.98205
+          }
+        },
+        "idle": {
+          "photo": {
+            "path": "robot-02/idle.png",
+            "sha256": "97bf4c181c7ef68cc224e0963ac0f7d652676cfaa356fd6e8110b91ed2872e95",
+            "bytes": 225494,
+            "width": 480,
+            "height": 480,
+            "media_type": "image/png",
+            "imported_at": "2026-06-20T14:28:35.451930Z"
+          },
+          "video": {
+            "path": "robot-02/videos/idle.webm",
+            "sha256": "5b517c6f4e336c90ce86800a015e5bb48c82d2f47344358ea6db3721804bf4af",
+            "bytes": 347603,
+            "width": 480,
+            "height": 480,
+            "media_type": "video/webm",
+            "imported_at": "2026-06-20T14:28:35.451930Z",
+            "duration_s": 6.042,
+            "first_frame_similarity": 0.98363
+          }
+        },
+        "long_idle": {
+          "photo": {
+            "path": "robot-02/long_idle.png",
+            "sha256": "36ce7d62763791f6c61ee9cf18d4046035354fac9222d29a14fa505c6b9a7b0d",
+            "bytes": 208724,
+            "width": 480,
+            "height": 480,
+            "media_type": "image/png",
+            "imported_at": "2026-06-20T14:28:35.451930Z"
+          },
+          "video": {
+            "path": "robot-02/videos/long_idle.webm",
+            "sha256": "d632b2bb8d8287d95da617a3c9b30f8c4c06f4c94668d90f730f26860b577b30",
+            "bytes": 264835,
+            "width": 480,
+            "height": 480,
+            "media_type": "video/webm",
+            "imported_at": "2026-06-20T14:28:35.451930Z",
+            "duration_s": 6.042,
+            "first_frame_similarity": 0.98794
+          }
+        },
+        "finished": {
+          "photo": {
+            "path": "robot-02/finished.png",
+            "sha256": "fb9cff94bbabd062f043fd454c99999c1d17db38b52a687d8d6525c4b1498a4c",
+            "bytes": 254188,
+            "width": 480,
+            "height": 480,
+            "media_type": "image/png",
+            "imported_at": "2026-06-20T14:28:35.451930Z"
+          },
+          "video": {
+            "path": "robot-02/videos/finished.webm",
+            "sha256": "091dc89e60e7005394791f7bd71691bf5dc38f6a2ab49633907d92594e2288cd",
+            "bytes": 375689,
+            "width": 480,
+            "height": 480,
+            "media_type": "video/webm",
+            "imported_at": "2026-06-20T14:28:35.451930Z",
+            "duration_s": 6.042,
+            "first_frame_similarity": 0.98244
+          }
+        },
+        "exited": {
+          "photo": null,
+          "video": null,
+          "fallback_from": "long_idle"
+        }
+      }
+    }
+  },
+  "bot_targets": {
+    "codex": {
+      "label": "Azure Bot",
+      "set_id": "robot-01",
+      "default_command": "opencode"
+    },
+    "claude": {
+      "label": "Aqua Bot",
+      "set_id": "robot-02"
+    },
+    "local": {
+      "label": "Azure Bot",
+      "set_id": "robot-01"
+    }
+  },
+  "staged": null
+}

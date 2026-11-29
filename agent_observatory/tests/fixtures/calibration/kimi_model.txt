@@ -1,0 +1,33 @@
+
+ ╭──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+ │                                                                                                                      │
+ │  ▐█▛█▛█▌  Welcome to Kimi Code!                                                                                      │
+ │  ▐█████▌  Send /help for help information.                                                                           │
+ │                                                                                                                      │
+ │  Directory: /tmp/train-calibration-scratch                                                                           │
+ │  Session:   session_4f7603ff-e7f3-4f46-b1f0-5061a7d6a233                                                             │
+ │  Model:     K3                                                                                                       │
+ │  Version:   0.28.1                                                                                                   │
+ │                                                                                                                      │
+ ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+ ✦ Use Kimi K3 with High thinking effort - for the best balance between token spend and capability
+   Run /model to switch to K3 and set thinking effort to High
+
+
+ ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Select a model  (type to search)
+  Tab toggle provider · ↑↓ navigate · Enter select · Alt+S session-only · Esc cancel
+
+   All   Kimi Code
+
+     K2.7 Coding            Kimi Code
+     K2.7 Coding Highspeed  Kimi Code
+   ❯ K3                     Kimi Code ← current
+
+  Thinking  (←→ to switch)
+     Low    [ High ]    Max
+
+ ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ yolo  K3 thinking: high  /tmp/train-calibration-scratch
+                                                                                                     context: 0% (0/256k)

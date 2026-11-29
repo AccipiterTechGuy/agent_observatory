@@ -1,0 +1,41 @@
+# agent_observatory runtime deps (pinned to a verified-working set).
+# Install: python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+fastapi==0.136.3
+uvicorn[standard]==0.49.0
+jinja2==3.1.6
+pyyaml==6.0.3
+httpx==0.28.1
+websockets==16.0
+# starlette + pydantic come transitively via fastapi; pinned here for reproducibility.
+# 1.3.1 (was 1.2.1, security audit 2026-11-14): the lowest release that clears both OSV
+# advisories against 1.2.1 — GHSA-82w8-qh3p-5jfq (high: request.form() limits ignored for
+# urlencoded bodies, fixed 1.3.1) and GHSA-jp82-jpqv-5vv3 (low, fixed 1.3.0). fastapi 0.136.3
+# accepts it (it requires starlette>=0.46.0). Keep in step with pty_terminal/requirements.txt.
+starlette==1.3.1
+pydantic==2.13.4
+# This pin is LOAD-BEARING for Python 3.14 (Ubuntu 26.04's default python3): 10.4.0 publishes
+# NO cp314 wheel — the earliest Pillow that does is 11.3.0 — so pip fell back to the sdist and
+# the source build died on missing libjpeg headers, aborting the whole core tier.
+# Exact-pinned like every other dep here (P2 pin policy): a floor would drift the core tier onto
+# an unverified Pillow. 13.0.0 (was 12.3.0, security audit 2026-11-14) is the release right after
+# 12.3.0 (there is no 12.3.x patch) and the first that clears its advisories: OSV listed 43 GHSA
+# advisories against 12.3.0 (62 entries with their PYSEC aliases; five rated critical), every one
+# fixed in 13.0.0, and 0 against 13.0.0. It requires Python >=3.11 — exactly the repo's floor — and
+# ships cp311–cp315 wheels for macOS x86_64 + arm64, manylinux x86_64 + aarch64 and Windows, so one
+# pin still covers 3.11–3.14 with no sdist build; its manylinux wheel bundles libjpeg/zlib — no
+# system -dev packages are needed on any tier. Verified on 3.13 and 3.14 (the PIL-dependent tests
+# pass on both).
+pillow==13.0.0
+psutil>=5.9.8,<8
+# Terminal emulation for observatory/scrollback_recon.py, which reconstructs readable
+# scrollback for panes that paint with absolute cursor addressing and emit no line feeds.
+# NOT optional: without it the recon path degrades to the strip fallback (a warning, not an
+# error), so a missing pyte shows up as garbled scrollback rather than an import failure.
+# The observatory carries its own pin — it deliberately does not import the ptyd package,
+# so it cannot inherit pty_terminal/requirements.txt. Keep the two pins in step.
+pyte==0.8.2
+# IANA zone data for zoneinfo. Linux and macOS read the OS's /usr/share/zoneinfo; Windows ships
+# none, so ZoneInfo("Europe/Athens") raises there and loop_engine/timeparse.py cannot place
+# a CLI's "resets 5:50pm (Europe/Athens)" banner. Windows-only by marker: nothing changes on
+# the other two OSes.
+tzdata==2026.4; sys_platform == "win32"

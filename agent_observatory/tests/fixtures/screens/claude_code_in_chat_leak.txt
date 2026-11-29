@@ -1,0 +1,22 @@
+❯ Implement the log-cap and vtt launcher scripts we planned.
+● I have a complete plan verified against the code. Let me start implementing. First, the two shell scripts.
+● Update(~/agent_observatory_v1/.crew-worktrees/2026-07-03_0011/scripts/cap_suite_logs.sh)
+  ⎿  Updated cap_suite_logs.sh with 12 additions and 6 removals
+       5  # forensics and is truncated in place (writers append via >>, so writes continue
+       6  # correctly at the new EOF). Cron: hourly.
+       7  set -u
+       8 +# Resolve the suite root from THIS script's location (…/agent_observatory_v1/scripts/) so
+       9 +# the worktree copy caps the WORKTREE's logs, never the live main tree's — a fixed absolute
+      10 +# path would truncate production logs from any checkout (2026-06-11 incident territory).
+      11 +SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd -P)"
+      12 +SUITE_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+      13  CAP=${CAP:-2147483648}   # 2 GiB
+      14  KEEP=${KEEP:-10485760}   # forensic tail kept on rotation: 10 MiB
+● Update(voice/vtt_client.py)
+  ⎿  Updated vtt_client.py with 3 additions and 1 removal
+       3 -cd /home/user/agent_observatory_v1/video_transformation_to_text
+       4 +DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+       5 +cd "$DIR"
+● Fetch(https://127.0.0.1:8077/health)
+  ⎿  Received 200 OK (42 bytes)
+● Both scripts are in place and the health check passed. Ready for review.

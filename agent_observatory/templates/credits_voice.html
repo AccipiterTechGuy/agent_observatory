@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="/static/favicon.png?v={{ asset_v }}">
+  <title>Voice credits &amp; third-party licences — agent observatory</title>
+  <!-- All styling is local. No CDN / external network fetch (read-only observer). -->
+  <link rel="stylesheet" href="/static/app.css?v={{ asset_v }}">
+  <style>
+    .cr-wrap { max-width: 1100px; margin: 0 auto; padding: 24px 20px 64px; display: flex;
+      flex-direction: column; gap: 16px; }
+    .cr-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px 18px; }
+    .cr-card h1 { margin: 0 0 6px; font-size: 22px; color: var(--accent); }
+    .cr-card h2 { margin: 0 0 10px; font-size: 13px; letter-spacing: .8px; text-transform: uppercase;
+      color: #E6B84A; }
+    .cr-card p, .cr-card li { color: var(--text-2); font-size: 14px; line-height: 1.55; }
+    .cr-note { color: var(--text-3); font-size: 12.5px; }
+    .cr-missing { border-color: rgba(255,180,84,.55); }
+    table.cr { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
+    table.cr td, table.cr th { overflow-wrap: anywhere; word-break: break-word; }
+    .cr-card { min-width: 0; overflow-x: auto; }
+    table.cr th, table.cr td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--border);
+      vertical-align: top; color: var(--text-2); }
+    table.cr th { color: var(--text-3); font-weight: 600; }
+    table.cr code, .cr-card code { background: #0b0e16; padding: 1px 5px; border-radius: 5px;
+      font-size: 12px; word-break: break-all; }
+    .cr-flag { color: var(--wait); font-weight: 600; }
+    .cr-notices { columns: 3 240px; margin: 0; padding-left: 18px; }
+    details.cr-all summary { cursor: pointer; color: var(--accent); margin: 8px 0; }
+  </style>
+</head>
+<body data-asset-v="{{ asset_v }}">
+  <header class="health">
+    <span class="brand"><img class="logo" src="/static/holo-army.png?v={{ asset_v }}" alt="Holo Army">Agent Observatory<span class="sub">voice credits</span></span>
+    <nav class="nav">
+{% with nav_active = "settings" %}{% include "_navbar.html" %}{% endwith %}
+    </nav>
+    <span class="spacer"></span>
+    <span class="update-pill" id="update-indicator" title="Observatory update status" style="display:none"><span class="update-dot"></span><span class="update-label">Update available</span></span>
+    <script src="/static/update_pill.js?v={{ asset_v }}"></script>
+  </header>
+
+  <main class="cr-wrap">
+    <section class="cr-card">
+      <h1>Voice credits &amp; third-party licences</h1>
+      <p>HologramChat speaks with third-party software and models. They belong to their authors and
+        are used under their own licences &mdash; this project's GPL-3.0-only licence covers only the
+        code written for this project, and its asset terms cover only its own artwork. Nothing here
+        implies endorsement by any upstream author.</p>
+      <p class="cr-note">{{ view.disclaimer }} Review: <code>{{ view.review }}</code>. Project-wide
+        notices: <code>THIRD_PARTY_NOTICES.md</code>.</p>
+    </section>
+
+    {% for c in view.components %}
+    <section class="cr-card{% if not c.recorded %} cr-missing{% endif %}" id="cr-{{ c.component }}">
+      <h2>{{ c.label }} <span class="cr-note">({{ c.component }} tier)</span></h2>
+      {% if not c.recorded %}
+        <p>Installed licence record: <strong>{{ c.status }}</strong></p>
+      {% else %}
+        <p class="cr-note">Recorded {{ c.recorded_at }} &middot; Python {{ c.python_version }} &middot;
+          venv <code>{{ c.venv }}</code> &middot; exact package lock <code>{{ c.lock_path }}</code></p>
+        {% if c.models %}
+        <table class="cr" aria-label="{{ c.component }} models">
+          <tr><th>Model asset</th><th>Identity</th><th>Owner</th><th>Licence</th><th>Notices</th></tr>
+          {% for m in c.models %}
+          <tr>
+            <td><code>{{ m.name }}</code><br><span class="cr-note">{{ m.path }}</span></td>
+            <td>{% if m.sha256 %}sha256 <code>{{ m.sha256[:16] }}&hellip;</code>{% endif %}
+                {% if m.revision %}revision <code>{{ m.revision }}</code>{% endif %}</td>
+            <td>{{ m.owner }}</td>
+            <td>{{ m.license }}{% if m.upstream %}<br><span class="cr-note">{{ m.upstream }}</span>{% endif %}</td>
+            <td>{% for u in m.notice_urls %}<a href="{{ u }}">{{ u.rsplit('/', 1)[1] }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</td>
+          </tr>
+          {% endfor %}
+        </table>
+        {% endif %}
+        {% if c.flagged %}
+        <p><span class="cr-flag">Bundled native code / copyleft / non-OSI terms to note:</span></p>
+        <table class="cr" aria-label="{{ c.component }} flagged packages">
+          <tr><th>Package</th><th>Bundles</th><th>Licence</th><th>Notices</th></tr>
+          {% for p in c.flagged %}
+          <tr>
+            <td><code>{{ p.name }} {{ p.version }}</code></td>
+            <td>{{ p.review.bundles }}{% if p.review.note %}<br><span class="cr-note">{{ p.review.note }}</span>{% endif %}</td>
+            <td>{{ p.review.license }}</td>
+            <td>{% for u in p.review.notice_urls %}<a href="{{ u }}">{{ u.rsplit('/', 1)[1] }}</a>{% if not loop.last %}, {% endif %}{% endfor %}</td>
+          </tr>
+          {% endfor %}
+        </table>
+        {% endif %}
+        <details class="cr-all">
+          <summary>All {{ c.packages|length }} installed packages (declared licence + the licence files each wheel shipped)</summary>
+          <table class="cr" aria-label="{{ c.component }} packages">
+            <tr><th>Package</th><th>Declared licence</th><th>Licence files in the venv</th></tr>
+            {% for p in c.packages %}
+            <tr>
+              <td><code>{{ p.name }} {{ p.version }}</code></td>
+              <td>{{ p.license_expression or p.license or (p.classifiers|join(', ')) or '(none declared)' }}</td>
+              <td>{% if p.license_files %}{% for f in p.license_files %}<code>{{ f }}</code>{% if not loop.last %}<br>{% endif %}{% endfor %}{% else %}<span class="cr-flag">none shipped</span>{% endif %}</td>
+            </tr>
+            {% endfor %}
+          </table>
+        </details>
+      {% endif %}
+    </section>
+    {% endfor %}
+
+    <section class="cr-card">
+      <h2>Upstream licence texts (committed, readable offline)</h2>
+      {% if view.notices %}
+      <ul class="cr-notices">
+        {% for n in view.notices %}<li><a href="{{ n.url }}">{{ n.name }}</a></li>{% endfor %}
+      </ul>
+      {% else %}
+      <p class="cr-missing">The committed notice directory <code>{{ view.notices_dir }}</code> is missing from this checkout.</p>
+      {% endif %}
+    </section>
+  </main>
+</body>
+</html>

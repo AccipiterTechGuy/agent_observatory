@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Agent Observatory V2
+Comment=Open the V2 agent observatory dashboard (starts the suite — ptyd :8132 + observatory :8131 — if it is down)
+Exec=sh -c 'k=${1:-$0}; k=${k#file://}; root=${k%%/*}; [ -n "$k" ] && [ -x "$root/observatory_launch.sh" ] || { command -v notify-send >/dev/null 2>&1 && notify-send "Agent Observatory V2" "Launcher could not locate observatory_launch.sh beside this .desktop file. Install a launcher with an absolute path: python3 suitectl.py repair --desktop-dir ~/.local/share/applications"; exit 1; }; exec "$root/observatory_launch.sh"' %k %k
+Icon=agent-observatory
+Terminal=false
+Categories=Development;Utility;

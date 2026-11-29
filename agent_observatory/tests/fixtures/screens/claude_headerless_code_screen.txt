@@ -1,0 +1,17 @@
+12 -fallback. Voice / language / speed are env-overridable.
+18 +muxing logic is covered with a fake Kokoro, same pattern as ``tts_piper``). The assets are fetched
+19 +at INSTALL time (``suitectl install --tier voice``); the runtime never downloads, so a missing asset
+20 +is an honest failure -> the sidecar falls back to Piper. Voice / language / speed / paths are
+21 +env-overridable.
+22  """
+23  import importlib.util
+24  import io
+25  import os
+26  import threading
+27  import wave
+28 +from pathlib import Path
+30 +_HERE = Path(__file__).resolve().parent
+31 +_ASSETS = _HERE / "models" / "kokoro_onnx"
+33  KOKORO_VOICE = os.environ.get("KOKORO_VOICE", "af_heart")   # natural American-English voice
+34  KOKORO_LANG = os.environ.get("KOKORO_LANG", "a")            # 'a' = American English
+● Kokoro's ONNX assets are now install-provisioned; the runtime never downloads.

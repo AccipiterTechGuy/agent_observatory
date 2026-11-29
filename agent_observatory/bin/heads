@@ -1,0 +1,46 @@
+#!/bin/sh
+# heads — the Observatory's floating heads (HologramChat), run straight from this checkout.
+#
+#   heads [--station|--heads|--activate-url URL]   start, or hand the intent to the running one
+#   heads restart [--station|--heads]              stop + start this checkout's code (one command
+#                                                  after a code change; no reinstall)
+#   heads stop | status | install                  see heads/ctl.py
+#
+# System python: the GTK3/WebKit2GTK/GStreamer GI bindings the app needs live there (see
+# heads/README.md). Override with PYTHON_BIN=/path/to/python3. PYTHONPATH is THIS checkout's
+# agent_observatory only and -P keeps the caller's cwd off sys.path, so `import heads` can only
+# resolve to the package next to this script.
+#
+# Changed 2026-11-11 (native macOS client, heads/platform/darwin): resolve symlinks without
+# GNU `readlink -f` (BSD readlink has no -f). On macOS, default to the suite's isolated
+# controller interpreter: Apple's /usr/bin/python3 is 3.9, which has no -P. Which client runs
+# is decided in Python by heads/platform/__init__.py; the Linux commands below are unchanged.
+SCRIPT="$0"
+while [ -L "$SCRIPT" ]; do
+  LINK_DIR="$(CDPATH= cd -- "$(dirname -- "$SCRIPT")" && pwd -P)"
+  LINK="$(readlink -- "$SCRIPT")"
+  case "$LINK" in /*) SCRIPT="$LINK" ;; *) SCRIPT="$LINK_DIR/$LINK" ;; esac
+done
+BIN="$(CDPATH= cd -- "$(dirname -- "$SCRIPT")" && pwd -P)"
+OBS="$(dirname "$BIN")"
+if [ -z "${PYTHON_BIN:-}" ] && [ "$(uname -s)" = Darwin ]; then
+  if [ -x "$(dirname "$OBS")/.suite-controller/bin/python" ]; then
+    PYTHON_BIN="$(dirname "$OBS")/.suite-controller/bin/python"
+  else
+    PYTHON_BIN="$(command -v python3 || echo /usr/bin/python3)"
+  fi
+  # Added 2026-11-11 (MAC-031): without the controller this is usually Apple's Python 3.9,
+  # which rejects -P ("Unknown option: -P") before any of our code can say what is wrong.
+  if ! "$PYTHON_BIN" -c 'import sys; raise SystemExit(sys.version_info < (3, 11))' 2>/dev/null; then
+    echo "heads: $PYTHON_BIN is older than Python 3.11 (or cannot run) — HologramChat needs 3.11+." >&2
+    echo "heads: run ./install.sh in $(dirname "$OBS") first (it creates .suite-controller)," >&2
+    echo "heads: or set PYTHON_BIN=/path/to/python3.11-or-newer" >&2
+    exit 2
+  fi
+fi
+PY="${PYTHON_BIN:-/usr/bin/python3}"
+export PYTHONPATH="$OBS"
+case "${1:-}" in
+  restart|start|stop|status|install) exec "$PY" -P -m heads.ctl "$@" ;;
+esac
+exec "$PY" -P -m heads "$@"

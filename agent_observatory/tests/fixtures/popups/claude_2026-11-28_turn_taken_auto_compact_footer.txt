@@ -1,0 +1,45 @@
+⏺ Inferring…
+     obs exit=0
+     9792 passed, 256 skipped, 2 xfailed, 303 warnings in 344.04s (0:05:44)
+  ⎿  (timeout 10m)
+
+⏺ Both gates green. Committing and filing the handoff.
+
+⏺ Bash(cd /home/user/Projects/agent_observatory/.train-worktrees/2026-11-28_0002 && git add -A agent_observatory pty_terminal && git commit -q -F - <<'EOF'
+      Send ga…)
+  ⎿  40e4ca5
+     filed
+
+⏺ I fixed both of the auditor's pass-5 findings, committed them as 40e4ca5, and filed the handoff; the auditor is next.
+
+  1. A confirmation drawn in place of the Working timer row got the Enter. That busy row used to be left out of the commit check. Now the Observatory sends ptyd the row's shape: its exact text, with only the spinner frame, the word after it, the times and the counters free to change. At the moment
+     of the Enter, ptyd requires the row to still match that shape. A ticking timer passes; "Apply these changes? [y/n]" in its place is refused and nothing is written.
+  2. A hard limit banner that also said "(100% used)" was thrown away as a status line. A row now only counts as status if it reports an amount and has no sign the quota is gone ("hit", "reached", "try again at", "100% used" and similar). That banner gives "resets at 19:35" again. "18% left" and
+     "80% used" still count as status, and still don't hide a banner below them, including on a 49-column pane.
+
+  The test for finding 1 runs the auditor's own setup end to end: ptyd's real session and screen renderer, the Observatory's commit check, and only the terminal backend faked. It covers the ticking timer, the confirmation in place of the timer row, and a menu drawn over other rows.
+
+  Tests:
+  - This card's 170 tests and the related suites (1,897) pass.
+  - The pty_terminal gate passed (205) and the observatory gate passed (9,792).
+  - The root gate still needs the suite stopped: python3 -m pytest -q tests. No file it covers changed.
+
+  Still needs you: ptyd gets these checks only when it restarts, which ends every open pane; until then the engine presses no recovery Enter. The 24-row limit on following a quoted value in common/redact.py remains a separate follow-up.
+
+✻ Brewed for 10m 34s · done 5:29 PM
+
+❯ Your turn on coding session 2026-11-28_0002 (coder). Run /home/user/Projects/agent_observatory/train_runs/2026-11-28_0002/bin/coder status to see new log entries, do your part in /home/user/Projects/agent_observatory/.train-worktrees/2026-11-28_0002, then log your result with
+  /home/user/Projects/agent_observatory/train_runs/2026-11-28_0002/bin/coder.
+
+⏺ Bash(/home/user/Projects/agent_observatory/train_runs/2026-11-28_0002/bin/coder status 2>&1 | sed -n '/--- recent log ---/,$p' | awk '/Audit pass 6/{f=1} f' | cu…)
+  ⎿  [2026-11-28T17:31:44+02:00] Auditor (auditor): Audit pass 6, commit 40e4ca5. The worktree is clean and git diff --check 9e47570..HEAD passed. System Python ran all five changed test files and related suites, with 1,312 Observatory tests and 22 PTY tests passing. The services-down canonical
+      invocations were unavailable with the active suite: python3 -m pytest pty_terminal/tests -q, cd agent_observatory && python3 -m pytest -q, and python3 -m pytest -q tests. The fallback included test_popup_guard_live_box.py, test_send_gate_finish_own_send.py, test_rig_ledger_seam_parity.py,
+      test_b_enhancements.py and test_line_guard.py. Both tests added for the previous findings passed.
+     … +13 lines (ctrl+o to expand)
+
+✽ Nebulizing… (6s · ↓ 297 tokens · thinking with xhigh effort)
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⏵⏵ bypass permissions on (shift+tab to cycle) · esc to interrupt                                                                                                                                                                                                                   1% until auto-compact

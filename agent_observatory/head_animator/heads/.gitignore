@@ -1,0 +1,7 @@
+# Voice reference clips are LOCAL and never committed — they are somebody's voice, they are
+# big, and the real seeds are exported per-box by the operator. See ../tts/README.md.
+# (voice.json IS committed — per-head generation defaults are config.)
+*/voice/*.wav
+*/voice/*.mp3
+*/voice/*.flac
+*/voice/SOURCE.txt

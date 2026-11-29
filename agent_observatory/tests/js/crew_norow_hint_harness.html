@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<!-- Behavioural harness for the drawer's "no prompt boxes" hint (static/crew_prompt_boxes.js).
+     Supervisor defect: applyScope tested !rows[currentPreset] while rows was empty DURING the
+     fetch, so S5 (which HAS boxes) flashed a false "no boxes" line for ~26ms, stayed visible on a
+     slow fetch, and sat under a failed load. The hint must appear only after a SUCCESSFUL load
+     shows the preset has no row; a failed load shows only the failure line. -->
+<meta charset="utf-8">
+<title>crew drawer no-row hint harness</title>
+<style>
+  .cpb-body, .cpb-preset-body { display: none; }
+  .cpb-preset.open > .cpb-preset-body { display: block; }
+  .cpb-presets.scope-active .cpb-preset:not(.active-preset-row) { display: none !important; }
+</style>
+<body>
+<div class="cpb-toolbar">
+  <button id="scope-btn-active" class="cpb-scope-btn active" type="button">Focused</button>
+  <button id="scope-btn-all" class="cpb-scope-btn" type="button">All Presets (S1–S7)</button>
+</div>
+<div id="h1" class="cpb-presets"></div>
+<div id="h2" class="cpb-presets"></div>
+<div id="h3" class="cpb-presets"></div>
+<pre id="results">{"error":"harness did not finish"}</pre>
+
+<script>
+var MODE = "ok";                    // "ok" | "fail" | "slow"
+var GET_CALLS = 0;
+var PRESETS = [];
+for (var n = 1; n <= 7; n++) {
+  PRESETS.push({ code: "S" + n, label: "Preset " + n, engine: "A", order: ["CO"], wired: true,
+                 boxes: [{ slot: "CO", role: "CO", flavour: "", title: "Coder", served_when: "",
+                           body: "BODY S" + n, default: "BUILTIN S" + n, seeded_default: "" }] });
+}
+window.fetch = function (url, opts) {
+  GET_CALLS++;
+  var body = MODE === "fail"
+    ? { ok: false, error: "forced by harness" }
+    : { ok: true, max_chars: 8000, presets: PRESETS };
+  var delay = MODE === "slow" ? 150 : 0;
+  return new Promise(function (res) {
+    setTimeout(function () { res({ ok: true, json: function () { return Promise.resolve(body); } }); }, delay);
+  });
+};
+function tick() { return new Promise(function (r) { setTimeout(r, 0); }); }
+</script>
+
+<script src="../../static/crew_prompt_boxes.js"></script>
+
+<script>
+function hint(host) {
+  var h = host.querySelector(".cpb-norow");
+  return h ? h.textContent : "";
+}
+
+async function main() {
+  var R = {};
+  var editor1 = window.CrewPromptBoxes.mount({ host: document.getElementById("h1") });
+  // 1) NOT LOADED: focused on S5 before any fetch — rows are empty, so no false "no boxes"
+  editor1.setScope("S5", true);
+  await tick();
+  R.notloaded_hint = hint(document.getElementById("h1"));
+
+  // 2) SUCCESS: S5 and S7 have boxes (no hint); R8 and R9 have no row (hint appears)
+  await editor1.load();
+  await tick();
+  R.success_s5_hint = hint(document.getElementById("h1"));
+  editor1.setScope("S7", true);
+  await tick();
+  R.success_s7_hint = hint(document.getElementById("h1"));
+  R.success_s7_open = document.querySelector('#h1 .cpb-preset[data-preset="S7"]').classList.contains("open");
+  editor1.setScope("R8", true);
+  await tick();
+  R.success_r8_hint = hint(document.getElementById("h1"));
+  editor1.setScope("R9", true);
+  await tick();
+  R.success_r9_hint = hint(document.getElementById("h1"));
+  editor1.setScope("S5", true);
+  await tick();
+  R.success_s5_again = hint(document.getElementById("h1"));
+
+  // 3) SLOW FETCH: hint must stay absent while the fetch is in flight
+  MODE = "slow";
+  var editor3 = window.CrewPromptBoxes.mount({ host: document.getElementById("h3") });
+  editor3.setScope("S5", true);
+  var loading = editor3.load();
+  await tick(); await tick();
+  R.during_slow_fetch_hint = hint(document.getElementById("h3"));
+  await loading; await tick();
+  R.after_slow_fetch_hint = hint(document.getElementById("h3"));
+
+  // 4) FAILED LOAD: only the failure line, never the false "no boxes" line
+  MODE = "fail";
+  var editor2 = window.CrewPromptBoxes.mount({ host: document.getElementById("h2") });
+  editor2.setScope("S5", true);
+  await editor2.load();
+  await tick();
+  R.failed_hint = hint(document.getElementById("h2"));
+  R.failed_text = document.getElementById("h2").textContent.trim();
+
+  document.getElementById("results").textContent = JSON.stringify(R, null, 1);
+}
+
+main().catch(function (e) {
+  document.getElementById("results").textContent =
+    JSON.stringify({ error: String(e && e.stack || e) });
+});
+</script>
+</body>
+</html>

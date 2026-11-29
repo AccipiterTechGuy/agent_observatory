@@ -1,0 +1,165 @@
+{
+ "schema": 1,
+ "qualified_on": "2026-10-25",
+ "qualified_by": "the Phase 0 pixel challenge",
+ "qualified_os": [
+  "linux"
+ ],
+ "method": "Each CLI ran in a disposable pane spawned by the run (POST /api/terminal/new) and received, through the ordinary POST /api/pane/{id}/send door, the exact line this table's `line` shape builds: absolute PNG path(s) under ~/.local/share/agent-observatory/attachments plus a caption. The PNG carried a random 6-character code and a coloured shape that existed ONLY in its pixels (random-hex file name, caption never names either; scripts/image_phase0_challenge.py). A row is enabled only when the reply read the code back AND the pane stayed bound to its provider transcript (session_log effective_source=provider, the reply bound to the turn's input_seq).",
+ "evidence_dir": "docs/evidence/image_turns_phase0",
+ "delivery_classes": {
+  "native": "the CLI attached the image to the user message itself",
+  "tool_read": "the agent opened the file with its own read/view tool",
+  "auxiliary": "a side vision model described the image to a text-only model"
+ },
+ "clis": {
+  "claude": {
+   "enabled": true,
+   "labels": [
+    "claude"
+   ],
+   "version": "2.1.306",
+   "model": "Opus 5.5 (Claude Max)",
+   "line": "paths_then_caption",
+   "delivery": "tool_read",
+   "image_only": true,
+   "path_whitespace_ok": true,
+   "permission_prompt": false,
+   "notes": "Read tool, no permission prompt for the store outside its cwd (default permission mode: auto). Two images in one line, a path with a space + non-ASCII, and an image-only line all read the code. 20-IMAGE TEST (graded on the BOUND reply — the chat's latest_reply for the same ledger seq — not the raw transcript): FAILED. Claude read all the images, but when the typed line passes ~800 characters it rewrites the user prompt (the paths become '[Image #1] [Image #2] …' chips), so the reply is permanently parked as no_ledger_user_turn and never reaches the Conversation. 1–4 images (≤690 chars) bind cleanly; 5 (805 chars), 6, 10 and 20 do not. Largest count that passes: 4 — recorded as claude's own gate.",
+   "evidence": "claude.json",
+   "tested_images": 4,
+   "evidence_20": "claude_20.json",
+   "max_images": 4,
+   "evidence_limit": [
+    "claude_4.json",
+    "claude_5.json",
+    "claude_6.json",
+    "claude_10.json"
+   ]
+  },
+  "hermes": {
+   "enabled": true,
+   "labels": [
+    "hermes"
+   ],
+   "version": "0.22.2",
+   "model": "local-qwen strata-qwen38 (text model)",
+   "line": "caption_then_paths",
+   "delivery": "tool_read",
+   "image_only": false,
+   "path_whitespace_ok": true,
+   "permission_prompt": false,
+   "notes": "Caption FIRST: a leading path is auto-attached, its auxiliary pre-analysis rewrites the user message to '[The user attached an image…]', and the reply is parked (no_ledger_user_turn) so Station could not speak it. With the path trailing, the agent reads it with vision_analyze + python and the turn binds. One image only: the two-image probe was still running on the local model after 6 minutes. A trailing path with a space and non-ASCII characters also read the code (~12 min on the local model). two attempts to send the 20-image line (2,531 chars) through a Hermes pane were submitted by the server (ledger event, composer cleared) but Hermes never showed or answered it (hermes_20_attempt_stalled.json is one of them; the first was sent before Hermes had finished starting, the second on a warmed pane). The test was then dropped by operator ruling, so no larger count is claimed.",
+   "evidence": "hermes.json",
+   "max_images": 1,
+   "tested_images": 1,
+   "evidence_20_skipped": "The 20-image test was not run for hermes. It keeps the one count it was qualified at (1), so its behaviour is unchanged.",
+   "evidence_limit": [
+    "hermes_20_attempt_stalled.json"
+   ]
+  },
+  "qwen": {
+   "enabled": true,
+   "labels": [
+    "qwen"
+   ],
+   "version": "0.26.1",
+   "model": "MiniMax-M3",
+   "line": "paths_then_caption",
+   "delivery": "tool_read",
+   "image_only": false,
+   "path_whitespace_ok": true,
+   "permission_prompt": false,
+   "notes": "Plain path: ReadFile returns the image ([image: jpeg]). The bracketed-paste shape from the research (qwen_bracketed.json) also reads the pixels natively, but Qwen rewrites the path to @…/clipboard-<ts>.png in its transcript, so the pane fell to the screen lane (ledger_bind:unbindable) — rejected. 20-image test: PASS — the bound reply lists all 20 codes.",
+   "evidence": "qwen.json",
+   "tested_images": 20,
+   "evidence_20": "qwen_20.json"
+  },
+  "codex": {
+   "enabled": true,
+   "labels": [
+    "codex"
+   ],
+   "version": "0.164.0",
+   "model": "GPT-6.1-Sol high",
+   "line": "paths_then_caption",
+   "delivery": "tool_read",
+   "image_only": false,
+   "path_whitespace_ok": true,
+   "permission_prompt": false,
+   "notes": "'Viewed image' (view_image tool). One image tested. A path with a space and non-ASCII characters also read the code. 20-IMAGE TEST: FAILED — the ~2,500-char line collapses in Codex's composer to '[Pasted Content 1024 chars]' blocks and is not submitted (submitted:false, composer unreadable, no session echo). Largest count that passes: 6 images (a 920-char line, one clean observatory_sendbox event, all 6 codes read); 7 (1,035 chars) and 8 (1,150) collapse and fail. The limit is really the composer's ~1,000-char paste threshold, measured with 115-char image paths; it is kept as this CLI's own gate.",
+   "evidence": "codex.json",
+   "tested_images": 6,
+   "max_images": 6,
+   "evidence_20": "codex_20.json",
+   "evidence_limit": [
+    "codex_6.json",
+    "codex_7.json",
+    "codex_8.json"
+   ]
+  },
+  "agy": {
+   "enabled": true,
+   "labels": [
+    "antigravity",
+    "agy"
+   ],
+   "version": "1.4.7",
+   "model": "Gemini 3.8 Flash (High)",
+   "line": "paths_then_caption",
+   "delivery": "tool_read",
+   "image_only": false,
+   "path_whitespace_ok": true,
+   "permission_prompt": false,
+   "notes": "'Explored 1 file' (read_file). One image tested. A path with a space and non-ASCII characters also read the code. 20-image test: PASS — the bound reply lists all 20 codes.",
+   "evidence": "agy.json",
+   "tested_images": 20,
+   "evidence_20": "agy_20.json"
+  },
+  "opencode": {
+   "enabled": true,
+   "labels": [
+    "opencode"
+   ],
+   "version": "1.19.3",
+   "model": "MiniMax-M3",
+   "line": "paths_then_caption",
+   "delivery": "tool_read",
+   "image_only": false,
+   "path_whitespace_ok": true,
+   "permission_prompt": false,
+   "notes": "'→ Read ~/.local/share/…png'. One image tested. A path with a space and non-ASCII characters also read the code. 20-image test: PASS — the bound reply lists all 20 codes.",
+   "evidence": "opencode.json",
+   "tested_images": 20,
+   "evidence_20": "opencode_20.json"
+  },
+  "grok": {
+   "enabled": true,
+   "labels": [
+    "grok"
+   ],
+   "version": "1.0.70",
+   "model": "Grok (operator config)",
+   "line": "paths_then_caption",
+   "delivery": "tool_read",
+   "image_only": false,
+   "path_whitespace_ok": true,
+   "permission_prompt": false,
+   "notes": "'Explored <file>.png'. Both image turns read the code; the first (right after the trust prompt) was parked no_ledger_user_turn, the second bound — a plain text turn in between bound too, so the parking is the first-turn quirk, not the image. A path with a space and non-ASCII characters also read the code. 20-image test: PASS — the bound reply lists all 20 codes.",
+   "evidence": "grok.json",
+   "tested_images": 20,
+   "evidence_20": "grok_20.json"
+  },
+  "kimi": {
+   "enabled": false,
+   "labels": [
+    "kimi"
+   ],
+   "version": "2.0.2",
+   "model": "K2.7 Code Highspeed",
+   "reason": "unproven — during qualification kimi refused every turn (“Stored token for kimi-code was rejected; re-login required”), so it never read the image",
+   "evidence": "kimi.json"
+  }
+ },
+ "method_20": "20-image test: per CLI, a disposable pane, 20 pixel-challenge PNGs each with its own code, ONE /send with attachment_ids and a caption asking for every code (scripts/image_twenty_proof.py). Pass = the BOUND reply (the chat's latest_reply for that turn, not the raw transcript) lists all 20 codes AND the turn is one clean observatory_sendbox event with mixed False. A CLI that fails carries its own max_images (the largest count that passed) with evidence; no other per-agent count exists."
+}

@@ -1,0 +1,10 @@
+
+     + Thought: 3ms
+
+     </mm:think>
+
+  ┃
+
+     + Thought: 4ms                                                                                                                                                                                                                                                 1% us d
+     ▣  Build · MiniMax-M3 · 2.5s                                                                                                                                                                                                                                   LSPs are disabled
+     Created snake.py — pure stdlib (curses), zero deps. Run with python3 snake.py. Arrow keys or WASD to move, q to quit.

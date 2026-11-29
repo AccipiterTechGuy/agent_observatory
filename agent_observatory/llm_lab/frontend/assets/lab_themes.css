@@ -1,0 +1,261 @@
+/*
++==============================================================================+
+|           LLM LAB V2 — LEFT-ALIGNED CHAT & 4-THEME COLOR MODULE              |
+|                             css/lab_themes.css                               |
++==============================================================================+
+|  Target Production Path: llm_lab/frontend/assets/lab_themes.css              |
+|                                                                              |
+|  1. Left-Aligns BOTH User (.msg.user) and Local LLM (.msg.assistant) turns   |
+|     across the full-width #transcript stage so the operator's eyes never     |
+|     jump right-to-left across a 1600px screen.                               |
+|  2. Injects pure-CSS role headers (::before -> "USER" / "LOCAL LLM") so      |
+|     streaming `asstEl.textContent = acc` in lab.js never clobbers the badge. |
+|  3. Provides 4 swappable User + Local LLM writing color themes:       |
+|       - Theme 1: cyber-cyan     (Soft blue-grey / Warm grey)   |
+|       - Theme 2: emerald-amber  (Warm grey / Soft sage-grey) |
+|       - Theme 3: violet-rose    (Soft rose-grey / Lavender-grey)    |
++==============================================================================+
+*/
+
+/* ==================== 1. THEME SWITCHER PILL BAR (.main-head) ==================== */
+.theme-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.18rem;
+  border-radius: 999px;
+  background: rgba(8, 11, 16, 0.82);
+  border: 1px solid var(--line);
+}
+.theme-lbl {
+  font-family: var(--mono);
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--fg-muted);
+  padding: 0 0.42rem 0 0.5rem;
+}
+.theme-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.2rem 0.58rem;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--fg-dim);
+  font-family: var(--mono);
+  font-size: 0.69rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.theme-btn:hover {
+  color: var(--fg);
+  background: rgba(255, 255, 255, 0.05);
+}
+.theme-btn.active {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.28);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+}
+
+.theme-swatch {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.theme-swatch i {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+.theme-btn[data-theme="cyber-cyan"] .sw-user { background: #5aa6ff; }
+.theme-btn[data-theme="cyber-cyan"] .sw-llm  { background: #33d6ff; }
+
+.theme-btn[data-theme="emerald-amber"] .sw-user { background: #ffb454; }
+.theme-btn[data-theme="emerald-amber"] .sw-llm  { background: #38d99a; }
+
+.theme-btn[data-theme="violet-rose"] .sw-user { background: #ff7eb6; }
+.theme-btn[data-theme="violet-rose"] .sw-llm  { background: #b388ff; }
+
+
+/* ==================== 2. LEFT-ALIGNED TURN GEOMETRY & 4 THEMES ==================== */
+/*
+ * Original themed box backgrounds, borders, left accent bars, and thinking vibe
+ * are preserved while ALL written text (--user-text, --llm-text, --think-fg)
+ * is Pure White (#ffffff) for maximum readability.
+ * Theme 4 ("neutral") provides a completely neutral monochrome charcoal/slate
+ * box background with Pure White (#ffffff) text.
+ */
+body[data-chat-theme="cyber-cyan"],
+body:not([data-chat-theme]) {
+  --user-bg: linear-gradient(90deg, rgba(24, 54, 118, 0.36) 0%, rgba(13, 27, 58, 0.22) 100%);
+  --user-border: rgba(90, 166, 255, 0.36);
+  --user-accent: #5aa6ff;
+  --user-text: #ffffff;
+  --user-badge-fg: #ffffff;
+  --user-badge-bg: rgba(90, 166, 255, 0.24);
+
+  --llm-bg: linear-gradient(90deg, rgba(12, 36, 52, 0.80) 0%, rgba(9, 20, 32, 0.88) 100%);
+  --llm-border: rgba(51, 214, 255, 0.30);
+  --llm-accent: #33d6ff;
+  --llm-text: #ffffff;
+  --llm-badge-fg: #ffffff;
+  --llm-badge-bg: rgba(51, 214, 255, 0.20);
+
+  --think-fg: #ffffff;
+  --think-bg: #061018;
+  --think-border: rgba(51, 214, 255, 0.28);
+  --think-card-border: rgba(51, 214, 255, 0.32);
+  --think-head-bg: linear-gradient(90deg, rgba(14, 34, 52, 0.95) 0%, rgba(11, 19, 30, 0.95) 100%);
+  --think-dot: #33d6ff;
+  --think-pill-fg: #ffffff;
+  --think-pill-bg: rgba(51, 214, 255, 0.18);
+  --think-pill-border: rgba(51, 214, 255, 0.34);
+  --think-btn-bg: linear-gradient(180deg, rgba(24, 96, 138, 0.5) 0%, rgba(15, 56, 84, 0.7) 100%);
+  --think-btn-border: rgba(51, 214, 255, 0.55);
+}
+
+body[data-chat-theme="emerald-amber"] {
+  --user-bg: linear-gradient(90deg, rgba(96, 58, 12, 0.34) 0%, rgba(38, 24, 8, 0.22) 100%);
+  --user-border: rgba(255, 180, 84, 0.38);
+  --user-accent: #ffb454;
+  --user-text: #ffffff;
+  --user-badge-fg: #ffffff;
+  --user-badge-bg: rgba(255, 180, 84, 0.22);
+
+  --llm-bg: linear-gradient(90deg, rgba(11, 44, 32, 0.80) 0%, rgba(8, 22, 17, 0.88) 100%);
+  --llm-border: rgba(56, 217, 154, 0.34);
+  --llm-accent: #38d99a;
+  --llm-text: #ffffff;
+  --llm-badge-fg: #ffffff;
+  --llm-badge-bg: rgba(56, 217, 154, 0.20);
+
+  --think-fg: #ffffff;
+  --think-bg: #05110c;
+  --think-border: rgba(56, 217, 154, 0.28);
+  --think-card-border: rgba(56, 217, 154, 0.34);
+  --think-head-bg: linear-gradient(90deg, rgba(14, 40, 30, 0.95) 0%, rgba(10, 22, 18, 0.95) 100%);
+  --think-dot: #38d99a;
+  --think-pill-fg: #ffffff;
+  --think-pill-bg: rgba(56, 217, 154, 0.18);
+  --think-pill-border: rgba(56, 217, 154, 0.34);
+  --think-btn-bg: linear-gradient(180deg, rgba(36, 118, 86, 0.5) 0%, rgba(20, 66, 48, 0.7) 100%);
+  --think-btn-border: rgba(56, 217, 154, 0.55);
+}
+
+body[data-chat-theme="violet-rose"] {
+  --user-bg: linear-gradient(90deg, rgba(96, 24, 64, 0.34) 0%, rgba(38, 12, 28, 0.22) 100%);
+  --user-border: rgba(255, 126, 182, 0.38);
+  --user-accent: #ff7eb6;
+  --user-text: #ffffff;
+  --user-badge-fg: #ffffff;
+  --user-badge-bg: rgba(255, 126, 182, 0.22);
+
+  --llm-bg: linear-gradient(90deg, rgba(38, 22, 74, 0.80) 0%, rgba(16, 12, 32, 0.88) 100%);
+  --llm-border: rgba(179, 136, 255, 0.36);
+  --llm-accent: #b388ff;
+  --llm-text: #ffffff;
+  --llm-badge-fg: #ffffff;
+  --llm-badge-bg: rgba(179, 136, 255, 0.22);
+
+  --think-fg: #ffffff;
+  --think-bg: #0a0614;
+  --think-border: rgba(201, 139, 255, 0.30);
+  --think-card-border: rgba(201, 139, 255, 0.36);
+  --think-head-bg: linear-gradient(90deg, rgba(38, 22, 68, 0.95) 0%, rgba(18, 12, 34, 0.95) 100%);
+  --think-dot: #c98bff;
+  --think-pill-fg: #ffffff;
+  --think-pill-bg: rgba(179, 136, 255, 0.18);
+  --think-pill-border: rgba(179, 136, 255, 0.36);
+  --think-btn-bg: linear-gradient(180deg, rgba(92, 48, 156, 0.5) 0%, rgba(48, 24, 88, 0.7) 100%);
+  --think-btn-border: rgba(201, 139, 255, 0.55);
+}
+
+/* Theme 4 ("neutral"): Most neutral, understated monochrome slate/graphite + Pure White text */
+body[data-chat-theme="neutral"] {
+  --user-bg: linear-gradient(90deg, rgba(34, 40, 52, 0.62) 0%, rgba(20, 24, 32, 0.45) 100%);
+  --user-border: rgba(148, 163, 184, 0.30);
+  --user-accent: #94a3b8;
+  --user-text: #ffffff;
+  --user-badge-fg: #ffffff;
+  --user-badge-bg: rgba(148, 163, 184, 0.22);
+
+  --llm-bg: linear-gradient(90deg, rgba(18, 22, 30, 0.88) 0%, rgba(12, 15, 21, 0.92) 100%);
+  --llm-border: rgba(100, 116, 139, 0.30);
+  --llm-accent: #64748b;
+  --llm-text: #ffffff;
+  --llm-badge-fg: #ffffff;
+  --llm-badge-bg: rgba(100, 116, 139, 0.22);
+
+  --think-fg: #ffffff;
+  --think-bg: #090c11;
+  --think-border: rgba(148, 163, 184, 0.26);
+  --think-card-border: rgba(148, 163, 184, 0.28);
+  --think-head-bg: linear-gradient(90deg, rgba(24, 29, 38, 0.95) 0%, rgba(15, 19, 26, 0.95) 100%);
+  --think-dot: #94a3b8;
+  --think-pill-fg: #ffffff;
+  --think-pill-bg: rgba(148, 163, 184, 0.16);
+  --think-pill-border: rgba(148, 163, 184, 0.32);
+  --think-btn-bg: linear-gradient(180deg, rgba(71, 85, 105, 0.5) 0%, rgba(30, 41, 59, 0.7) 100%);
+  --think-btn-border: rgba(148, 163, 184, 0.50);
+}
+.theme-btn[data-theme="neutral"] .sw-user { background: #94a3b8; }
+.theme-btn[data-theme="neutral"] .sw-llm  { background: #64748b; }
+
+/* Both User and Local LLM messages sit on the left side across the wide stage */
+.msg.user,
+.msg.assistant {
+  align-self: flex-start;
+  width: 100%;
+  max-width: 100%;
+  padding: 0.75rem 1.15rem 0.82rem;
+  border-radius: 10px;
+  border-top-left-radius: 4px;
+  border-bottom-left-radius: 4px;
+}
+
+.msg.user {
+  background: var(--user-bg);
+  border: 1px solid var(--user-border);
+  border-left: 4px solid var(--user-accent);
+  color: var(--user-text);
+}
+
+.msg.assistant {
+  background: var(--llm-bg);
+  border: 1px solid var(--llm-border);
+  border-left: 4px solid var(--llm-accent);
+  color: var(--llm-text);
+}
+
+/* Pure-CSS Role Header Badges (safe during streaming textContent updates) */
+.msg.user::before,
+.msg.assistant::before {
+  display: block;
+  width: fit-content;
+  font-family: var(--mono);
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.06rem 0.44rem;
+  border-radius: 4px;
+  margin-bottom: 0.38rem;
+}
+
+.msg.user::before {
+  content: "USER";
+  color: var(--user-badge-fg);
+  background: var(--user-badge-bg);
+}
+
+.msg.assistant::before {
+  content: "LLM";
+  color: var(--llm-badge-fg);
+  background: var(--llm-badge-bg);
+}

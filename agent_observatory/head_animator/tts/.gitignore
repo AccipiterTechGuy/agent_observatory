@@ -1,0 +1,18 @@
+# The repo gets CODE + DOCS only. Never weights, venvs, or audio.
+# (No trailing comments on pattern lines — git would treat the "#..." as part of the pattern.)
+
+# server pid + log
+.run/
+# if anyone ignores the advice and puts the venv in here
+.venv/
+# scratch generations
+out/
+# eval WAVs + raw per-generation results — the tables in docs/ are the product, not these
+eval/runs/
+
+*.wav
+*.flac
+*.mp3
+*.pt
+*.safetensors
+*.onnx

@@ -1,0 +1,316 @@
+<!doctype html>
+<!--
++==============================================================================+
+|                        AGENT OBSERVATORY — LLM LAB V2                        |
+|                     Modular workbench shell served at /lab                   |
++==============================================================================+
+|  MODULE FILE MAP (frontend/assets/, each loaded ONCE by this shell):        |
+|    assets/lab_base.css        — tokens, app/sidebar frame, scroll areas     |
+|    assets/lab_components.css  — controls, cards, telemetry, chat stage      |
+|    assets/lab_themes.css      — 4 palettes, left-aligned roles, badges      |
+|    assets/lab_themes.js       — theme controller (window.LabThemes)         |
+|    assets/lab_telemetry.js    — VRAM gauge / pills / think badge helpers    |
+|    assets/lab.js              — production lifecycle + SSE chat controller  |
+|    assets/lab.css             — compatibility @import shim (legacy refs)    |
++------------------------------------------------------------------------------+
+|  +------------------------+-----------------------------------------------+  |
+|  | 320px OBSIDIAN SIDEBAR | 1600px FULL-WIDTH CHAT WORKBENCH (.main)      |  |
+|  |------------------------|-----------------------------------------------|  |
+|  | <- [Logo] Observatory  | Top Header (.main-head)                       |  |
+|  | LLM Lab   [● READY]    |   Chat · [Theme Cyan|Emerald|Violet|Neutral] |  |
+|  | [+ New chat Ctrl+N]    |-----------------------------------------------|  |
+|  | RECENT CHATS (<=22vh)  |   #transcript (Full-Width Left-Aligned Chat)  |  |
+|  |------------------------|   +---------------------------------------+   |  |
+|  | [v] Model & server     |   | || USER  (left-aligned, themed)      |   |  |
+|  |   Dynamic Model Select |   | || LLM   (left-aligned, themed)      |   |  |
+|  |   [▶ Start] [■ Stop]   |-----------------------------------------------|  |
+|  |   [⇄ Switch] [● Think] |   #metrics (prompt/completion/ttft/total)     |  |
+|  |   VRAM Gauge Bar       |   [v] LLM thinking (.think-card Console)      |  |
+|  |   2x3 Telemetry Bento  |   Unified Glass Composer Dock (#chat-form)    |  |
+|  | [>] Model spec         |                                               |  |
+|  | [>] System prompt      |                                               |  |
+|  | [>] Sampling           |                                               |  |
+|  | [>] Preset prompts     |                                               |  |
+|  +------------------------+-----------------------------------------------+  |
++==============================================================================+
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LLM Lab — agent observatory</title>
+  <!-- ?v= is a cache-buster: bump it whenever the CSS/JS modules change, otherwise browsers
+       keep serving stale copies and layout/theme fixes look like they never landed. -->
+  <link rel="stylesheet" href="/lab/assets/lab_base.css?v=6" />
+  <link rel="stylesheet" href="/lab/assets/lab_components.css?v=6" />
+  <link rel="stylesheet" href="/lab/assets/lab_themes.css?v=6" />
+</head>
+<body data-chat-theme="cyber-cyan">
+  <div class="app">
+
+    <!-- ============================ SIDEBAR ============================ -->
+    <aside class="sidebar">
+      <div class="sb-top-header">
+        <a class="sb-back" href="/">
+          <span class="sb-back-arrow">&larr;</span>
+          <img src="/static/holo-army.png" alt="Agent Observatory Logo" class="sb-back-logo" />
+          <span class="sb-back-title">Agent Observatory</span>
+        </a>
+        <div class="sb-brand">
+          <div class="sb-title-group">
+            <span class="sb-name">LLM Lab</span>
+            <span class="sb-sub">LOCAL INFERENCE CONTROL</span>
+          </div>
+          <span id="pulse" class="pulse offline" title="lab server status">
+            <span class="dot"></span><span id="pulse-label">offline</span>
+          </span>
+        </div>
+
+        <button id="btn-new" class="new-chat" type="button"
+                title="New chat. A normal browser tab keeps Ctrl+N for itself and opens a new window; an app window passes it to this page.">
+          <span class="nc-plus">+</span> New chat
+          <kbd class="nc-kbd">Ctrl+N</kbd>
+        </button>
+      </div>
+
+      <div class="sb-recents">
+        <div class="sb-label">
+          <span>Recent chats</span>
+          <span id="recents-count" class="sb-count">0</span>
+        </div>
+        <div id="recents" class="recents"><div class="empty">no chats yet</div></div>
+      </div>
+
+      <div class="sb-controls">
+        <!-- Model & server -->
+        <section class="card card-elevated">
+          <div class="card-head collapsible open" data-target="server-body">
+            <span class="ch-icon">&#9881;</span>
+            <span>Model &amp; server</span>
+            <span class="caret">&#9656;</span>
+          </div>
+          <div id="server-body" class="card-body">
+            <div class="lbl-row">
+              <label class="lbl" for="model-select">Model</label>
+              <span id="model-engine-pill" class="engine-pill hidden"></span>
+            </div>
+            <select id="model-select" class="input select-upgraded"></select>
+            <div id="model-meta-name" class="model-meta-name"></div>
+            <div id="model-meta" class="model-meta"></div>
+
+            <!-- Engine Action Deck -->
+            <div class="action-deck">
+              <div class="btn-row">
+                <button id="btn-start" class="btn primary" type="button">
+                  <span class="btn-ico">&#9654;</span> Start
+                </button>
+                <button id="btn-stop" class="btn btn-stop-danger" type="button" disabled>
+                  <span class="btn-ico">&#9632;</span> Stop
+                </button>
+              </div>
+              <div class="btn-row">
+                <button id="btn-switch" class="btn wide" type="button" disabled>
+                  <span class="btn-ico">&#8644;</span> Switch to selected
+                </button>
+                <!-- Model THINKING toggle (shared with HoloChat) -->
+                <button id="btn-think" class="btn wide btn-think-toggle" type="button" disabled
+                        title="Model reasoning — relaunches the loaded model (~1s) so HoloChat replies with/without thinking">
+                  <span class="think-led"></span>
+                  Thinking: <span id="think-state">&mdash;</span>
+                </button>
+              </div>
+            </div>
+
+            <div id="op-status" class="op-status"></div>
+
+            <!-- Visual GPU VRAM Telemetry Bar -->
+            <div class="vram-meter-card">
+              <div class="vram-meter-head">
+                <span class="vram-title">VRAM FREE</span>
+                <span id="st-vram" class="vram-readout">&mdash;</span>
+              </div>
+              <div class="vram-track" title="Free vs Allocated GPU VRAM (MiB)">
+                <div id="vram-bar-used" class="vram-fill-used" style="width: 0%"></div>
+                <div id="vram-bar-req" class="vram-fill-req" style="width: 0%"></div>
+              </div>
+              <div class="vram-Sublegend">
+                <span id="vram-fit-status" class="vram-fit-badge">Checking GPU allocation...</span>
+                <span id="vram-req-label" class="vram-req-text">Req: &mdash;</span>
+              </div>
+            </div>
+
+            <!-- 2x3 Bento Server Status Grid (preserves #st-server, #st-ready, #st-model, #st-port, #st-pid) -->
+            <div class="grid mini bento-telemetry">
+              <div class="bento-cell">
+                <div class="grid-k">Server</div>
+                <div class="grid-v"><span id="st-server" class="badge muted">unknown</span></div>
+              </div>
+              <div class="bento-cell">
+                <div class="grid-k">Ready</div>
+                <div class="grid-v"><span id="st-ready" class="badge muted">&mdash;</span></div>
+              </div>
+              <div class="bento-cell">
+                <div class="grid-k">Port</div>
+                <div class="grid-v"><code id="st-port">&mdash;</code></div>
+              </div>
+              <div class="bento-cell">
+                <div class="grid-k">PID</div>
+                <div class="grid-v"><code id="st-pid">&mdash;</code></div>
+              </div>
+              <div class="bento-cell bento-wide">
+                <div class="grid-k">Active</div>
+                <div class="grid-v"><code id="st-model">&mdash;</code></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Model spec (registry settings) -->
+        <section class="card">
+          <div class="card-head collapsible" data-target="spec-body">
+            <span class="ch-icon">&#9874;</span>
+            <span>Model spec</span>
+            <span id="spec-summary" class="badge muted">select a model</span>
+            <span class="caret">&#9656;</span>
+          </div>
+          <div id="spec-body" class="card-body hidden">
+            <p class="hint">Edits write to <code>llm_lab_registry.yaml</code>;
+            runtime fields apply on the next start of this model.</p>
+            <div id="spec-fields" class="spec-fields"></div>
+            <div class="btn-row"><button id="btn-spec-save" class="btn primary" type="button">Save spec</button></div>
+            <div id="spec-status" class="op-status"></div>
+          </div>
+        </section>
+
+        <!-- System prompt -->
+        <section class="card">
+          <div class="card-head collapsible" data-target="sys-body">
+            <span class="ch-icon">&#9998;</span>
+            <span>System prompt</span>
+            <span class="caret">&#9656;</span>
+          </div>
+          <div id="sys-body" class="card-body hidden">
+            <textarea id="sys-text" class="input mono" rows="4"
+              placeholder="Leave blank for the default; clear to send none."></textarea>
+            <p class="hint">Sent as <code>messages[0]</code> on every request.</p>
+          </div>
+        </section>
+
+        <!-- Sampling -->
+        <section class="card">
+          <div class="card-head collapsible" data-target="samp-body">
+            <span class="ch-icon">&#8767;</span>
+            <span>Sampling</span>
+            <span id="samp-summary-pill" class="badge muted">T 0.70 · P 0.95 · 4096</span>
+            <span class="caret">&#9656;</span>
+          </div>
+          <div id="samp-body" class="card-body hidden">
+            <label class="lbl">Temperature <span id="lbl-temp" class="val-pill">0.70</span></label>
+            <input id="inp-temp" class="range" type="range" min="0" max="1.5" step="0.05" value="0.7" />
+            <label class="lbl">Top-p <span id="lbl-topp" class="val-pill">0.95</span></label>
+            <input id="inp-topp" class="range" type="range" min="0.1" max="1" step="0.05" value="0.95" />
+            <label class="lbl">Max tokens</label>
+            <input id="inp-maxtok" class="input mono" type="number" min="64" max="32768" step="64" value="4096" />
+          </div>
+        </section>
+
+        <!-- Preset prompts -->
+        <section class="card">
+          <div class="card-head collapsible" data-target="presets-body">
+            <span class="ch-icon">&#9733;</span>
+            <span>Preset prompts</span>
+            <span class="caret">&#9656;</span>
+          </div>
+          <div id="presets-body" class="card-body hidden">
+            <div id="presets" class="presets"></div>
+          </div>
+        </section>
+      </div>
+    </aside>
+
+    <!-- ============================== MAIN ============================== -->
+    <main class="main">
+      <!-- Top Chat Header: Chat title only on the left; theme switcher + hidden session badge on the right -->
+      <div class="main-head">
+        <div class="mh-left">
+          <span class="mh-title">Chat</span>
+        </div>
+        <div class="mh-right">
+          <!-- 4 swappable USER + LLM box themes -->
+          <div id="theme-switcher" class="theme-switcher" role="group" aria-label="Chat color theme">
+            <span class="theme-lbl">Theme</span>
+            <button type="button" class="theme-btn active" data-theme="cyber-cyan" aria-pressed="true" title="Sapphire &amp; Ocean-Teal boxes with Pure White text">
+              <span class="theme-swatch"><i class="sw-user"></i><i class="sw-llm"></i></span>
+              <span>Cyan</span>
+            </button>
+            <button type="button" class="theme-btn" data-theme="emerald-amber" aria-pressed="false" title="Bronze-Amber &amp; Deep Emerald boxes with Pure White text">
+              <span class="theme-swatch"><i class="sw-user"></i><i class="sw-llm"></i></span>
+              <span>Emerald</span>
+            </button>
+            <button type="button" class="theme-btn" data-theme="violet-rose" aria-pressed="false" title="Plum-Rose &amp; Amethyst-Violet boxes with Pure White text">
+              <span class="theme-swatch"><i class="sw-user"></i><i class="sw-llm"></i></span>
+              <span>Violet</span>
+            </button>
+            <button type="button" class="theme-btn" data-theme="neutral" aria-pressed="false" title="Monochrome Charcoal-Slate &amp; Graphite boxes with Pure White text">
+              <span class="theme-swatch"><i class="sw-user"></i><i class="sw-llm"></i></span>
+              <span>Neutral</span>
+            </button>
+          </div>
+          <!-- lab.js writes the raw session id here; .session-badge hides it from the header -->
+          <span id="session-id" class="badge session-badge hidden">no session</span>
+        </div>
+      </div>
+
+      <!-- Dedicated full-width middle chat stage (#transcript) -->
+      <div class="chat-stage-wrap">
+        <div id="transcript" class="transcript">
+          <div class="empty">Start a model, then send a message.</div>
+        </div>
+      </div>
+
+      <!-- Bottom workbench dock (metrics + LLM thinking console + composer) -->
+      <div class="workbench-dock">
+        <div id="metrics" class="metrics hidden"></div>
+
+        <section class="card think-card">
+          <div class="card-head collapsible" data-target="think-body">
+            <span class="think-pulse-dot"></span>
+            <span class="think-title">LLM thinking</span>
+            <span id="think-char-badge" class="think-meta-pill">trace idle</span>
+            <span class="caret">&#9656;</span>
+          </div>
+          <div id="think-body" class="card-body hidden">
+            <div class="think-toolbar">
+              <span class="think-toolbar-label">STREAMING REASONING BUFFER (<code>&lt;think&gt;</code>)</span>
+              <button id="btn-think-clear" class="btn small" type="button">Clear</button>
+            </div>
+            <div id="thinking" class="thinking"></div>
+          </div>
+        </section>
+
+        <form id="chat-form" class="composer">
+          <div class="composer-box">
+            <textarea id="chat-input" class="input composer-textarea" rows="2"
+              placeholder="Type a message (Enter sends, Shift+Enter newline)…" disabled></textarea>
+            <div class="composer-actions">
+              <div class="composer-hints">
+                <span id="composer-state-pill" class="composer-pill offline">Engine Stopped</span>
+                <span class="composer-kbd-hint"><kbd>Enter</kbd> send &middot; <kbd>Shift+Enter</kbd> newline</span>
+              </div>
+              <button id="btn-send" class="btn primary btn-send-docked" type="submit" disabled>
+                <span>Send</span>
+                <span class="send-arrow">&crarr;</span>
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </main>
+
+  </div>
+  <!-- Load order: markup exists first, then themes -> telemetry -> production controller. -->
+  <script src="/lab/assets/lab_themes.js?v=6"></script>
+  <script src="/lab/assets/lab_telemetry.js?v=6"></script>
+  <script src="/lab/assets/lab.js?v=6"></script>
+</body>
+</html>

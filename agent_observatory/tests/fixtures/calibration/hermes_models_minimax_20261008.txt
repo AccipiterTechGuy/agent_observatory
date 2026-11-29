@@ -1,0 +1,11 @@
+╭─ ⚙ Model Picker — MiniMax (minimax.io) ───────────╮
+│                                                   │
+│ Select a model (3 available) — type to filter     │
+│                                                   │
+│ ❯ MiniMax-M3                                      │
+│   MiniMax-M2.7                                    │
+│   MiniMax-M2.7-highspeed                          │
+│   ← Back                                          │
+│   Cancel                                          │
+│                                                   │
+╰───────────────────────────────────────────────────╯

@@ -1,0 +1,7 @@
+────────────────────────────────
+  ❯ Composer 2.5          Cursor latest coding model
+    Grok Build (current)  Best for advanced coding tasks
+────────────────────────────────
+╭─ composer ─╮
+│ ❯ /model <model> [effort] │
+╰───────────╯

@@ -1,0 +1,16 @@
+{
+  "name": "Placeholder 2",
+  "slug": "placeholder-2",
+  "created": "2026-07-02",
+  "model": "model.glb",
+  "sleeping": "sleeping.glb",
+  "preview": "preview.png",
+  "tongue_color": null,
+  "default_status": "idle",
+  "voice": {
+    "engine": "",
+    "id": ""
+  },
+  "placeholder": true,
+  "notes": "Drop a preview image, default head file, and sleeping head file here, then swap this placeholder into the CLI or Local-LLM leading head."
+}

@@ -1,0 +1,46 @@
+{
+ "opencode_chat_session.txt": [
+  "❯ user",
+  "In exactly two sentences, explain what a binary search is and its time complexity. Do not create or edit any files. Just answer in chat.",
+  "",
+  "● assistant",
+  "A binary search is an algorithm that finds a target value in a sorted array by repeatedly dividing the search interval in half, comparing the middle element to the target, and discarding the half that cannot contain it. It runs in O(log n) time complexity because each comparison eliminates half of the remaining elements.",
+  "",
+  "❯ user",
+  "Now in one sentence, when is binary search NOT applicable?",
+  "",
+  "● assistant",
+  "Binary search is not applicable when the data is unsorted or stored in a structure without efficient random access (such as a linked list), since it relies on ordered, indexable elements.",
+  ""
+ ],
+ "opencode_namespaced_think_tag.txt": [
+  "● assistant",
+  "Created snake.py — pure stdlib (curses), zero deps. Run with python3 snake.py. Arrow keys or WASD to move, q to quit.",
+  ""
+ ],
+ "opencode_repaint_code_fragment.txt": [
+  "● assistant",
+  "Created snake.py — a terminal snake game using curses (no deps). Run with python snake.py, controls: arrows or WASD, q/esc to quit. Speed ramps up every 5 points.",
+  "",
+  "The lighthouse had been abandoned for forty-seven years when Mara inherited it.",
+  "",
+  "She'd never met her great-uncle Emil, but the solicitor's letter was clear: a stone tower on a cliff in northern Maine, a creaking keeper's cottage, and an obligation she hadn't asked for. The roads to get there were half-paved and then not paved at all, the last mile a gravel track that her Civic handled only by gritting its teeth. When she finally killed the engine, the silence hit her like a physical thing — no neighbors, no highway, no hum of anything electrical except the wind through the",
+  ""
+ ],
+ "opencode_session.txt": [
+  "❯ user",
+  "Create a file hello.py with greet(name) that prints Hello, name. Then edit it to also print the length of the name. Then run python3 -m py_compile hello.py to verify.",
+  "",
+  "❯ user",
+  "# Compile hello.py to verify",
+  "",
+  "● assistant",
+  "Done. hello.py compiles cleanly.",
+  ""
+ ],
+ "opencode_todo_panel_leak.txt": [
+  "● assistant",
+  "Done — created guess_game.py (number guessing, 1-100), syntax-checked it, then deleted it. Sandbox is clean.",
+  ""
+ ]
+}

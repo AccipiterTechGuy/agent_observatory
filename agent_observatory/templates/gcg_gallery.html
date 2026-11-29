@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="/static/favicon.png?v={{ asset_v }}">
+  <title>agent observatory — HGC Gallery</title>
+  <link rel="stylesheet" href="/static/app.css?v={{ asset_v }}">
+</head>
+<body class="holo-body">
+  <header class="health">
+    <span class="brand"><img class="logo" src="/static/holo-army.png?v={{ asset_v }}" alt="Holo Army">Agent Observatory<span class="sub">HGC Gallery</span></span>
+    <nav class="nav">
+{% with nav_active = "gcg_gallery" %}{% include "_navbar.html" %}{% endwith %}
+    </nav>
+    <span class="stat">heads <b id="gcg-head-count">0</b></span>
+    <span class="spacer"></span>
+    <span class="stat muted">HologramChat heads and previews</span>
+    <span class="update-pill" id="update-indicator" title="Observatory update status" style="display:none"><span class="update-dot"></span><span class="update-label">Update available</span></span>
+    <button class="btn restart-ui" title="restart the observatory UI service">Restart UI</button>
+  </header>
+
+  <main class="holo-deck gcg-gallery" id="gcg-deck">
+    <div class="empty-note">loading HGC Gallery…</div>
+  </main>
+
+  <!-- voice.js: the head-voice rule (resolveVoicePick) and the server-owned speaking engine
+       (GET /api/heads/voice_settings, the value both Settings surfaces write and the desktop app
+       speaks with). Nothing on this page speaks or listens. -->
+  <script>window.SUITE_SIDECAR_PORT = {{ sidecar_port | default(8178) | int }};</script>
+  <script src="/static/voice.js?v={{ asset_v }}"></script>
+  <script src="/static/app.js?v={{ asset_v }}"></script>
+  <script src="/static/update_pill.js?v={{ asset_v }}"></script>
+  <script>
+    window.Observatory.startGcgGallery({ assetV: "{{ asset_v }}" });
+  </script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+╭─ ⚙ Model Picker — Select Provider ──────────────╮
+│                                                 │
+│ Current: MiniMax-M3 on MiniMax (minimax.io)     │
+│                                                 │
+│   Mixture of Agents (1 model)                   │
+│ ❯ MiniMax (minimax.io) (3 models)  ← current    │
+│   GitHub Copilot (53 models)                    │
+│   Anthropic (17 models)                         │
+│   Cancel                                        │
+│                                                 │
+╰─────────────────────────────────────────────────╯
