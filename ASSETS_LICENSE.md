@@ -18,13 +18,9 @@ The project name, the AccipiterTechGuy name, logos, and product identity.
 
 **Visual and 3D assets — the files shipped in this repository**
 
-> **The test is simple: if a file came with the repository, it is reserved. If you
-> added, imported, generated, or saved it yourself, it is yours.**
->
-> The paths below are where the shipped artwork lives. They are *not* claims over
-> the folders: these directories are also the working area the app writes into, so
-> what matters is whether a given file was distributed here or put there by you.
-> `git ls-files` on a clean checkout lists exactly what is reserved.
+The reservation covers the artwork distributed by AccipiterTechGuy in the
+categories below. The directories also contain code and user-created files;
+a file's location alone does not determine its licence.
 
 | Path | What it is |
 |---|---|
@@ -42,9 +38,9 @@ The project name, the AccipiterTechGuy name, logos, and product identity.
 | `assets/icons/` | application icons (16–512 px) |
 | `.github/buy_me_a_coffee.jpeg` | support banner |
 
-LumenCore and SageNode ship with the Observatory. Additional robots and heads are sold
-separately on the project website. See
-[Assets supplied separately](#assets-supplied-separately-store-purchases).
+Two 3D talking heads ship free with the Observatory: LumenCore and SageNode. See
+[Assets supplied separately](#assets-supplied-separately-store-purchases)
+for character packages distributed through the shop.
 
 **You may** redistribute these assets **verbatim and unmodified, as part of this
 project** — in a fork, a mirror, or a package built from it. This is what keeps the
@@ -111,7 +107,8 @@ packages, robots, artwork, animations or voice-reference audio purchased or
 downloaded from the project website — are **not** covered by the section above and
 are **not** licensed under the GPL.
 
-If you buy one, you **may**:
+Shop purchases keep the terms offered at checkout. For orders under the Observatory-only
+licence published on 30 November 2026, you **may**:
 
 - use it **inside this project** — including your own modified or forked versions
   of it — for personal or commercial purposes;

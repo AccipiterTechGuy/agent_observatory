@@ -1,6 +1,34 @@
 # Agent Observatory
 
-**Real coding agents, in their own harnesses, working as a team.**
+**Build your own AI coding team. Give it a queue of work, from the first implementation to the final push.**
+
+The part of coding I wanted help with wasn’t just writing code. It was everything I kept doing
+between prompts: reading the diff, spotting what the coder missed, asking for a fix, and
+checking it all over again. I built Agent Observatory so an AI team could take on that work.
+
+## How your AI team works
+
+You choose the agents, give each one a role, and write their prompts. The workflow engines
+coordinate the handoffs. A coder implements the task. A separate auditor reviews the changes
+and sends problems back for rework. A verifier checks the result against your brief. When your
+workflow calls for it, the team can commit and push the finished work.
+
+## From one idea to weeks of queued work
+
+Start with a single feature and see how your team handles a real task in your repository. Try a
+different auditor, refine a prompt, or change what counts as done. Once you trust the setup,
+you can break a larger project into tasks and queue up weeks’ worth of work. The team can move
+from one task to the next while you’re away from the keyboard. You can watch the terminals live
+or step in when a decision needs you.
+
+## Why I released it
+
+Agent Observatory started as a hobby experiment. I built it for fun because I wanted to see
+what would happen if the coding agents I already used could work together. When I saw them
+catch each other’s mistakes and carry real tasks through to completion, I decided to release it
+so anyone could build a team of their own.
+
+## Inside the Observatory
 
 Agent Observatory runs the coding-agent CLIs you already use (Claude Code, Codex and six more)
 in live terminals that you can watch and type into at any moment. Every agent is its maker's
