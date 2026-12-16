@@ -40,6 +40,7 @@ write-AST of its own, and must keep it that way.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import hashlib
 import sys
 import threading
@@ -882,42 +883,53 @@ def _history_capture_loop(panes, listed_at: float, now: float, live_keys: list,
             # and leaves the pane as it is this pass (reworks #7-#9).
             def closing(pid=pid):
                 return pane_lifecycle is not None and pane_lifecycle.is_closing(pid)
-            with holo_terminal.ordered_strip_reads(fallback=False, keep_waiting=closing):
-                cap = holo_terminal.capture(pid, scrollback=config.LIVE_PANE_SCROLLBACK)
-            if holo_terminal.last_capture_busy():
-                # nothing read: the recorder keeps its frame (UNCHANGED feeds nothing), the shell
-                # accumulator and the activity watch are left for the next pass
-                captures[pid] = _recorder.UNCHANGED
-                continue
-            # Collect EVERY pane's capture; the recorder records all kinds. It hands the recorder
-            # only the tail the recorder uses (``recorder.frame_tail``: the last
-            # RECORDER_FRAME_TAIL_LINES, trailing blanks dropped — exactly what its ingest keeps),
-            # so the pass no longer carries up to 2 MB per pane to the recorder (capacity card 2).
-            captures[pid] = _recorder.frame_tail(cap)
-            at = holo_terminal.last_capture_seq() if cap else None
-            if at is holo_terminal.NO_STAMP:          # a stand-in capture() (tests): "read now"
-                at = holo_terminal.next_read_seq()
-            if capture_at is not None and at is not None:
-                capture_at[pid] = at
-            if pane_lifecycle is not None and cap:
-                # offered AFTER the read: a close that began before this check has its own,
-                # older-or-equal frame; one that begins after it reads a newer frame itself
-                pane_lifecycle.offer_frame(pid, captures[pid], at)
+            # Counted from before the read until after its offer, so a close waits for this
+            # frame before it seals (``pane_lifecycle.wait_pass_reads``).
+            reading = (pane_lifecycle.pass_read(pid) if pane_lifecycle is not None
+                       else contextlib.nullcontext())
+            with reading:
+                with holo_terminal.ordered_strip_reads(fallback=False, keep_waiting=closing):
+                    cap = holo_terminal.capture(pid, scrollback=config.LIVE_PANE_SCROLLBACK)
+                if holo_terminal.last_capture_busy():
+                    # nothing read: the recorder keeps its frame (UNCHANGED feeds nothing), the
+                    # shell accumulator and the activity watch are left for the next pass
+                    captures[pid] = _recorder.UNCHANGED
+                    continue
+                # Collect EVERY pane's capture; the recorder records all kinds. It hands the
+                # recorder only the tail the recorder uses (``recorder.frame_tail``: the last
+                # RECORDER_FRAME_TAIL_LINES, trailing blanks dropped — exactly what its ingest
+                # keeps), so the pass no longer carries up to 2 MB per pane to the recorder
+                # (capacity card 2).
+                captures[pid] = _recorder.frame_tail(cap)
+                at = holo_terminal.last_capture_seq() if cap else None
+                if at is holo_terminal.NO_STAMP:      # a stand-in capture() (tests): "read now"
+                    at = holo_terminal.next_read_seq()
+                if capture_at is not None and at is not None:
+                    capture_at[pid] = at
+                if pane_lifecycle is not None and cap:
+                    # offered AFTER the read: a close that began before this check has its own,
+                    # older-or-equal frame; one that begins after it reads a newer frame itself
+                    pane_lifecycle.offer_frame(pid, captures[pid], at)
             # Phase E: agent panes are parsed from their SCREEN on demand in the endpoint (no JSONL).
             # Only NON-agent panes (shells) need the rolling capture-fallback accumulator kept fresh.
             _parser, _src = _screen_parser_for(p.get("agent_kind"), p.get("command"))
             if _parser is None:
                 _session_store.ingest_capture(pid, cap, now)
             if act[0] is not None:
-                # A strip memo hit is at most _STRIP_TTL_S older than the moment capture() was
-                # called, so this frame provably shows the ring at `act` only when the call began
-                # more than that long after a list had already reported `act`.
+                # A strip memo hit is LESS than _STRIP_TTL_S older than the moment capture() was
+                # called (holo_terminal serves it only while `age < _STRIP_TTL_S`), so this frame
+                # provably shows the ring at `act` when the call began AT LEAST that long after a
+                # list had already reported `act` — hence `>=`. With no memo (TTL 0) a capture
+                # begun on the same clock reading as the list still reads after it. That case is
+                # routine on Windows, where Python 3.12's monotonic clock ticks every ~15.6 ms:
+                # with `>`, no first capture ever confirmed there and every unchanged pane was
+                # read a second time.
                 # An EMPTY capture proves nothing: capture() answers "" when ptyd's snapshot
                 # failed (a 503, a timeout), so it never confirms — the pane is captured again
                 # next pass, exactly as before the gate.
                 seen_at = prev[2] if (prev is not None and prev[0] == act) else listed_at
                 fresh = bool(cap) \
-                    and capture_started - getattr(holo_terminal, "_STRIP_TTL_S", 0.0) > seen_at
+                    and capture_started - getattr(holo_terminal, "_STRIP_TTL_S", 0.0) >= seen_at
                 observed[pid] = (act, fresh, seen_at)
         except Exception:
             continue

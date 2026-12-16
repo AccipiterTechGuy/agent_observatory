@@ -781,6 +781,9 @@ a:hover { text-decoration: underline; }
   font-family: var(--mono);
   font-size: 12.5px;
 }
+/* a textarea that sits as one line and grows with its content (attach_composer.js fits it) */
+#composer-input { resize: none; overflow-y: auto; line-height: 1.35; max-height: 9.5em;
+                  white-space: pre-wrap; overflow-wrap: anywhere; }
 #composer-input::placeholder { color: var(--text-3); }
 #composer-input:focus { outline: none; border-color: var(--accent); }
 .composer-keys { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }

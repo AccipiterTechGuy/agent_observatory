@@ -567,6 +567,48 @@ def test_antigravity_protocol_residue_is_ready_but_a_real_draft_is_not(pane):
         "p1", "agy", time.monotonic() + 0.02)
 
 
+_AGY_MODE_HINT = "Auto mode: edits & safe commands auto-approved (shift+tab to cycle)"
+
+
+def _agy_1527_screen(composer_content: str = _AGY_MODE_HINT, transcript: str = "") -> str:
+    """Antigravity 1.5.27's fresh pane (live 2026-12-13): banner, a model warning, and the
+    agent-mode hint drawn INSIDE the empty composer, with the model in the footer."""
+    return "\n".join([
+        "          ▄▀▀▄        Antigravity CLI 1.5.27",
+        "⚠ Warning",
+        '  ⎿  "Gemini 4 Argon (High)" is no longer available. Using "Gemini 4 Neon (High)".',
+        transcript,
+        "─" * 300,
+        "> " + composer_content,
+        "─" * 300,
+        "? for shortcuts" + " " * 200 + "auto · Gemini 4 Neon · high",
+    ])
+
+
+def test_antigravity_mode_hint_in_the_empty_composer_is_ready(pane):
+    """The mode hint is a catalogued placeholder, not a draft. Reading it as text held a fresh
+    pane "not ready" for the whole budget, and the first send was refused after a long spinner."""
+    pane["command"] = "antigravity"
+    pane["screen"] = _agy_1527_screen()
+    assert actions._wait_until_prompt_ready("p1", "antigravity", time.monotonic() + _READY_S)
+
+    actions._antigravity_ready_panes.clear()
+    pane["screen"] = _agy_1527_screen("hello there")
+    assert not actions._wait_until_prompt_ready(
+        "p1", "antigravity", time.monotonic() + 0.02)
+
+
+def test_antigravity_first_send_lands_with_the_mode_hint_showing(pane, agy_ready_wait):
+    pane["command"] = "antigravity"
+    pane["screen"] = _agy_1527_screen()
+    pane["screen_after_enter"] = _agy_1527_screen(transcript="> hi\n  Hello!")
+    r = actions.send_to_pane_by_id("p1", text="hi", enter=True, source=SENDBOX)
+    assert r.get("submit_error") is None
+    assert r["submitted"] is True
+    assert [(data, atomic) for _sid, data, _source, atomic in pane["writes"]] == [
+        (b"hi", True), (b"\r", False)]
+
+
 def test_antigravity_overwritten_closing_rule_and_shortcut_footer_are_still_ready(pane):
     """Once the kitty reports span several 300-column rows they overwrite both the closing
     composer rule and ``? for shortcuts``.  The model footer plus an empty one-rule composer is
@@ -889,3 +931,95 @@ def test_both_composers_submit_in_one_call():
 #: 20 ms was shorter than one tick of Windows' monotonic clock (~15.6 ms), so it could expire
 #: before the first look. (The vetoes keep their short deadline: they wait it out by design.)
 _READY_S = 2.0
+
+
+# ------------------------------------------- long messages go in pieces, one turn, never cut
+_START, _END = b"\x1b[200~", b"\x1b[201~"
+
+
+def _long_message(target_bytes: int = 24_000) -> str:
+    """A multi-line message the size that broke Antigravity live (24,309 bytes, 2026-12-13), with
+    multi-byte characters so a careless cut would split one."""
+    line = "Section — the engine’s memory ladder keeps procedures, notes and tables in order. "
+    out, n = [], 0
+    while n < target_bytes:
+        out.append(f"{len(out):04d} {line}")
+        n += len(out[-1].encode()) + 1
+    return "\n".join(out) + "\nWhat is the memory ladder for?"
+
+
+@pytest.mark.parametrize("size", [16, 100, 2048])
+def test_message_pieces_rejoin_exactly_and_cut_only_on_safe_bytes(size):
+    body = _long_message(6_000).encode()
+    for payload in (body, _START + body + _END, ("x" * 50 + "\r\n" * 40 + "é" * 300).encode()):
+        pieces = actions._message_pieces(payload, size)
+        assert b"".join(pieces) == payload
+        for i, piece in enumerate(pieces):
+            piece.decode("utf-8")                        # no character split across pieces
+            if i < len(pieces) - 1:
+                assert piece[-1:] not in (b"\r", b"\n", b"\x1b")   # no early submit, no ESC carry
+        if payload.startswith(_START):
+            assert pieces[0].startswith(_START) and pieces[-1].endswith(_END)
+            assert all(_START not in p and _END not in p for p in pieces[1:-1])
+
+
+def test_a_short_message_is_still_one_write(pane):
+    pane["screen"] = _claude_screen("", "hi")
+    actions.send_to_pane_by_id("p1", text="hi", enter=True, source=SENDBOX)
+    assert [(w[1], w[3]) for w in pane["writes"]] == [(b"hi", True), (b"\r", False)]
+
+
+def _guarded_input(pane, monkeypatch, fail_at=None):
+    """The fixture's ptyd double, taught the line_guard keyword; ``fail_at`` (a write index)
+    answers that write as cut short, the way ptyd reports a deadline drop."""
+    inner = actions.ptyd_client.input
+    guards = []
+
+    def _input(sid, data, source=None, atomic=False, line_guard="", expect=None):
+        guards.append(line_guard)
+        if fail_at is not None and len(guards) - 1 == fail_at:
+            pane["writes"].append((sid, data, source, atomic))
+            return {"ok": False, "written": len(data) // 2, "dropped": len(data) - len(data) // 2}
+        return inner(sid, data, source=source, atomic=atomic)
+
+    monkeypatch.setattr(actions.ptyd_client, "input", _input)
+    return guards
+
+
+def test_a_long_human_message_goes_in_pieces_and_lands_as_one_turn(pane, monkeypatch):
+    """24 KB in one write outlived ptyd's 10 s budget on a slow reader: the tail and the paste
+    terminator were dropped and the send refused. In pieces, each write has its own budget."""
+    guards = _guarded_input(pane, monkeypatch)
+    text = _long_message()
+    pane["screen"] = _claude_screen("", " ".join(text.splitlines()[-2:]))   # the echoed tail
+    r = actions.send_to_pane_by_id("p1", text=text, enter=True, source=SENDBOX)
+
+    *pieces, enter = pane["writes"]
+    assert enter[1] == b"\r" and enter[3] is False
+    assert len(pieces) > 1 and all(atomic for _s, _d, _src, atomic in pieces)
+    assert all(len(d) <= actions._MESSAGE_CHUNK_BYTES + len(_START) for _s, d, _src, _a in pieces)
+    assert b"".join(d for _s, d, _src, _a in pieces) == _START + text.encode() + _END
+    assert all(src == SENDBOX for _s, _d, src, _a in pane["writes"])
+    assert guards[0] == "" and set(guards[1:len(pieces)]) == {"own"}   # nobody joins mid-message
+    assert [e["text"] for e in pane["ledger_events"]] == [text]          # ONE turn, whole
+    assert r["submitted"] is True
+
+
+def test_a_long_message_cut_mid_way_is_not_submitted(pane, monkeypatch):
+    _guarded_input(pane, monkeypatch, fail_at=2)
+    pane["screen"] = _claude_screen("")
+    r = actions.send_to_pane_by_id("p1", text=_long_message(), enter=True, source=SENDBOX)
+    assert r["ok"] is False and r.get("submitted") is not True
+    assert len(pane["writes"]) == 3                          # stopped at the cut piece…
+    assert all(w[1] != b"\r" for w in pane["writes"])        # …and never pressed Enter
+    assert pane["ledger_events"] == []
+
+
+def test_a_long_machine_write_is_unchanged(pane, monkeypatch):
+    """Crew briefings and engine commands carry no source: they keep their single write and the
+    pop-up guard's one look (this change is the composer's)."""
+    _guarded_input(pane, monkeypatch)
+    text = _long_message(6_000)
+    pane["screen"] = _claude_screen("")
+    actions.send_to_pane_by_id("p1", text=text, enter=False)
+    assert [w[1] for w in pane["writes"]] == [_START + text.encode() + _END]

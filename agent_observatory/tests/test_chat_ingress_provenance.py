@@ -1062,3 +1062,55 @@ def test_the_arming_list_scan_walks_the_tree_it_claims():
         _arming_scan_paths(pkg),
         recount_tree_files(roots, suffixes=(".py",), recursive=False),
         what="the arming-list literal-copy scan")
+
+
+# ── an unaligned window (live antigravity 2026-12-13, pane 536dc0afd06e) ────────────────────
+#
+# `/resume` redrew an older conversation the chat never held, and the parser listed the window
+# starting from a turn the chat already had — so the window's head never equals the stored tail,
+# no position ever lines up, and every repaint wrote the resumed turns again: "hi" 69 times, 641
+# of the chat's 662 user turns.
+
+_RESUMED = ["❯ user", "write the plan", "", "● assistant", "Plan written.", "",
+            "❯ user", "hi", "", "● assistant", "Hello.", "",
+            "❯ user", "Git first", "", "● assistant", "Repo created.", "",
+            "❯ user", "now the cards", "", "● assistant", "Cards written.", ""]
+
+
+def test_a_window_that_never_aligns_does_not_write_its_turns_again(chatdir):
+    p = _pane(runtime="antigravity")
+    store.append_user_message(p, "write the plan", now=_t(0), source=ingress.SENDBOX)
+    store.append_user_message(p, "now the cards", now=_t(1), source=ingress.SENDBOX)
+    for i in range(6):                       # the same window, repainted
+        _sweep(p, _RESUMED, source="antigravity", now=_t(i + 2))
+    texts = [t for t, _s in _users(p)]
+    assert sorted(texts) == ["Git first", "hi", "now the cards", "write the plan"]
+
+
+def test_an_unaligned_window_still_writes_a_text_it_shows_more_often_than_held(chatdir):
+    """The guard compares COUNTS, so a message the window really shows twice is still two."""
+    p = _pane(runtime="antigravity")
+    store.append_user_message(p, "first", now=_t(0), source=ingress.SENDBOX)
+    _sweep(p, ["❯ user", "go", "", "● assistant", "ok", "",
+               "❯ user", "go", "", "● assistant", "ok again", ""],
+           source="antigravity", now=_t(1))
+    assert [t for t, _s in _users(p)].count("go") == 2
+
+
+def test_the_cut_off_end_of_a_reply_word_is_not_a_typed_turn(chatdir):
+    """Live antigravity 2026-12-14: with /usage drawn over the screen, the parser read the end
+    of a reply row as the prompt `audit_reje` and the chat stored it 77 times."""
+    p = _pane(runtime="antigravity")
+    reply = "The driver runs table_split -> audit_reject -> git_rollback end to end."
+    store.append_user_message(p, "add the simulator", now=_t(0), source=ingress.SENDBOX)
+    _sweep(p, ["❯ user", "add the simulator", "", "● assistant", reply, "",
+               "❯ user", "audit_reje", ""], source="antigravity", now=_t(1))
+    assert [t for t, _s in _users(p)] == ["add the simulator"]
+
+
+def test_a_short_message_that_is_a_whole_word_of_the_reply_is_kept(chatdir):
+    p = _pane(runtime="antigravity")
+    _sweep(p, ["❯ user", "start", "", "● assistant", "Say continue when ready.", "",
+               "❯ user", "continue", "", "● assistant", "Continuing.", ""],
+           source="antigravity", now=_t(0))
+    assert [t for t, _s in _users(p)] == ["start", "continue"]

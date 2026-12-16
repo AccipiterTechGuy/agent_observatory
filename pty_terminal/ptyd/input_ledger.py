@@ -109,7 +109,13 @@ _DISCARDED_CONTROLS = "\x04\x11\x12\x13\x16\x1a\x1c"
 #: ANSI/CSI escapes (arrows, home/end, history recall). Dropped rather than modelled: pretending
 #: to be a readline would claim a precision this does not have, and the failure mode of dropping
 #: them is a slightly wrong line, never an invented one.
-_ESC_RE = re.compile(r"\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\)|[@-Z\\-_])")
+#:
+#: SS2/SS3 (``ESC N x`` / ``ESC O x``) carry their final byte, and must be matched before the
+#: two-byte Fe form: with the application cursor-key mode a TUI sets (DECCKM), the terminal sends
+#: arrows as ``ESC O A``..``ESC O D`` (and F1-F4 as ``ESC O P``..``S``), and matching only the
+#: ``ESC O`` left the ``A`` behind as a typed letter in the operator's line.
+_ESC_RE = re.compile(
+    r"\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\)|[NO][@-~]|[@-Z\\-_])")
 _PASTE_START, _PASTE_END = "\x1b[200~", "\x1b[201~"
 
 #: An escape sequence CUT BY THE WRITE BOUNDARY — anchored to the end of the chunk, no final byte
@@ -434,7 +440,18 @@ class InputLedger:
             return [], prior, prior_paste, prior_runs, prior_esc, prior_metas
         # The fragment the previous write was cut off mid-sequence, put back in front of the bytes
         # that continue it. Cleared first: every path below either consumes it or re-stashes it.
-        text, self._pending_esc = self._pending_esc + text, ""
+        carried = self._pending_esc
+        if carried == "\x1b" and text and text[0] not in "[]":
+            # A BARE ESC rejoins the next write only as a CSI/OSC introducer: those are the
+            # multi-byte sequences whose tail would otherwise fall through as typed text (the
+            # paste terminator case above). Anything else means the write that ended in ESC was
+            # the Escape KEY, and the child, which got it in a separate read, saw it that way.
+            # Rejoining it anyway made ``ESC`` + ``We are…`` an ``ESC W`` (Fe) sequence for
+            # _ESC_RE, and the first letter of the next message vanished from the ledger while
+            # the child received it intact. A truncated Alt-key or Alt-Enter cut exactly after
+            # its ESC now reads as Esc + key, which is what a child reading it apart sees too.
+            carried = ""
+        text, self._pending_esc = carried + text, ""
         if atomic:
             # A whole composer message: embedded newlines are TEXT, and only a trailing submit
             # ends it. Splitting on them is what turned one multiline message into several turns.

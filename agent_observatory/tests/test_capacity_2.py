@@ -1019,6 +1019,11 @@ def test_a_closing_pane_is_never_read_unordered_by_the_history_pass(reg, tmp_pat
     returned) the shell prints NEW. A history pass must not read P unordered (that frame could be
     placed neither before nor after the close's): it waits for the close's read, then reads P in
     order. One recording: START and NEW once each."""
+    # The pass imports `app` on its first run (~0.6 s). Done here, before the threads start, so
+    # the 0.4 s check below measures the WAIT on the closing pane — not that import. On a fresh
+    # worker (macOS CI, or this test run alone) the import outlasted the check, the close sealed
+    # the recording first, and NEW was never read.
+    import app  # noqa: F401
     from runtime import loops
     from observatory.session_store import SessionStore
     pid = "c00000000082"
@@ -1981,7 +1986,7 @@ def test_no_page_script_polls_with_setinterval():
         for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             code = line.split("//", 1)[0]
             if "setInterval(" in code:
-                hits.append(f"{path.relative_to(ROOT)}:{n}")
+                hits.append(f"{path.relative_to(ROOT).as_posix()}:{n}")
     assert hits == ["static/pty_grid.js:646"] or (
         len(hits) == 1 and hits[0].startswith("static/pty_grid.js:")), hits
     grid = (ROOT / "static" / "pty_grid.js").read_text(encoding="utf-8")

@@ -71,7 +71,7 @@ def test_a_stored_talk_mode_never_loads_and_is_dropped_by_the_next_save(store, t
     assert v["retired_talk_mode"] == "web"          # reported, never acted on
     assert "talk_mode" not in store.load()["holo"]
     store.save({"holo": {"silence_ms": 2000}})
-    raw = yaml.safe_load((tmp_path / "ops.yaml").read_text())
+    raw = yaml.safe_load((tmp_path / "ops.yaml").read_text(encoding="utf-8"))
     assert "talk_mode" not in raw["holo"]
     # remembered as a migration fact only
     assert raw["holo"]["migration"]["retired_talk_mode"] == "web"

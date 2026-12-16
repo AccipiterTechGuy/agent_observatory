@@ -712,9 +712,10 @@ def test_api_stop_one_lane_leaves_the_other_running(client, env, monkeypatch):
 
 
 def _dead_pid() -> int:
-    p = subprocess.Popen(["true"])
-    p.wait()
-    return p.pid
+    """A pid no process holds. Not a just-exited child's pid: Windows hands a freed pid
+    straight to the next new process, so that one can be live again. 4194308 is above
+    Linux's PID_MAX_LIMIT and macOS's 99998, and far beyond any pid Windows allocates."""
+    return 4_194_308
 
 
 def test_api_stop_halts_a_run_whose_engine_is_gone(client, env, monkeypatch):

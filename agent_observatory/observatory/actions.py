@@ -856,6 +856,14 @@ def _trigger_antigravity_repaint(pane_id: str, pane_row: dict) -> bool:
     return True
 
 
+def _antigravity_box_empty(logical: list) -> bool:
+    """The Antigravity composer body holds no draft: blank, or only the mode hint it draws in an
+    EMPTY box (``Auto mode: … (shift+tab to cycle)`` — a catalogued placeholder,
+    ``common.popups.PLACEHOLDERS``). Reading that hint as text kept a fresh pane "not ready" for
+    the whole readiness budget, and the first send was refused after a 45 s spinner."""
+    return not _flat_text("\n".join(logical)) or _composer_region_empty(logical, "antigravity")
+
+
 def _wait_until_prompt_ready(pane_id: str, pane_cmd: str, deadline: float) -> bool:
     """Paint, then wait for Antigravity's prompt to be stably ready before human bytes.
 
@@ -902,15 +910,15 @@ def _wait_until_prompt_ready(pane_id: str, pane_cmd: str, deadline: float) -> bo
                  and footer_ready
                  and _antigravity_capture_is_unblocked(active_region)
                  and box is not None
-                 and not _flat_text("\n".join(logical)))
+                 and _antigravity_box_empty(logical))
         if ready:
             now = _time.monotonic()
             if first_ready_at is None:
                 first_ready_at = now
             elif now - first_ready_at >= _ANTIGRAVITY_READY_CONFIRM_S:
                 box = _antigravity_composer_region(screen)
-                if box is not None and not _flat_text("\n".join(
-                        _logical_composer_lines(box, "antigravity"))):
+                if box is not None and _antigravity_box_empty(
+                        _logical_composer_lines(box, "antigravity")):
                     _antigravity_ready_panes.add(str(pane_id))
                     return True
                 first_ready_at = None
@@ -1182,6 +1190,77 @@ def _send_bytes(target, data: bytes, source: str | None = None, sink: dict | Non
         if res.get("input_events"):
             sink.setdefault("input_events", []).extend(res["input_events"])
     return bool(res.get("ok"))
+
+
+#: A long HUMAN message goes to ptyd in pieces of at most this many bytes. ptyd gives every write
+#: PTYD_WRITE_DEADLINE (10 s) to drain into the child, and a CLI that ingests a paste slowly cannot
+#: take a long message in one: Antigravity 1.5.27 took 23,552 of a 24,309-byte message in 10 s
+#: (live 2026-12-13), the tail and the paste terminator were dropped, the send was refused, and the
+#: operator's retry stacked a second partial copy into the box. Each piece gets its own budget, so
+#: the message lands whole however slowly the child reads, as long as it keeps reading.
+_MESSAGE_CHUNK_BYTES = 2048
+#: Bytes a piece must not END on. In ptyd's atomic ledger a write ending in CR/LF is a submit, so
+#: a piece ending there would split one message into two turns; an ESC there would be carried into
+#: the next piece as an escape sequence and eat its first character.
+_PIECE_BAD_TAIL = b"\r\n\x1b"
+
+
+def _message_pieces(payload: bytes, size: int = _MESSAGE_CHUNK_BYTES) -> list:
+    """Split one atomic message into pieces of at most ``size`` bytes (a piece may grow by the
+    paste markers) that concatenate back to ``payload`` exactly.
+
+    A cut never splits a UTF-8 character (ptyd decodes each write on its own, so half a character
+    would be recorded as U+FFFD), never leaves a piece ending in CR, LF or ESC, and never splits
+    the bracketed-paste markers: when ``payload`` is wrapped, the body is cut and the first piece
+    keeps the start marker, the last piece the end marker."""
+    start, end = b"", b""
+    body = bytes(payload)
+    if body.startswith(_BRACKETED_PASTE_START) and body.endswith(_BRACKETED_PASTE_END) \
+            and len(body) >= len(_BRACKETED_PASTE_START) + len(_BRACKETED_PASTE_END):
+        start, end = _BRACKETED_PASTE_START, _BRACKETED_PASTE_END
+        body = body[len(start):len(body) - len(end)]
+    size = max(16, int(size))
+    pieces, i, n = [], 0, len(body)
+    while i < n:
+        cut = min(i + size, n)
+        if cut < n:
+            # back off a UTF-8 continuation byte (10xxxxxx) so the cut lands on a lead byte
+            while cut > i + 1 and (body[cut] & 0xC0) == 0x80:
+                cut -= 1
+            while cut > i + 1 and body[cut - 1] in _PIECE_BAD_TAIL:
+                cut -= 1
+            if cut <= i + 1:
+                # a whole piece of newlines/ESCs: grow PAST the run instead (a longer piece
+                # beats a piece that submits early); the end of the body is always a safe cut
+                cut = min(i + size, n)
+                while cut < n and (body[cut - 1] in _PIECE_BAD_TAIL
+                                   or (body[cut] & 0xC0) == 0x80):
+                    cut += 1
+        pieces.append(body[i:cut])
+        i = cut
+    if not pieces:
+        pieces = [b""]
+    pieces[0] = start + pieces[0]
+    pieces[-1] = pieces[-1] + end
+    return pieces
+
+
+def _send_message_in_pieces(pid: str, payload: bytes, *, source: str, sink: dict) -> bool:
+    """Write one long human message as several atomic writes (see :data:`_MESSAGE_CHUNK_BYTES`).
+
+    ptyd's atomic ledger accumulates writes with no trailing submit, so the pieces still make ONE
+    pending message and the Enter that follows commits it as one turn. Every piece after the first
+    is written with the ``own`` line guard: if anyone else typed into the line between pieces, the
+    rest is refused rather than interleaved. A failed piece stops the send (returns False) with
+    the pieces before it already in the box, exactly as a cut single write leaves it."""
+    pieces = _message_pieces(payload)
+    for n, piece in enumerate(pieces):
+        if not _send_bytes(pid, piece, source=source, sink=sink, atomic=True,
+                           line_guard="own" if n else ""):
+            log.warning("long message to %s stopped at piece %d of %d (%d of %d bytes placed)",
+                        pid, n + 1, len(pieces), sum(len(p) for p in pieces[:n]), len(payload))
+            return False
+    return True
 
 
 def _recover_antigravity_first_swallow(pane_id: str, text: str, payload: bytes,
@@ -2734,9 +2813,12 @@ def _send_to_pane_by_id(pane_id, *, text: Optional[str] = None,
             # terminal's keystrokes through — the message must then not be written at all.
             if held is not None and not input_hold.owns(pid, held):
                 return _hold_lost(pid, held, ledger, delivered=False)
-            ok = _send_bytes(pid, payload, source=source, sink=ledger, atomic=True,
-                             line_guard="empty" if require_clear_line else "",
-                             hold_token=held)
+            if source and held is None and len(payload) > _MESSAGE_CHUNK_BYTES:
+                ok = _send_message_in_pieces(pid, payload, source=source, sink=ledger)
+            else:
+                ok = _send_bytes(pid, payload, source=source, sink=ledger, atomic=True,
+                                 line_guard="empty" if require_clear_line else "",
+                                 hold_token=held)
             if not ok and ledger.get("hold_lost"):
                 return _hold_lost(pid, held, ledger, delivered=False)
             if not ok and ledger.get("line_refused"):
@@ -3060,6 +3142,11 @@ def _close_many(ids: list) -> dict:
 #: bound instead of each bringing its own (audit, rework #1).
 _CLOSE_SLOTS = threading.BoundedSemaphore(CLOSE_PARALLEL)
 
+#: How long a close waits, after its kill, for history-pass reads of its panes that have not
+#: offered their frame yet (``pane_lifecycle.wait_pass_reads``). A read takes milliseconds; the
+#: bound only matters if a pass is stuck, and the close then seals without that frame.
+_PASS_READ_WAIT_S = 2.0
+
 
 def _kill_all(gated: list, captured: dict, clocks: dict, started: dict) -> dict:
     """Every gated pane's pre-kill half (recorder intent → ledger drain + provider pass → ptyd
@@ -3093,6 +3180,14 @@ def _archive_killed(killed: list, captured: dict, kills: dict, clocks: dict, sta
                          for pid in killed}
     for pid in killed:
         clocks[pid].mark("after_close")
+    if lifecycle is not None:
+        # A history pass that read a pane before its kill may not have offered that frame yet;
+        # wait for it (bounded, outside the recorder view, which the pass does not need to offer)
+        # so _feed_newest_frame sees it. Reads after the kill show no new text.
+        deadline = time.monotonic() + _PASS_READ_WAIT_S
+        for pid in killed:
+            if not lifecycle.wait_pass_reads(pid, deadline - time.monotonic()):
+                log.warning("close_pane(%s) sealed while a history read was still in flight", pid)
     import contextlib
     view = lifecycle.recorder_view() if lifecycle is not None else contextlib.nullcontext()
     with view:

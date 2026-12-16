@@ -624,7 +624,8 @@ class TestSettingsDrift:
         cfg = home / ".codex" / "config.toml"
         cfg.write_text('model = "a"\n')
         before = d.take(["codex"])
-        cfg.write_text(f'model = "a"\n[projects."{os.path.realpath(repo)}"]\n'
+        # json.dumps escapes a Windows path's backslashes, which a bare TOML "..." would not.
+        cfg.write_text(f'model = "a"\n[projects.{json.dumps(os.path.realpath(repo))}]\n'
                        'trust_level = "trusted"\n')
         assert d.drift_lines(before, d.take(["codex"]), stage="CO boot + setup",
                              cwds=[str(wt)]) == []
@@ -721,7 +722,7 @@ class TestSettingsDrift:
         s.write_text('{"tui": "default"}')
         st = os.stat(s)
         d.take(["claude", "codex"])
-        assert os.stat(s).st_mtime_ns == st.st_mtime_ns and s.read_text() == '{"tui": "default"}'
+        assert os.stat(s).st_mtime_ns == st.st_mtime_ns and s.read_text(encoding="utf-8") == '{"tui": "default"}'
 
 
 # ================================================================ W3: the claude pre-flight
@@ -3191,8 +3192,8 @@ class TestAgyContextLinesOnlyGone:
     that was there when typing began was gone at the Enter. A vanished line asks nothing; only a
     NEW or CHANGED line is a confirmation built around the box."""
 
-    _READY = (_FIX / "popups" / "antigravity_1.5.11_rework_ready.txt").read_text()
-    _TYPED = (_FIX / "popups" / "antigravity_1.5.11_rework_typed.txt").read_text()
+    _READY = (_FIX / "popups" / "antigravity_1.5.11_rework_ready.txt").read_text(encoding="utf-8")
+    _TYPED = (_FIX / "popups" / "antigravity_1.5.11_rework_typed.txt").read_text(encoding="utf-8")
     _TURN = ("Your turn on coding session 2026-11-18_0048 (coder). Run `/srv/example/"
              "observatory_demo_dir/train_runs/2026-11-18_0048/bin/coder status` to see new log "
              "entries, do your part in /home/user/sample_workspace/.train-worktrees/2026-11-18_0048,"
@@ -3267,7 +3268,7 @@ class TestAgyHeightCappedBox:
     keeps the FIRST lines -- a 1,638-char turn showed only its first ~1,200 chars, so the train's
     own typing read as a stranger's and the guard refused its next chunk."""
 
-    _SCREEN = (_FIX / "popups" / "antigravity_1.5.11_long_turn_head.txt").read_text()
+    _SCREEN = (_FIX / "popups" / "antigravity_1.5.11_long_turn_head.txt").read_text(encoding="utf-8")
 
     def _writes(self, hidden=" and the rest of the train's turn, hidden under the cap" * 4):
         from conveyor_engine import panes
@@ -3381,7 +3382,7 @@ class TestClaude2_1_326ModelPicker:
     numbered model rows. The ``▸`` read as a cursor, the picker read UNKNOWN, and even the Esc that
     closes it was refused -- the operator's CALIBRATE of claude stored nothing."""
 
-    _SCREEN = (_FIX / "popups" / "claude_2.1.326_model_picker.txt").read_text()
+    _SCREEN = (_FIX / "popups" / "claude_2.1.326_model_picker.txt").read_text(encoding="utf-8")
 
     def test_the_picker_is_known_and_esc_closes_it(self):
         v = popups.detect(self._SCREEN, "claude")

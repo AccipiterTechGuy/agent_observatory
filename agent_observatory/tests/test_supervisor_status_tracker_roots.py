@@ -46,7 +46,9 @@ def _install(root: Path) -> Path:
 def _run(tool: Path, *args: str, env_extra: dict | None = None) -> subprocess.CompletedProcess:
     # A minimal environment: the run-dir overrides of the developer's shell (or of the suite
     # this test may be running inside) must not leak into the lookup under test.
-    env = {"PATH": "/usr/bin:/bin", **(env_extra or {})}
+    # PYTHONIOENCODING: the tool prints "—"; a piped child on Windows would write it in the ANSI
+    # code page, which this side then reads as UTF-8.
+    env = {"PATH": "/usr/bin:/bin", "PYTHONIOENCODING": "utf-8", **(env_extra or {})}
     return subprocess.run([sys.executable, str(tool), *args], capture_output=True, text=True,
                           encoding="utf-8", errors="replace", timeout=60, env=env)
 

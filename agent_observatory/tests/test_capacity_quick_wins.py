@@ -96,8 +96,10 @@ def test_registry_cache_sees_external_replace_even_at_equal_size(registry_dir):
     tmp.write_text(json.dumps(raw, sort_keys=True, separators=(",", ":")), encoding="utf-8")
     os.replace(tmp, path)                           # how every real writer lands
     assert psr.lookup("p1")["agent"] == "CLAUDE"
-    path.write_text(path.read_text(encoding="utf-8").replace("CLAUDE", "codex!"), encoding="utf-8")
-    assert psr.lookup("p1")["agent"] == "codex!"    # in-place rewrite: size changed
+    # One byte shorter, so the size really changes: an in-place rewrite of the SAME size inside
+    # one clock tick keeps size, inode and mtime (Windows ticks every ~15.6 ms) and is not seen.
+    path.write_text(path.read_text(encoding="utf-8").replace("CLAUDE", "codex"), encoding="utf-8")
+    assert psr.lookup("p1")["agent"] == "codex"     # in-place rewrite: size changed
 
 
 def test_registry_reader_results_are_private_copies(registry_dir):
@@ -990,7 +992,7 @@ def test_recorder_unchanged_marker_equals_the_identical_frame(tmp_path, monkeypa
         recorder_store.sync([pane], {"S1": same}, now=2.0)
         recorder_store.sync([pane], {"S1": "a\nb\nc"}, now=3.0)
         entry = recorder_store._open_index["S1"]
-        outs.append(((tmp_path / str(use_marker) / "open" / "S1.log").read_text(),
+        outs.append(((tmp_path / str(use_marker) / "open" / "S1.log").read_text(encoding="utf-8"),
                      entry["prev_frame"], entry["absent_count"]))
     recorder_store._reset_state()
     assert outs[0] == outs[1]

@@ -184,6 +184,35 @@ def test_two_identical_sends_stay_two_turns_through_the_real_chain(chatdir, real
     assert _users(sid) == [("hi", ingress.SENDBOX, 1), ("hi", ingress.SENDBOX, 2)]
 
 
+def test_an_escape_before_the_first_send_keeps_the_first_letter(chatdir, real_ptyd):
+    """Esc to dismiss a start-up dialog, then the message, then Enter: three writes. ptyd held the
+    lone ESC as a possibly-split sequence and rejoined it with the ``W`` of the next write, so
+    ``ESC W`` was dropped as an escape and the turn was stored as ``e are…``. The child got
+    ``We are…``, and the transcript has to say the same."""
+    client, spawn = real_ptyd
+    sid = spawn(["/bin/cat"], label="e2e-escape-first")
+    _send(sid, {"key": "Escape"})
+    _send(sid, {"text": "We are recording a product demo."})
+    _send(sid, {"key": "enter"})
+    assert [e["text"] for e in _events(client, sid)["events"]] == [
+        "We are recording a product demo."]
+    assert _users(sid) == [("We are recording a product demo.", ingress.SENDBOX, 1)]
+
+
+def test_a_long_message_goes_in_pieces_and_is_one_exact_turn(chatdir, real_ptyd):
+    """24 KB once outlived ptyd's 10 s write budget on a slow reader. The composer now writes it
+    in pieces; ptyd's real ledger must still close ONE turn holding every character."""
+    from observatory import actions
+    client, spawn = real_ptyd
+    sid = spawn(["/bin/cat"], label="e2e-long-message")
+    text = "\n".join(f"{i:04d} memory ladder — procedures, notes and tables in order."
+                      for i in range(400)) + "\nWhat is the ladder for?"
+    assert len(text.encode()) > 4 * actions._MESSAGE_CHUNK_BYTES
+    assert _send(sid, {"text": text, "enter": True}).status_code in (200, 409)
+    assert [e["text"] for e in _events(client, sid)["events"]] == [text]
+    assert _users(sid) == [(text, ingress.SENDBOX, 1)]
+
+
 def test_whitespace_a_machine_left_does_not_cost_the_operator_the_turn(chatdir, real_ptyd):
     """A machine wrote into the shared line and left only spaces behind. The operator's message is
     theirs alone, so it must reach the transcript — a false ``mixed`` is dropped by the send route

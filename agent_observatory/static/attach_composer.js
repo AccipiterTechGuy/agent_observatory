@@ -53,6 +53,14 @@
     input.selectionStart = input.selectionEnd = a + text.length;
   }
 
+  // The composer is a textarea that sits as one line: grow it to its content (CSS caps the
+  // height and scrolls past that). A stub element without layout (tests) is left alone.
+  function fitHeight(input) {
+    if (!input || !input.style || typeof input.scrollHeight !== "number") return;
+    input.style.height = "auto";
+    input.style.height = input.scrollHeight + "px";
+  }
+
   function mount(opts) {
     const cInput = opts.input;
     const cSend = opts.sendBtn || null;
@@ -81,7 +89,7 @@
       if (draftPane === sel) { updateSendState(); return; }
       if (draftPane && cInput) draftFor(draftPane).text = cInput.value;
       draftPane = sel;
-      if (cInput) cInput.value = draftPane ? draftFor(draftPane).text : "";
+      if (cInput) { cInput.value = draftPane ? draftFor(draftPane).text : ""; fitHeight(cInput); }
       renderRail();
     }
     function updateSendState() {
@@ -284,7 +292,7 @@
       try { res = await sendToPane(body, hints); } finally { d.sending = false; }
       if (res && res.ok) {
         // clear ONLY what was sent: words typed while it was in flight stay
-        if (draftPane === pid) { if (cInput && cInput.value === t) cInput.value = ""; }
+        if (draftPane === pid) { if (cInput && cInput.value === t) { cInput.value = ""; fitHeight(cInput); } }
         else if (d.text === t) d.text = "";
         d.chips = d.chips.filter((c) => chips.indexOf(c) < 0);
         chips.forEach((c) => { if (c.objUrl) URL.revokeObjectURL(c.objUrl); });
@@ -297,9 +305,14 @@
 
     if (cSend) cSend.addEventListener("click", () => { sendComposer(); });
     if (cInput) {
+      // Enter sends; Shift+Enter is left to the textarea (a new line in the message), and so is
+      // an Enter that confirms an IME composition.
       cInput.addEventListener("keydown", (e) => {
-        if (e.key === "Enter") { e.preventDefault(); if (!e.repeat) sendComposer(); }
+        if (e.key !== "Enter" || e.shiftKey || e.isComposing) return;
+        e.preventDefault();
+        if (!e.repeat) sendComposer();
       });
+      cInput.addEventListener("input", () => fitHeight(cInput));
       // PASTE on the composer only (never the terminal screen). Plain text is left to the
       // browser untouched; only a paste carrying image FILES is taken over, and its text part
       // (if any) is inserted exactly once.
@@ -319,7 +332,7 @@
         // a file copied in a file manager also offers its own path/URI as text: not the
         // operator's words, so it is not inserted next to the chip it became
         const pathsOnly = txt.split(/\r?\n/).filter(Boolean).every((l) => /^(file:\/\/|\/)/.test(l.trim()));
-        if (txt && !pathsOnly) insertAtCursor(cInput, txt);
+        if (txt && !pathsOnly) { insertAtCursor(cInput, txt); fitHeight(cInput); }
         addImages(files, "paste");
       });
     }

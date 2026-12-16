@@ -410,6 +410,35 @@ def test_a_lone_escape_keypress_does_not_swallow_the_next_write():
     assert _texts(_delivered(led, b" world\r", DIRECT)) == ["hello world"]
 
 
+@pytest.mark.parametrize("first", ["W", "O", "Z", "@", "_", "\\"])
+@pytest.mark.parametrize("atomic", [False, True])
+def test_an_escape_key_write_does_not_eat_the_first_letter_of_the_next_message(first, atomic):
+    """Esc closes a dialog, then the composer types the message as its own write. The carried ESC
+    must not rejoin a letter in ``@``..``_`` as a two-byte ``ESC <Fe>`` sequence: the child read
+    the Esc apart and received ``We are…`` whole, while the ledger recorded ``e are…``."""
+    led = InputLedger()
+    _delivered(led, b"\x1b", SENDBOX)
+    text = first + "e are recording"
+    _delivered(led, text.encode(), SENDBOX, atomic=atomic)
+    assert _texts(_delivered(led, b"\r", SENDBOX, atomic=atomic)) == [text]
+
+
+def test_a_bare_escape_cut_from_a_paste_terminator_still_closes_the_paste():
+    """The carry still serves the split it exists for, cut right after the ESC itself."""
+    led = InputLedger()
+    led.assemble(b"\x1b[200~pasted body\x1b", DIRECT)
+    assert _texts(_delivered(led, b"[201~ and typed\r", DIRECT)) == ["pasted body and typed"]
+
+
+@pytest.mark.parametrize("seq", [b"\x1bOA", b"\x1bOB", b"\x1bOC", b"\x1bOD", b"\x1bOP", b"\x1bOH"])
+@pytest.mark.parametrize("atomic", [False, True])
+def test_an_application_mode_arrow_key_leaves_no_letter_behind(seq, atomic):
+    """With DECCKM on, arrows arrive as SS3 ``ESC O A``. Matching only ``ESC O`` typed the ``A``."""
+    led = InputLedger()
+    out = _delivered(led, b"abc" + seq + b"def\r", DIRECT, atomic=atomic)
+    assert _texts(out) == ["abcdef"]
+
+
 def test_an_arrow_key_split_across_writes_is_still_dropped_not_typed():
     """The same carry, on the sequence class the ledger deliberately does not model: rejoined and
     dropped as one escape, rather than half-dropped and half-typed into the operator's sentence."""

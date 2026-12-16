@@ -137,6 +137,23 @@ _HARNESS = textwrap.dedent(r"""
           out.chips = api.draftFor("A").chips.map((c) => [c.status, c.id]);
           out.send_disabled = send.disabled;
         },
+        async multiline() {
+          let prevented = false;
+          const key = (o) => input.handlers.keydown(Object.assign(
+            { key: "Enter", preventDefault() { prevented = true; } }, o));
+          input.value = "line one";
+          key({ shiftKey: true });                 // Shift+Enter: the textarea's own new line
+          out.shift_prevented = prevented; out.shift_sends = sends.length;
+          key({ isComposing: true });              // an IME confirming its composition
+          out.ime_sends = sends.length;
+          input.value = "line one\n  +-- line two\tcell";
+          prevented = false;
+          key({});
+          await tick();
+          out.enter_prevented = prevented;
+          out.sends = sends.map((b) => b);
+          out.has_input_handler = typeof input.handlers.input === "function";
+        },
         async switch_panes() {
           input.value = "draft A";
           api.addImages([file("a.png")], "drop");
@@ -326,3 +343,18 @@ def test_a_cli_with_a_recorded_failing_test_keeps_its_own_smaller_limit():
 def test_the_size_limit_comes_from_the_server_too():
     r = run("too_big")
     assert r["chips"] == [["error", "larger than 5.0 MB"]] and r["xhrs"] == 0
+
+
+def test_the_composer_keeps_line_breaks_enter_sends_and_shift_enter_is_a_new_line():
+    """A one-line <input> dropped the line breaks of a pasted plan, and the agent got it as one
+    long line of keystrokes instead of a paste. The composer is a textarea now: Shift+Enter (and an
+    IME's Enter) stay in the box, Enter sends, and the text goes out with its line breaks."""
+    html = (_STATIC.parent / "templates" / "live.html").read_text(encoding="utf-8")
+    assert '<textarea id="composer-input"' in html
+    assert '<input type="text" id="composer-input"' not in html
+    out = run("multiline")
+    assert out["shift_prevented"] is False and out["shift_sends"] == 0
+    assert out["ime_sends"] == 0
+    assert out["enter_prevented"] is True
+    assert out["sends"] == [{"text": "line one\n  +-- line two\tcell", "enter": True}]
+    assert out["has_input_handler"] is True

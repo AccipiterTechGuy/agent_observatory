@@ -152,9 +152,12 @@ def _load(path: str, fmt: str):
 
 
 def _seg(key: str) -> str:
-    """One key-path segment; a segment with a dot or slash is quoted (a path inside a table)."""
+    """One key-path segment; a segment with a dot, a slash of either kind or a space is quoted
+    (a path inside a table). A Windows path such as ``C:\\Users\\me\\game`` has no dot or ``/``,
+    so without the backslash rule codex's ``projects."<cwd>".trust_level`` never matched there and
+    the train's own trust answer read as settings drift."""
     k = str(key)
-    return f'"{k}"' if ("." in k or "/" in k or " " in k) else k
+    return f'"{k}"' if ("." in k or "/" in k or "\\" in k or " " in k) else k
 
 
 def _flatten(obj, prefix: str = "", depth: int = 0, out: Optional[dict] = None) -> dict:

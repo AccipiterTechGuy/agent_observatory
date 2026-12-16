@@ -2100,7 +2100,7 @@ class TestAuditRework3:
         assert quota.used_up_quota(both, "codex", now=AT_1642).resets() == "resets at 19:35"
 
     def test_the_card_never_promises_a_reset_for_a_quota_that_needs_a_person(self):
-        js = (Path(__file__).resolve().parent.parent / "static" / "train" / "card.js").read_text()
+        js = (Path(__file__).resolve().parent.parent / "static" / "train" / "card.js").read_text(encoding="utf-8")
         human = [ln for ln in js.splitlines() if "quotaHuman ?" in ln]
         assert human and "by itself" not in human[0] and "rule" in human[0]
         assert "hold.quota.auto === false" in js

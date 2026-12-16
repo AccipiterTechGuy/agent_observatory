@@ -777,7 +777,7 @@ def _window_decide_hermes(pane_id: str, record: dict, pane: dict, db_paths, *, v
     row = vendor_ingest.hermes_session_row(home_of[sid], sid)
     if row is None:
         return {"wait": "session_row_not_readable_yet"}
-    if row.get("parent_session_id") or row.get("source") != "cli":
+    if row.get("parent_session_id") or not vendor_ingest.hermes_row_is_cli(row):
         # The candidates query excludes child and non-cli sessions by construction; one
         # surfacing here anyway is contradictory evidence — refused, never averaged.
         return {"fallback": f"{prefix}:bound_session_is_a_child"}

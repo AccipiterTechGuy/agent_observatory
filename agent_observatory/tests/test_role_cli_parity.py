@@ -164,9 +164,10 @@ def _active(lane_file: str, run_id: str, pid: int):
 
 
 def _dead_pid() -> int:
-    p = subprocess.Popen(["true"])
-    p.wait()
-    return p.pid
+    """A pid no process holds. Not a just-exited child's pid: Windows hands a freed pid
+    straight to the next new process, so that one can be live again. 4194308 is above
+    Linux's PID_MAX_LIMIT and macOS's 99998, and far beyond any pid Windows allocates."""
+    return 4_194_308
 
 
 def test_train_worker_and_gate_subcommands_match(train_pair):

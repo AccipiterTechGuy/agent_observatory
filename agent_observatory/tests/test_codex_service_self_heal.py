@@ -74,8 +74,12 @@ def test_heal_only_when_stuck_never_when_switched_off_and_never_in_a_loop(_isola
     old = time.time() - 600
     os.utime(log, (old, old))
     assert codex_service.heal_if_stuck("/bin/codex", reason="t")["restarted"]
-    # The NEW daemon logs the same failure: persistent, so no second restart.
-    os.utime(log, None)
+    # The NEW daemon logs the same failure: persistent, so no second restart. Stamped a second
+    # after the restart, as a real daemon's log is: ``os.utime(log, None)`` takes Windows' coarse
+    # file clock, which can read up to ~15 ms BEFORE the precise ``time.time()`` the restart just
+    # recorded, and then the log looked older than the restart.
+    later = time.time() + 1
+    os.utime(log, (later, later))
     again = codex_service.heal_if_stuck("/bin/codex", reason="t")
     assert again["ok"] is False and "still stuck" in again["detail"] and len(_isolated) == 1
 

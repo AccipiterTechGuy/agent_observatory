@@ -2000,3 +2000,64 @@ def test_unowned_replies_hermes_at_its_own_door():
     stray = pa.unowned_replies_hermes(rows, groups)
     assert [k for k, _ in stray] == ["1", "5", "index:6"]
     assert "its reply" not in [t for _, t in stray]
+
+
+# --------------------------------------------------------------- Hermes 1.0 session labels
+
+def _v1_db(path: Path) -> Path:
+    """Hermes 1.0's store: the same tables plus `created_source` (schema 35). A pane's REPL session
+    is stored as source='local', created_source='cli' (gateway/session_policy.py STORED_AS_LOCAL)."""
+    make_db(path)
+    con = sqlite3.connect(str(path))
+    with con:
+        con.execute("ALTER TABLE sessions ADD COLUMN created_source TEXT")
+    con.close()
+    return path
+
+
+def _label(path: Path, sid, created):
+    con = sqlite3.connect(str(path))
+    with con:
+        con.execute("UPDATE sessions SET created_source = ? WHERE id = ?", (created, sid))
+    con.close()
+
+
+def test_hermes_1_cli_sessions_stored_as_local_are_candidates(tmp_path):
+    """Hermes 1.0 stores a cli pane's session as local/cli; desktop, tui, oneshot, tool and
+    platform sessions stay out, and a legacy 0.x 'cli' row in the same store still counts."""
+    path = _v1_db(tmp_path / "state.db")
+    t0 = _now()
+    rows = {"20261210_000001_pane000": ("local", "cli"), "20261210_000002_desk000": ("local", "gui"),
+            "20261210_000003_tui0000": ("local", "tui"), "20261210_000004_oneshot": ("oneshot", "oneshot"),
+            "20261210_000005_tool000": ("tool", "tool"), "20261210_000006_signal0": ("signal", None),
+            "20261210_000007_legacy0": ("cli", None)}
+    for i, (sid, (source, created)) in enumerate(rows.items()):
+        add_session(path, sid, cwd="/tmp/x", started=t0 + i, source=source)
+        _label(path, sid, created)
+    found = vendor_ingest.hermes_session_candidates(str(path), cwd="/tmp/x", since_s=t0 - 60)
+    assert [r["id"] for r in found] == ["20261210_000001_pane000", "20261210_000007_legacy0"]
+    assert found[0]["created_source"] == "cli"
+    assert vendor_ingest.hermes_row_is_cli(vendor_ingest.hermes_session_row(str(path), "20261210_000001_pane000"))
+    assert not vendor_ingest.hermes_row_is_cli(vendor_ingest.hermes_session_row(str(path), "20261210_000002_desk000"))
+
+
+def test_hermes_0x_store_without_created_source_still_reads(tmp_path):
+    """A 0.x store has no created_source column: the query must not ask for it."""
+    path = make_db(tmp_path / "state.db")
+    add_session(path, SESSION, cwd="/tmp/x")
+    found = vendor_ingest.hermes_session_candidates(str(path), cwd="/tmp/x")
+    assert [r["id"] for r in found] == [SESSION] and found[0]["created_source"] is None
+    row = vendor_ingest.hermes_session_row(str(path), SESSION)
+    assert row["source"] == "cli" and vendor_ingest.hermes_row_is_cli(row)
+
+
+def test_discover_hermes_binding_binds_a_hermes_1_pane_session(tmp_path, monkeypatch):
+    path = _v1_db(tmp_path / "state.db")
+    add_session(path, SESSION, source="local")
+    _label(path, SESSION, "cli")
+    add_user(path, SESSION, "hi")
+    monkeypatch.setattr(pa, "hermes_session_fds", lambda pid: {"dbs": [str(path)]})
+    pane = {"pane_id": "probe", "pid": 1, "cwd": "/tmp/x"}
+    record = {"minted_at": _iso(_now() - 5), "cwd": "/tmp/x"}
+    out = pa.discover_hermes_binding(pane, record, age_s=60, timeout_s=120)
+    assert out["bind"]["session_uuid"] == SESSION and out["bind"]["via"] == "fd+window"

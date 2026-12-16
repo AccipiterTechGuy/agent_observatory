@@ -116,8 +116,11 @@
              typed as path(s) by the server only when Send is pressed -->
         <div class="attach-rail" id="attach-rail" hidden aria-live="polite"></div>
         <div class="composer-row">
-          <input type="text" id="composer-input" placeholder="type a line to send to this terminal… (paste or drop a screenshot to attach it)"
-                 autocomplete="off" spellcheck="false">
+          <!-- a TEXTAREA, not <input type=text>: a one-line input strips the line breaks of a
+               pasted multi-line message, which then reached the agent as one long line of
+               keystrokes instead of a paste. Enter sends; Shift+Enter is a new line. -->
+          <textarea id="composer-input" rows="1" placeholder="type a message to send to this terminal… (Shift+Enter: new line · paste or drop a screenshot to attach it)"
+                    autocomplete="off" spellcheck="false"></textarea>
           <button class="btn cmd attach" id="composer-attach" type="button"
                   title="attach an image (PNG, JPEG or WebP) — or paste one with Ctrl+V, or drop it here">📎</button>
           <input type="file" id="composer-file" multiple accept="image/png,image/jpeg,image/webp" hidden>

@@ -342,13 +342,17 @@ def test_an_observatory_start_clears_every_lanes_old_departure_alert():
 def test_the_autofeed_loop_clears_them_when_it_starts(monkeypatch):
     import asyncio
     import contextlib
+    import time
     from conveyor_engine import autofeed, panel_error_antigravity as panel_error, restart_queue
     monkeypatch.setattr(restart_queue, "stamp_boot", lambda: None)
     panel_error.record(kind="settings_drift", detail="old drift", lane=2)
 
     async def start_then_stop():
         task = asyncio.create_task(autofeed.autofeed_loop(interval=3600))
-        for _ in range(100):
+        # A deadline, not a count of sleeps: the clear runs after two hops to a worker thread,
+        # which outlasted 100 x 0.02 s on a loaded Windows runner.
+        deadline = time.monotonic() + 15
+        while time.monotonic() < deadline:
             await asyncio.sleep(0.02)
             if panel_error.read(lane=2) is None:
                 break

@@ -13,7 +13,6 @@ are replaced by stand-ins, so nothing is built, registered or installed on this 
 """
 from __future__ import annotations
 
-import fcntl
 import json
 import os
 import signal
@@ -26,7 +25,12 @@ from types import SimpleNamespace
 
 import pytest
 
-pytestmark = pytest.mark.skipif(sys.platform != "darwin", reason="native Darwin implementation")
+if sys.platform != "darwin":
+    # Skipped before ``fcntl`` is imported: it does not exist on Windows, and an import
+    # error at collection is a red error, not a skip.
+    pytest.skip("native Darwin implementation", allow_module_level=True)
+
+import fcntl  # noqa: E402
 
 OBS = Path(__file__).resolve().parents[2]
 

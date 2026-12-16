@@ -75,7 +75,13 @@ _GOLDEN = Path(__file__).resolve().parent / "data" / "research_briefs_golden"
     ("R8", _r8, ["RS#1", "RS#2"]),
     ("R9", _r9, ["RS#1", "RS#2", "RS#3", "SY"]),
 ])
-def test_an_empty_box_renders_the_brief_byte_for_byte_as_before(boxes, preset, crew_fn, codes):
+def test_an_empty_box_renders_the_brief_byte_for_byte_as_before(boxes, preset, crew_fn, codes,
+                                                                 monkeypatch):
+    # The golden briefs are the Linux/macOS text (`<run>/bin/<role>`). On Windows the briefing
+    # names `<run>\bin\<role>.cmd` and adds a long-text section — by design, and covered by
+    # tests/test_role_cli_windows.py — so pin the OS this byte-for-byte comparison is about.
+    import observatory.platform
+    monkeypatch.setattr(observatory.platform, "current_os", lambda: "linux")
     crew = crew_fn()
     for code in codes:
         want = (_GOLDEN / f"{preset}_{code.replace('#', '-')}.md").read_text(encoding="utf-8")

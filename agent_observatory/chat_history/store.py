@@ -48,6 +48,7 @@ import os
 import re
 import tempfile
 import threading
+from collections import Counter
 from datetime import datetime, timedelta
 
 from common.atomic import atomic_write_json
@@ -3082,6 +3083,45 @@ def _claim_ledger_echo(view: "_LedgerView", text: str) -> bool:
     return view.owned_by_ledger(text)
 
 
+# A short candidate that could be a word the model wrote, cut off by something drawn over it:
+# one token, no spaces, long enough that matching it is not a coincidence.
+_CUT_WORD_RE = re.compile(r"[\w./-]{6,}")
+
+
+def _user_text_counts(chat_id: str) -> Counter:
+    """How many times the chat holds each user text (whitespace-folded), across the whole file."""
+    try:
+        rec = read_chat(chat_id)
+    except Exception:                                                # noqa: BLE001
+        rec = None
+    return Counter(_ws_fold(t.get("text") or "") for t in ((rec or {}).get("turns_detail") or [])
+                   if t.get("role") == "user")
+
+
+def _cut_from_a_reply_word(norm: str, bodies) -> bool:
+    """True when ``norm`` is the START of a longer word in a reply and never a whole word there.
+
+    Live antigravity 2026-12-14: with its ``/usage`` panel drawn over the screen, the parser read
+    the end of a reply row — ``table_split -> audit_reject -> git_rollback`` — as the prompt
+    ``audit_reje``, and the chat stored it as a typed turn 77 times. Ten characters is under the
+    Tier-B floor, so the overlap tests never looked at it. A person does not type the first
+    letters of a word the model just wrote and stop mid-word; a message that IS a whole word of
+    the reply (``continue`` after "I will continue") is never matched here, so it survives.
+    """
+    word = re.escape(norm)
+    cut = re.compile(r"(?<![\w])" + word + r"(?=\w)")
+    whole = re.compile(r"(?<![\w])" + word + r"(?![\w])")
+    found = False
+    for body in bodies:
+        if not body:
+            continue
+        if whole.search(body):
+            return False
+        if cut.search(body):
+            found = True
+    return found
+
+
 def _echoes_the_assistant(chat_id: str, norm: str, live: str = "") -> bool:
     """True when a terminal-side USER candidate is really a fragment of what the MODEL said.
 
@@ -3097,12 +3137,14 @@ def _echoes_the_assistant(chat_id: str, norm: str, live: str = "") -> bool:
     (``_STALE_*``): word-anchored containment of the alnum fold catches a verbatim slice, and
     char 8-gram overlap catches a mangled one. Deliberately STRICTER than that gate — no
     growth-shaped exemption — because a user turn is never "the current reply still growing".
-    Short candidates are exempt: below the Tier-B floor an overlap is as likely accidental as
-    real, and losing a genuine "yes" is the worse error. Never raises; any doubt means "not an
+    Short candidates are exempt from the overlap tests: below the Tier-B floor an overlap is as
+    likely accidental as real, and losing a genuine "yes" is the worse error. They are held to
+    one narrower test instead (``_cut_from_a_reply_word``). Never raises; any doubt means "not an
     echo", so the confirmation gate stays the only thing standing between a tear and the file.
     """
     cand_al = _alnum_fold(norm)
-    if len(cand_al) < _STALE_TIER_B_MIN:
+    short = len(cand_al) < _STALE_TIER_B_MIN
+    if short and not _CUT_WORD_RE.fullmatch(norm or ""):
         return False
     try:
         rec = read_chat(chat_id)
@@ -3115,6 +3157,8 @@ def _echoes_the_assistant(chat_id: str, norm: str, live: str = "") -> bool:
         # streaming THIS moment, which is very often not stored yet — the stored corpus alone
         # misses every tear that lands before its own turn settles (live claude, 2026-08-02).
         bodies.append(live)
+    if short:
+        return _cut_from_a_reply_word(norm, bodies)
     cand_sh = None
     for body in bodies:
         body_al = _alnum_fold(body.strip())
@@ -3314,6 +3358,20 @@ def sync_messages(pane: dict, lines, *, source=None, now=None) -> dict:
                 if hit is not None:
                     pos_base = hit
                     break
+        # A WINDOW THAT ALIGNS NOWHERE (anchor 0 with turns already stored) proves nothing about
+        # which of its turns are new, so a text this chat ALREADY HOLDS is written again only
+        # when the window shows it MORE times than the chat holds it. Live antigravity
+        # 2026-12-13, pane 536dc0afd06e: `/resume` redrew an older conversation, the parser listed
+        # its turns newest-first, no position ever lined up, and every repaint wrote the whole
+        # visible list again — "hi" 69 times, 641 of the chat's 662 user turns. An aligned
+        # window keeps the ordinal rule untouched, so a message genuinely typed twice is still
+        # two turns.
+        # Counted over the WHOLE chat, read once and only when a candidate gets this far: the
+        # in-memory bucket keeps the last 200 turns, and the copies it must recognise may be
+        # older than that.
+        unaligned = anchor == 0 and bool(stored_users)
+        held_count = None
+        seen_count = Counter(_ws_fold(u) for u in seen_users)
         defer_after_pending = False   # a reply waits for a prompt still awaiting confirmation
         for role, body in blocks:
             if role == "user":
@@ -3358,6 +3416,12 @@ def sync_messages(pane: dict, lines, *, source=None, now=None) -> dict:
                     # once with identity and once without.
                     ordinal += 1
                     continue
+                if unaligned and held_count is None:
+                    held_count = _user_text_counts(chat_id)
+                if unaligned \
+                        and held_count[_ws_fold(norm_u)] >= seen_count[_ws_fold(norm_u)]:
+                    ordinal += 1
+                    continue          # already held as often as this unaligned window shows it
                 # A position this chat does not hold yet. Confirm it before writing: a submitted
                 # prompt stays put across sweeps, a repaint artifact does not (see
                 # _DIRECT_CONFIRM_SWEEPS). Keyed by POSITION, so two identical messages at two
@@ -3373,6 +3437,8 @@ def sync_messages(pane: dict, lines, *, source=None, now=None) -> dict:
                     if append_user_message(pane, entry["text"], now=when,
                                            source=ingress.DIRECT).get("appended"):
                         users += 1
+                        if held_count is not None:
+                            held_count[_ws_fold(entry["text"])] += 1
                 else:
                     still_pending[pos] = entry
                     # Its REPLY waits with it. Writing the answer to a prompt whose own section

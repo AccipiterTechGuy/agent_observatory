@@ -487,3 +487,37 @@ def drive_send(monkeypatch):
         return json.loads(resp.body), calls
 
     return _run
+
+
+@pytest.hookimpl(trylast=True)
+def pytest_sessionfinish(session, exitstatus):
+    """At the end of a pytest-xdist WORKER, name and stop any child process the tests left
+    running.
+
+    A leaked child can keep the worker's pipes open, and the controller then waits for an EOF that
+    never comes: the Windows CI suite ran every test and then hung until the job's one-hour limit
+    (2026-12-14), and the runner's cleanup found an orphaned python process. Nothing a test
+    started should outlive the session; printing each one names the leak in the CI log so it can
+    be fixed at the test that made it. Only inside a worker, whose own children are all test
+    processes — the controller's children are the workers themselves.
+    """
+    if not hasattr(session.config, "workerinput"):
+        return
+    try:
+        import psutil
+        left = psutil.Process().children(recursive=True)
+    except Exception:  # noqa: BLE001 — a reaper that cannot look must not fail the run
+        return
+    for proc in left:
+        try:
+            cmd = " ".join(proc.cmdline())[:300]
+        except Exception:  # noqa: BLE001
+            cmd = "?"
+        sys.stderr.write(f"[test leak] stopping pid {proc.pid} left running by the tests: {cmd}\n")
+    for proc in left:
+        try:
+            proc.kill()
+        except Exception:  # noqa: BLE001 — already gone
+            pass
+    if left:
+        psutil.wait_procs(left, timeout=5)

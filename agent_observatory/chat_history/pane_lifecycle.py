@@ -106,6 +106,42 @@ def offer_frame(pane_id, frame, seq) -> None:
             _OFFERED[pid] = (frame, seq)
 
 
+# A pass's frame is offered only AFTER its read returns. A pass slowed between the two (a busy
+# GIL, a loaded CI runner) could offer a frame read before the kill only after the close had
+# sealed without it, losing the pane's last lines (macOS CI, 2026-12-15). So every history-pass
+# read is counted from before the read until after its offer (``pass_read``), and the close, once
+# its kill has landed (no later read can show new text), waits for that pane's count to reach
+# zero before it feeds the newest frame and seals (``wait_pass_reads``), with a bound.
+_READING: dict = {}               # pane id -> history-pass reads begun, not yet offered
+_READS_DONE = threading.Condition(_CLOSING_LOCK)
+
+
+@contextlib.contextmanager
+def pass_read(pane_id):
+    """Hold around a history pass's read of a pane AND its ``offer_frame`` call."""
+    pid = str(pane_id)
+    with _CLOSING_LOCK:
+        _READING[pid] = _READING.get(pid, 0) + 1
+    try:
+        yield
+    finally:
+        with _CLOSING_LOCK:
+            left = _READING.get(pid, 0) - 1
+            if left > 0:
+                _READING[pid] = left
+            else:
+                _READING.pop(pid, None)
+            _READS_DONE.notify_all()
+
+
+def wait_pass_reads(pane_id, timeout: float) -> bool:
+    """Wait up to ``timeout`` s until no history-pass read of this pane is between its read and
+    its offer. True when none is; False when the wait ran out (the close seals regardless)."""
+    pid = str(pane_id)
+    with _CLOSING_LOCK:
+        return _READS_DONE.wait_for(lambda: not _READING.get(pid), timeout=max(0.0, timeout))
+
+
 def newest_offered(pane_id):
     with _CLOSING_LOCK:
         return _OFFERED.get(str(pane_id))
@@ -177,6 +213,7 @@ def _reset_close_state() -> None:
         _SEALED.clear()
         _OFFERED.clear()
         _FED.clear()
+        _READING.clear()
 
 
 def is_sealed(pane_id) -> bool:

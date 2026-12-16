@@ -844,7 +844,8 @@ def hermes_session_candidates(db_path, *, cwd=None, since_s=None):
     compression-continuation sessions carry the parent link — 10 measured; claude's `subagents/`
     rule, one table over — and a compression continuation is reached from its BOUND ROOT by
     `hermes_session_chain`, never bound on its own: it records no cwd to narrow on),
-    ``source = 'cli'`` always (the TUI's own word — gateway/platform
+    ``source = 'cli'`` always — or, on Hermes 1.0 (which runs every chat in its gateway),
+    ``source = 'local' AND created_source = 'cli'`` (HERMES_CLI_SQL_V1) — (the TUI's own word — gateway/platform
     sessions record no launch cwd, and a tui_gateway session CAN have a cwd stamped beside a
     non-cli source; the word is what separates them), ``cwd == <pane cwd>`` when given (the
     session row's OWN recorded launch directory — `run_agent._launch_cwd_for_session`, claude's
@@ -858,7 +859,8 @@ def hermes_session_candidates(db_path, *, cwd=None, since_s=None):
     if con is None:
         return []
     try:
-        clauses, args = ["parent_session_id IS NULL", "source = 'cli'"], []
+        v1 = _hermes_has_created_source(con)
+        clauses, args = ["parent_session_id IS NULL", HERMES_CLI_SQL_V1 if v1 else "source = 'cli'"], []
         if cwd:
             clauses.append("cwd = ?")
             args.append(str(cwd))
@@ -866,7 +868,8 @@ def hermes_session_candidates(db_path, *, cwd=None, since_s=None):
             clauses.append("started_at >= ?")
             args.append(float(since_s))
         rows = con.execute(
-            "SELECT id, cwd, started_at, source, parent_session_id, model FROM sessions "
+            "SELECT id, cwd, started_at, source, parent_session_id, model, "
+            f"{'created_source' if v1 else 'NULL'} FROM sessions "
             f"WHERE {' AND '.join(clauses)} ORDER BY started_at, id", args).fetchall()
     except Exception:  # noqa: BLE001
         log.warning("hermes session enumeration failed for %s", db_path, exc_info=True)
@@ -877,7 +880,26 @@ def hermes_session_candidates(db_path, *, cwd=None, since_s=None):
         except Exception:  # noqa: BLE001
             pass
     return [{"id": r[0], "cwd": r[1], "started_at": r[2], "source": r[3],
-             "parent_session_id": r[4], "model": r[5]} for r in rows]
+             "parent_session_id": r[4], "model": r[5], "created_source": r[6]} for r in rows]
+
+
+# Hermes 1.0 (2026-12) runs every chat inside its gateway and stores a pane's REPL session as
+# ``source='local'`` with ``created_source='cli'`` (gateway/session_policy.py SURFACES / STORED_AS_LOCAL);
+# 0.x stored ``source='cli'`` and has no ``created_source`` column. Both mean "a cli pane's session".
+HERMES_CLI_SQL_V1 = "(source = 'cli' OR (source = 'local' AND created_source = 'cli'))"
+
+
+def _hermes_has_created_source(con) -> bool:
+    try:
+        return any(r[1] == "created_source" for r in con.execute("PRAGMA table_info(sessions)"))
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def hermes_row_is_cli(row: dict) -> bool:
+    """A sessions row (as returned here) that a cli pane created, on Hermes 0.x or 1.0."""
+    src = row.get("source")
+    return src == "cli" or (src == "local" and row.get("created_source") == "cli")
 
 
 def hermes_session_row(db_path, session_id):
@@ -889,9 +911,10 @@ def hermes_session_row(db_path, session_id):
     if con is None:
         return None
     try:
+        created = "created_source" if _hermes_has_created_source(con) else "NULL"
         row = con.execute(
             "SELECT id, source, cwd, started_at, parent_session_id, model, end_reason,"
-            " rewind_count FROM sessions WHERE id = ?", (str(session_id),)).fetchone()
+            f" rewind_count, {created} FROM sessions WHERE id = ?", (str(session_id),)).fetchone()
     except Exception:  # noqa: BLE001
         row = None
     finally:
@@ -903,7 +926,7 @@ def hermes_session_row(db_path, session_id):
         return None
     return {"id": row[0], "source": row[1], "cwd": row[2], "started_at": row[3],
             "parent_session_id": row[4], "model": row[5], "end_reason": row[6],
-            "rewind_count": row[7]}
+            "rewind_count": row[7], "created_source": row[8]}
 
 
 def candidates(cli: str, *, limit: int = 4000, cwd=None) -> dict:

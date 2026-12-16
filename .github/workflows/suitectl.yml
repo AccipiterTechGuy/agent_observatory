@@ -116,9 +116,11 @@ jobs:
           python suitectl.py --observatory-port 18031 --ptyd-port 18132 status observatory
           python suitectl.py --observatory-port 18031 --ptyd-port 18132 stop observatory
 
-      # macOS hosted runners expose healthy services but deny psutil's listener
-      # ownership probe.  The manager must therefore refuse stop with an
-      # explicit UNKNOWN result; this is the capability row for that host.
+      # macOS hosted runners used to deny psutil's listener-ownership probe, so the manager
+      # had to refuse stop with an explicit UNKNOWN result. Current images allow the probe
+      # (from 2026-12 at the latest) and stop then works. Both are honest answers; what
+      # this row forbids is the dishonest one: a stop that reports success while a service
+      # is still up, or a refusal that does not say why.
       - name: native core-web macOS capability row
         if: runner.os == 'macOS'
         shell: bash
@@ -131,9 +133,24 @@ jobs:
           STOP_RC=$?
           set -e
           printf '%s\n' "$STOP_OUTPUT"
-          test "$STOP_RC" -eq 1
-          grep -q 'UNKNOWN: observatory cannot inspect' <<<"$STOP_OUTPUT"
-          grep -q 'UNKNOWN: ptyd cannot inspect' <<<"$STOP_OUTPUT"
+          if [ "$STOP_RC" -eq 0 ]; then
+            # the probe worked: both were stopped, and status agrees
+            grep -q 'stopped observatory' <<<"$STOP_OUTPUT"
+            grep -q 'stopped ptyd' <<<"$STOP_OUTPUT"
+            python suitectl.py --observatory-port 18031 --ptyd-port 18132 status --json ptyd observatory > stop_status.json
+            python - <<'PY'
+          import json
+          report = json.load(open("stop_status.json"))
+          states = {item["service"]: item["state"] for item in report}
+          print("after stop:", states)
+          assert states == {"ptyd": "stopped", "observatory": "stopped"}, states
+          PY
+          else
+            # the probe was denied: stop must refuse, by name, for both services
+            test "$STOP_RC" -eq 1
+            grep -q 'UNKNOWN: observatory cannot inspect' <<<"$STOP_OUTPUT"
+            grep -q 'UNKNOWN: ptyd cannot inspect' <<<"$STOP_OUTPUT"
+          fi
 
   # --- observatory suite on every OS ---------------------------------------------
   # The job above proves the platform seam imports and the services start; it never

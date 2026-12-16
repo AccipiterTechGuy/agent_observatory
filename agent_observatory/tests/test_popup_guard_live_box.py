@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import re
 from pathlib import Path
 
@@ -387,7 +388,8 @@ class TestPopupLog:
         assert row["cli"] == "antigravity" and "does not recognise" in row["reason"]
         assert row["utc"].endswith("Z") and re.search(r"[+-]\d\d:\d\d$", row["time"])
         assert Path(row["screen"]).read_text(encoding="utf-8") == UNKNOWN_MENU
-        assert oct(Path(row["screen"]).stat().st_mode & 0o777) == "0o600"
+        if os.name != "nt":   # Windows keeps access in ACLs; chmod sets only the read-only bit
+            assert oct(Path(row["screen"]).stat().st_mode & 0o777) == "0o600"
 
     def test_a_screen_read_that_failed_is_logged_with_its_why(self, agy_pane, tmp_path,
                                                               monkeypatch):
@@ -515,7 +517,7 @@ class TestPopupLog:
     def test_no_environment_values_and_only_its_own_fields(self, tmp_path, monkeypatch):
         monkeypatch.setenv("SECRET_TOKEN_FOR_TEST", "s3cr3t-value")
         popup_log.record("p", what="unknown", decision="refused", screen="a screen")
-        raw = "".join(p.read_text() for p in (tmp_path / "popup_log").rglob("*") if p.is_file())
+        raw = "".join(p.read_text(encoding="utf-8") for p in (tmp_path / "popup_log").rglob("*") if p.is_file())
         assert "s3cr3t-value" not in raw
         assert set(_daily(tmp_path)[0]) <= {"time", "utc", "system", "run", "role", "pane", "cli",
                                             "cli_version", "what", "decision", "reason", "screen",
@@ -546,9 +548,11 @@ class TestPopupLog:
                "screen": "/tmp/x.txt"}
         (d / "popups.jsonl").write_text(json.dumps(row) + "\n")
         before = sorted((p.name, p.stat().st_mtime_ns) for p in d.rglob("*") if p.is_file())
-        out = subprocess.run([sys.executable, "-I", "-B", role_cli.__file__, "train",
+        # -X utf8 + encoding: the listing holds an em dash, and Windows' default is cp1252.
+        out = subprocess.run([sys.executable, "-I", "-X", "utf8", "-B", role_cli.__file__, "train",
                               "--obs-root", str(tmp_path), "--dir", str(d), "--role", "supervisor",
-                              "--name", "Supervisor", "popups"], capture_output=True, text=True)
+                              "--name", "Supervisor", "popups"], capture_output=True, text=True,
+                             encoding="utf-8")
         assert out.returncode == 0, out.stderr
         assert ("00:06:34  CO antigravity [train] pane 6d4: own-text-not-recognised -> refused "
                 "— why") in out.stdout and "screen: /tmp/x.txt" in out.stdout
@@ -1061,7 +1065,7 @@ class TestSightingsAndEvidence:
         eng.abort_check = lambda: True
         eng._hold_for_operator(hold)
         row = [r for r in _daily(tmp_path) if r["decision"] == "held"][0]
-        assert row["pane"] == "au-lazy" and Path(row["screen"]).read_text() == UNKNOWN_MENU
+        assert row["pane"] == "au-lazy" and Path(row["screen"]).read_text(encoding="utf-8") == UNKNOWN_MENU
 
 
 class TestRedaction:
@@ -1082,7 +1086,7 @@ class TestRedaction:
         row = popup_log.record("sec", what="unknown", decision="refused", screen=screen,
                                reason="saw " + fake["env"] + " and " + fake["bearer"])
         saved = Path(row["screen"]).read_text(encoding="utf-8")
-        raw = "".join(p.read_text() for p in (tmp_path / "popup_log").rglob("*") if p.is_file())
+        raw = "".join(p.read_text(encoding="utf-8") for p in (tmp_path / "popup_log").rglob("*") if p.is_file())
         for secret in ("sk-proj-FAKEfake", "sk-ant-FAKE", "FAKE.TOKEN.0123", "ghp_FAKEfake",
                        "AKIAFAKEFAKEFAKE0123", "FAKEPASSWORD123", "FAKECODE123",
                        "FAKEKEYDATAFAKEKEYDATA"):
@@ -1358,7 +1362,7 @@ class TestRedactionEverywhere:
         row = popup_log.record("rp", what="read-failed: AUTH=FAKE9", decision="NOT DELIVERED: "
                                "PASSWORD=FAKE8", reason="SECRET_X='FAKE7 FAKE6'",
                                screen="FOO=FAKE5", save=True)
-        blob = "".join(p.read_text() for p in (tmp_path / "popup_log").rglob("*") if p.is_file())
+        blob = "".join(p.read_text(encoding="utf-8") for p in (tmp_path / "popup_log").rglob("*") if p.is_file())
         for s in ("FAKEFAKE1", "FAKE9", "FAKE8", "FAKE7", "FAKE6", "FAKE5"):
             assert s not in blob, s
         assert row["what"].startswith("read-failed: AUTH=")
@@ -1484,7 +1488,7 @@ class TestTheHoldKeepsItsEvidence:
             "a send that did not go in still stops"
 
     def test_the_train_card_never_says_press_enter_for_every_hold(self):
-        js = (Path(__file__).resolve().parent.parent / "static" / "train" / "card.js").read_text()
+        js = (Path(__file__).resolve().parent.parent / "static" / "train" / "card.js").read_text(encoding="utf-8")
         line = [ln for ln in js.splitlines() if "notDelivered ?" in ln][0]
         assert "press Enter" not in line and "the hold says" in line
 
@@ -1580,7 +1584,7 @@ class TestRedactionShapesRound3:
         actions.report_delivery("rd", "Your turn", state="unknown",
                                 why="no input box found; PASSWORD=FAKEWHY42", kind="turn")
         assert "FAKEWHY42" not in " ".join(caplog.messages)
-        blob = "".join(p.read_text() for p in (tmp_path / "popup_log").rglob("*") if p.is_file())
+        blob = "".join(p.read_text(encoding="utf-8") for p in (tmp_path / "popup_log").rglob("*") if p.is_file())
         assert "FAKEWHY42" not in blob
 
 

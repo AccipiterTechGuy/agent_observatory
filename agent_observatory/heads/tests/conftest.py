@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import importlib.util
 import re
+import sys
 
 import pytest
 
@@ -34,10 +35,18 @@ def _namespace_absent(ns: str) -> bool:
         return False
 
 
+#: What ``heads.platform.ui_dispatcher`` raises on native Windows, where HologramChat desktop is
+#: not offered (WSL2 is). Matched only when this machine IS native Windows.
+_NATIVE_WINDOWS = "HologramChat desktop is not available on native Windows"
+_NATIVE_WINDOWS_PIECE = "native Windows"
+
+
 def missing_desktop_stack(text: str):
     """The missing piece named in ``text`` (an error message or a child's stderr) when it is
     really absent on this machine, else None."""
     text = text or ""
+    if _NATIVE_WINDOWS in text and sys.platform == "win32":
+        return _NATIVE_WINDOWS_PIECE
     m = _MISSING_MODULE.search(text)
     if m and importlib.util.find_spec(m.group(1)) is None:
         return m.group(1)
@@ -55,6 +64,8 @@ def desktop_stack_gap():
 
 
 def _reason(piece: str) -> str:
+    if piece == _NATIVE_WINDOWS_PIECE:
+        return "HologramChat desktop is not offered on native Windows (it runs under WSL2)"
     return f"needs the heads desktop stack: {piece} is not installed on this machine"
 
 
@@ -64,7 +75,7 @@ def pytest_runtest_makereport(item, call):
     rep = outcome.get_result()
     if call.when not in ("setup", "call") or call.excinfo is None or not rep.failed:
         return
-    if not call.excinfo.errisinstance((ModuleNotFoundError, ValueError)):
+    if not call.excinfo.errisinstance((ImportError, ValueError)):
         return
     piece = missing_desktop_stack(str(call.excinfo.value))
     if piece:
