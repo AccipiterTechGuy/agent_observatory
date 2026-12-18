@@ -415,6 +415,22 @@ AGY_ROWS_1_5_12 = {
 }
 AGY_PLANNERS_1_5_12 = {"Orchestrator": "Planner   [Neon]    Argon"}
 
+#: antigravity 1.5.32 (live 2026-12-18): six rows; Orchestrator draws a Planner chooser AND an
+#: Executor row, each with its own effort bar, under the list.
+AGY_ROWS_1_5_32 = {
+    "Gemini 4 Neon":     ["low", "medium", "high", "xhigh"],
+    "Gemini 4 Carbon":   ["low", "medium", "high"],
+    "Gemini 4 Hydrogen": ["low", "medium", "high", "xhigh"],
+    "Orchestrator":      [],
+    "Claude Opus 5.5":   ["low", "medium", "high"],
+    "Claude Sonnet 5.5": ["low", "medium", "high"],
+}
+AGY_PLANNERS_1_5_32 = {"Orchestrator": [
+    "▸ Planner   ◂ [Gemini 4 Neon] ▸      1 of 3    Effort    ●━━━━━━━●━━━━━━━◉───────○    high",
+    "  Executor     Gemini 4 Hydrogen     1 of 3    Effort    ●━━━━━━━●━━━━━━━◉───────○    high",
+]}
+AGY_PLANNER_HINT_1_5_32 = "←/→ Planner  tab Next Field"
+
 
 class AgyPickerSim(_SimTransport):
     """antigravity's ``Switch Model`` picker: a ``window`` of rows over the list (``[a–b of n
@@ -423,7 +439,8 @@ class AgyPickerSim(_SimTransport):
 
     def __init__(self, rows=None, *, cursor=0, window=None, unselectable=AGY_UNSELECTABLE,
                  stale_reads=0, refuse_down_at=None, wrap=True, counter_above=False,
-                 page_jump=False, torn_reads=0, transcript="", planners=None):
+                 page_jump=False, torn_reads=0, transcript="", planners=None,
+                 planner_hint="←/→/tab Planner"):
         super().__init__()
         # failure modes (audit 2026-11-18): after each key, the next ``stale_reads`` reads show the
         # OLD frame; ``torn_reads`` reads show the new cursor under the OLD row's slider; a Down on
@@ -437,6 +454,9 @@ class AgyPickerSim(_SimTransport):
         # antigravity 1.5.12: a row with a PLANNER chooser (Orchestrator) draws
         # ``Planner   [Neon]    Argon`` under the list and ``←/→/tab Planner`` in the hint
         self.planners = dict(planners or {})
+        # antigravity 1.5.32: a planner value may be a LIST of control lines (``▸ Planner ◂ […] ▸``,
+        # ``Executor …``), drawn after a blank line, with ``←/→ Planner  tab Next Field`` in the hint
+        self.planner_hint = planner_hint
         self._stale = self._torn = 0
         self._last_frame = None
         self._prev_cursor = cursor
@@ -523,14 +543,18 @@ class AgyPickerSim(_SimTransport):
             out.append("                " + "      ".join(efforts))
             out.append("            Balanced speed and reasoning quality for most tasks")
         elif name in self.planners:
-            out.append(f"  {self.planners[name]}")
+            ctl = self.planners[name]
+            if isinstance(ctl, (list, tuple)):
+                out.extend(["", *ctl, ""])
+            else:
+                out.append(f"  {ctl}")
         elif name in self.unselectable:
             out.append(f"  Unavailable · {name} is currently available to Ultra plan subscribers.")
         keys = "Keyboard: ↑/↓ Navigate"
         if efforts:
             keys += "  ←/→ Effort"
         elif name in self.planners:
-            keys += "  ←/→/tab Planner"
+            keys += "  " + self.planner_hint
         if name not in self.unselectable:
             keys += "  enter Select"
         out.append(keys + "  esc Go Back")

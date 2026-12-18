@@ -1160,11 +1160,23 @@ def agy_picker_rows(screen: str):  # TRAIN-MODULE: antigravity /model picker par
                   if (l.strip().split() or [""])[0].lower() in controls or " · " in l), None)
     if i_eff is not None:
         i1 = i_eff
+    # The model rows are ONE UNBROKEN BLOCK of name-shaped lines (antigravity 1.5.32, live
+    # 2026-12-18): a blank line or any line that is not a name ends it. 1.5.32 draws the
+    # Orchestrator's ``▸ Planner ◂ [Gemini 4 Neon] ▸ … Effort ●━━◉──○ high`` and ``Executor …``
+    # controls under the list, and the old scan counted both as models ("walked 6 rows but the
+    # picker has 8"). Judged by SHAPE, never by a control's name, so a renamed control ends the
+    # list too; a screen whose first line after the chrome is no name gives no rows (fail closed).
     out = []
     for ln in lines[i0 + 1:i1]:
-        if not ln.strip() or _AGY_PICKER_CHROME_RE.match(ln):
+        if not ln.strip():
+            if out:
+                break
+            continue
+        if _AGY_PICKER_CHROME_RE.match(ln):
             continue
         name = ln.strip().lstrip(">").replace("(current)", "").strip()
+        if not _AGY_ROW_NAME_RE.match(name):
+            break
         out.append((name, ln.strip().startswith(">")))
     return out
 
@@ -1177,6 +1189,11 @@ _AGY_ROW_CONTROL_RE = re.compile(r"←/→(?:/\w+)*\s+([A-Za-z]+)")
 
 _AGY_PICKER_CHROME_RE = re.compile(
     r"^\s*(?:search:.*|[─━═]+|\[\s*\d+\s*[–-]\s*\d+\s+of\s+\d+(?:\s+items?)?\s*\])\s*$", re.I)
+
+#: A model row's name: starts with a letter or digit; words split by SINGLE spaces (a control row
+#: lays out columns with runs of spaces); none of the slider, arrow, bracket or separator glyphs a
+#: control row draws. ``GPT-OSS 120B (Medium)``, ``Claude Sonnet 4.6 (Thinking)`` are names.
+_AGY_ROW_NAME_RE = re.compile(r"^[A-Za-z0-9](?:[^\s◂▸◀▶●◉○━─═\[\]·│]| (?! ))*$")
 
 
 #: A row of antigravity's ``/model`` SUGGESTION list (1.5.20, live 2026-11-29): the display name

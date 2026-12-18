@@ -19,7 +19,13 @@ _DEGRADED = (
      r"(?:run|use)\s+/login\b|log[ -]?in\s+to\s+(?:continue|use)|"
      r"(?:OAuth|authentication)\s+(?:error|expired)|"
      r"(?:invalid|missing|expired)\s+(?:API\s+key|credentials?|access\s+token)|"
-     r"(?:visit|open)\s+https?://\S+\s+.*(?:authenticate|log[ -]?in)"),
+     r"(?:visit|open)\s+https?://\S+\s+.*(?:authenticate|log[ -]?in)|"
+     # a device-code sign-in waiting on the browser (grok, live 2026-12-18: "Approve in your
+     # browser to finish signing in. <code>") -- the flow's shape, not one CLI's sentence
+     # Both forms need a sign-in word, so "confirm in the browser preview" is not one.
+     r"(?:approve|authori[sz]e|confirm)\s+(?:it\s+|this\s+(?:device\s+)?)?in\s+(?:your|the)\s+"
+     r"browser\b[^\n]{0,40}?\b(?:sign(?:ing)?|log(?:ging)?)[ -]?in\b|"
+     r"\bto\s+(?:finish|complete)\s+(?:signing|logging)\s+in\b"),
     ("quota/limit", r"(?:quota|usage\s+limit|rate\s+limit|message\s+limit|credit\s+balance)"
      r"[^\n]{0,60}(?:exceeded|exhausted|reached|depleted)|"
      r"(?:exceeded|exhausted|reached|hit)\s+(?:your\s+|the\s+)?"
@@ -66,7 +72,14 @@ def _hermes_surface_complete(result) -> bool:
         return False
     if any(not details[p["name"]] or len(details[p["name"]]) != p["count"] for p in providers):
         return False
-    return result.models == _dedupe(m for p in providers for m in details[p["name"]])
+    # The probe puts the operator's local-router aliases FIRST (calibration/hermes_local.py: read
+    # from the config file, not the screen) and records exactly which in ``local_aliases``. Those
+    # and nothing else may come before the picker's own rows (live 2026-12-18: four aliases made
+    # every complete walk look partial, so the passive update banner refused the store).
+    local = observed.get("local_aliases") or []
+    if not isinstance(local, list) or not all(isinstance(a, str) and a for a in local):
+        return False
+    return result.models == _dedupe([*local, *(m for p in providers for m in details[p["name"]])])
 
 
 def degraded_reason(screen: str, *, defer_passive_updates: bool = False) -> str:
@@ -82,6 +95,37 @@ def degraded_reason(screen: str, *, defer_passive_updates: bool = False) -> str:
     return ""
 
 
+_EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+#: a device-flow one-time code (``ABCD-EFGH``) -- masked in the evidence a sign-in screen leaves
+_DEVICE_CODE_RE = re.compile(r"\b[A-Z0-9]{4}-[A-Z0-9]{4}\b")
+
+
+def _short(line: str, limit: int = 100) -> str:
+    line = _EMAIL_RE.sub("[email]", " ".join(line.split()))
+    return line if len(line) <= limit else line[:limit - 1] + "…"
+
+
+def screen_ends(screen: str) -> str:
+    """``'Hooks' … 't trust all · enter review · esc close'``: the TOP and BOTTOM line of the frame
+    drawn last. A full-screen dialog is drawn on a cleared screen, so its top is the first line
+    after the last run of 3+ blank rows (else the first non-blank line). Bounded, e-mail masked;
+    ``""`` for an empty screen."""
+    lines = _strip_ansi(screen or "").splitlines()
+    filled = [i for i, ln in enumerate(lines) if ln.strip()]
+    if not filled:
+        return ""
+    top, blank = filled[0], 0
+    for i, ln in enumerate(lines):
+        if ln.strip():
+            if blank >= 3:
+                top = i
+            blank = 0
+        else:
+            blank += 1
+    first, last = _short(lines[top]), _short(lines[filled[-1]])
+    return f"'{first}'" if top == filled[-1] else f"'{first}' … '{last}'"
+
+
 class DegradedScreen(RuntimeError):
     def __init__(self, reason, screen):
         super().__init__(reason)
@@ -95,18 +139,51 @@ class GuardedTransport:
         self.transport = transport
         self.agent = agent
         self.passive_notices: list[str] = []
+        self.last_screen = ""            # the last frame the probe read (what it failed on)
 
     def __getattr__(self, name):
         return getattr(self.transport, name)
 
     def read_tail(self, handle, lines=40):  # TRAIN-MODULE: degraded-frame gate
         screen = self.transport.read_tail(handle, lines=lines)
+        self.last_screen = screen
         if self.agent == "hermes":
             self.passive_notices = _dedupe(self.passive_notices + _passive_notices(screen))
         reason = degraded_reason(screen, defer_passive_updates=self.agent == "hermes")
         if reason:
             raise DegradedScreen(reason, screen)
         return screen
+
+    def explain_failure(self, handle, result):  # TRAIN-MODULE: name what a failed probe saw
+        """A probe that FAILED (any agent, any step): say what the pane showed instead of only
+        "header not found". Reads only -- presses nothing, trusts nothing, stores nothing.
+
+        1. The WHOLE screen goes through the degraded-screen check. A probe reads the pane's
+           bottom rows, and a tall pane can hold its sign-in prompt above them (grok, live
+           2026-12-18: the probe saw 60 blank rows and "ctrl+q quit"; "Approve in your browser
+           to finish signing in" sat higher up). A match becomes the error.
+        2. Otherwise the error names the frame the probe failed on: its top line and its bottom
+           line (codex, live 2026-12-18: a "Hooks … 1 hook needs review" dialog covered the
+           picker, and the error said only that the picker header was missing).
+        """
+        if result.ok:
+            return result
+        try:
+            whole = self.transport.read_tail(handle, lines=None) or ""
+        except Exception:  # noqa: BLE001 — an unreadable pane: keep the probe's own error
+            whole = ""
+        reason = degraded_reason(whole, defer_passive_updates=self.agent == "hermes")
+        if reason:
+            shown = "\n".join(_EMAIL_RE.sub("[email]", _DEVICE_CODE_RE.sub("[code]", ln.rstrip()))
+                              for ln in _strip_ansi(whole).splitlines() if ln.strip())
+            result.error = f"{reason} (whole screen read after the probe failed: {result.error})"
+            result.evidence = _clip_evidence("== whole screen after the failure ==\n"
+                                             + shown[-2000:] + "\n\n" + (result.evidence or ""))
+            return result
+        ends = screen_ends(self.last_screen)
+        if ends:
+            result.error = f"{result.error}; the screen it failed on showed {ends}"
+        return result
 
     def finish(self, result):
         if self.passive_notices:

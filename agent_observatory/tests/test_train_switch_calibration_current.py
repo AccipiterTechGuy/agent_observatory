@@ -372,3 +372,239 @@ def test_hermes_0_22_2_banner_cannot_exempt_a_failed_provider_walk(cfg):
     t.models[2] = t.models[2].replace("53 available", "54 available")
     result = calib.calibrate("hermes", transport=t)
     assert not result.ok and not result.stored and cfg.read_bytes() == before
+
+
+# ---- 2026-12-18 universal calibration fixes ------------------------------------------------------
+# Live CALIBRATE 2026-12-18 failed four agents on code, not on the CLIs: antigravity 1.5.32 drew
+# Orchestrator controls the row parser counted as models; hermes' local-router aliases made a
+# complete walk look partial; grok's sign-in prompt sat above the rows the probe read; codex's
+# failure did not say a Hooks dialog covered the picker.
+#
+# Their two live screens live in fixtures/calibration_popup_gaps/, NOT fixtures/calibration/: the
+# pop-up guard's sweep (test_popup_guard.py) requires every screen there to be a catalogued menu,
+# and the guard does not yet recognise these two (it reads the antigravity 1.5.32 picker as an
+# unknown pop-up and the codex Hooks dialog as no pop-up). That is a pop-up-guard gap, recorded
+# rather than hidden by loosening that sweep.
+GAPS = Path(__file__).parent / "fixtures/calibration_popup_gaps"
+
+
+def gap(name):
+    return (GAPS / name).read_text(encoding="utf-8")
+
+def test_antigravity_1_5_32_controls_under_the_list_are_not_models():
+    from conveyor_engine import panes
+    rows = panes.agy_picker_rows(gap("antigravity_1.5.32_model_orchestrator.txt"))
+    assert [n for n, _c in rows] == ["Gemini 4 Neon", "Gemini 4 Carbon", "Gemini 4 Hydrogen",
+                                     "Orchestrator", "Claude Opus 5.5", "Claude Sonnet 5.5"]
+    assert [n for n, c in rows if c] == ["Orchestrator"]
+
+
+def test_calibrate_antigravity_1_5_32_walk_stores_the_six_rows(cfg):
+    t = sims.AgyPickerSim(sims.AGY_ROWS_1_5_32, cursor=0, unselectable=(),
+                          planners=sims.AGY_PLANNERS_1_5_32,
+                          planner_hint=sims.AGY_PLANNER_HINT_1_5_32)
+    result = calib.calibrate("antigravity", transport=t)
+    assert result.ok and result.stored, result.error
+    assert result.models == list(sims.AGY_ROWS_1_5_32)
+    assert result.efforts_by_model["Orchestrator"] == []
+    assert t.committed is None and "enter" not in t.keys
+
+
+_AGY_HEAD = ("Switch Model\n\n  Search:\n          " + "─" * 20 + "\n\n"
+             "  Gemini 4 Neon     (current)\n> Orchestrator\n  Claude Opus 5.5\n")
+_AGY_FOOT = "\nKeyboard: ↑/↓ Navigate  enter Select  esc Go Back\n"
+
+
+@pytest.mark.parametrize("control", [
+    "▸ Reviewer  ◂ [Gemini 4 Neon] ▸      1 of 3",                    # a control never named in the hint
+    "  Critic       Gemini 4 Hydrogen     1 of 3",                     # column layout, no glyphs
+    "  Budget  ●━━━━━━━◉───────○    high",                             # a bare slider
+    "  Mode [fast]",                                                    # a bracketed value
+    "  Note · something about the highlighted row",                    # a detail line
+])
+def test_antigravity_any_control_shaped_line_ends_the_rows(control):
+    from conveyor_engine import panes
+    for gap in ("", "\n"):                                              # with or without a blank line
+        rows = panes.agy_picker_rows(_AGY_HEAD + gap + control + "\n  Claude Sonnet 5.5" + _AGY_FOOT)
+        assert [n for n, _c in rows] == ["Gemini 4 Neon", "Orchestrator", "Claude Opus 5.5"]
+
+
+def test_antigravity_a_blank_line_ends_the_rows_and_a_non_name_first_line_gives_none():
+    from conveyor_engine import panes
+    rows = panes.agy_picker_rows(_AGY_HEAD + "\n  Claude Sonnet 5.5" + _AGY_FOOT)
+    assert [n for n, _c in rows] == ["Gemini 4 Neon", "Orchestrator", "Claude Opus 5.5"]
+    odd = "Switch Model\n  Search:\n  ▸ Planner ◂ [x] ▸\n  Gemini 4 Neon" + _AGY_FOOT
+    assert panes.agy_picker_rows(odd) == []                            # fail closed, never junk
+
+
+def _hermes_config(tmp_path, monkeypatch, aliases=("local", "local-small")):
+    path = tmp_path / "hermes.yaml"
+    lines = ["providers:", "  local-llm:", "    api: http://127.0.0.1:8700/v1", "model_aliases:"]
+    for a in aliases:
+        lines += [f"  {a}:", "    model: strata-qwen38", "    provider: local-llm"]
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    monkeypatch.setenv("OBSERVATORY_HERMES_CONFIG", str(path))
+
+
+@pytest.mark.parametrize("notice", [HERMES_0_22_2_NOTICE, "COMMITS"])
+def test_hermes_local_aliases_with_passive_banner_store(cfg, tmp_path, monkeypatch, notice):
+    _hermes_config(tmp_path, monkeypatch)
+    seed_hermes_no_effort(cfg)
+    t = HermesCaptured(notice=hermes_notice() if notice == "COMMITS" else notice)
+    result = calib.calibrate("hermes", transport=t)
+    assert result.ok and result.stored, result.error
+    assert result.models[:2] == ["local", "local-small"] and len(result.models) == 72
+    assert result.observed["local_aliases"] == ["local", "local-small"]
+
+
+def test_hermes_completeness_accepts_only_the_recorded_aliases(cfg, tmp_path, monkeypatch):
+    _hermes_config(tmp_path, monkeypatch)
+    result = calib.calibrate("hermes", transport=HermesCaptured(), store=False)
+    assert result.ok and guard._hermes_surface_complete(result)
+    import copy
+    extra = copy.deepcopy(result)
+    extra.models = ["not-recorded", *extra.models]                    # a name nobody vouched for
+    assert not guard._hermes_surface_complete(extra)
+    short = copy.deepcopy(result)
+    short.models = short.models[:-1]                                   # a provider row missing
+    assert not guard._hermes_surface_complete(short)
+    for bad in ("local", [1, 2], [""]):                                # malformed provenance
+        odd = copy.deepcopy(result)
+        odd.observed["local_aliases"] = bad
+        assert not guard._hermes_surface_complete(odd)
+
+
+class Recording(ScreenTransport):
+    """ScreenTransport that RECORDS what is typed and pressed (ScreenTransport drops both)."""
+
+    def __init__(self, screen):
+        super().__init__(screen)
+        self.sent = []
+
+    def send(self, handle, text, **kwargs):
+        self.sent.append(text)
+        return {"ok": True}
+
+    def send_key(self, handle, key):
+        self.keys.append(key)
+        return {"ok": True}
+
+
+class TallScreen(Recording):
+    """A tall pane: the bottom rows (what a probe reads) differ from the whole screen. ``later``:
+    the whole screen once the probe has typed something (a prompt drawn after boot)."""
+
+    def __init__(self, bottom, whole, later=None):
+        super().__init__(bottom)
+        self.whole, self.later = whole, later
+        self.typed = False
+        self.whole_reads = 0
+
+    def send(self, handle, text, **kwargs):
+        self.typed = True
+        return super().send(handle, text, **kwargs)
+
+    def read_tail(self, handle, lines=40):
+        if lines is None:
+            self.whole_reads += 1
+            return self.later if (self.typed and self.later is not None) else self.whole
+        return self.screen
+
+
+GROK_SIGN_IN_BOTTOM = "\n" * 60 + " " * 140 + "ctrl+q  quit"
+GROK_CONNECTING = "/tmp/train-calibration-scratch\nConnecting…\n" + GROK_SIGN_IN_BOTTOM
+GROK_SIGN_IN_WHOLE = ("/tmp/train-calibration-scratch\n\n" + "⠀⣀⣀⡀" * 10
+                      + "     Approve in your browser to finish signing in. ABCD-EFGH\n"
+                      + GROK_SIGN_IN_BOTTOM)
+
+
+def test_grok_sign_in_at_boot_is_named(cfg):
+    """Live 2026-12-18: the boot read saw this whole screen, but the login words did not know a
+    device-code sign-in, so the probe ran on and failed as 'completion hint not found'."""
+    before = cfg.read_bytes()
+    t = TallScreen(GROK_SIGN_IN_BOTTOM, GROK_SIGN_IN_WHOLE)
+    result = calib.calibrate("grok", transport=t)
+    assert not result.ok and not result.stored and cfg.read_bytes() == before
+    assert result.error.startswith("degraded login/OAuth screen: Approve in your browser")
+    assert t.closed == ["sim:grok"]
+
+
+@pytest.mark.parametrize("agent", AGENTS)
+def test_any_failed_probe_rereads_the_whole_screen_for_a_sign_in(agent):
+    """Any agent: a probe that failed on its bottom rows gets the WHOLE screen checked, so a
+    sign-in drawn above those rows becomes the error; the probe's own error is kept after it."""
+    t = TallScreen(GROK_SIGN_IN_BOTTOM, GROK_SIGN_IN_WHOLE)
+    g = guard.GuardedTransport(t, agent)
+    failed = calib.CalibrationResult(agent=agent, error="picker header not found", evidence="E")
+    out = g.explain_failure(None, failed)
+    assert out.error == ("degraded login/OAuth screen: Approve in your browser to finish signing in "
+                         "(whole screen read after the probe failed: picker header not found)")
+    assert "finish signing in" in out.evidence and out.evidence.rstrip().endswith("E")
+    assert t.whole_reads == 1 and t.keys == [] and t.sent == []       # read only, nothing pressed
+    assert "ABCD-EFGH" not in out.evidence and "[code]" in out.evidence   # one-time code masked
+
+
+def test_a_clean_whole_screen_names_the_frame_the_probe_failed_on():
+    t = TallScreen("", "nothing wrong here")
+    g = guard.GuardedTransport(t, "codex")
+    g.read_tail(None, lines=40)                                        # the probe's last frame…
+    g.last_screen = "\n" * 5 + "Some Dialog\n  body\n  esc close"   # …as it was drawn
+    out = g.explain_failure(None, calib.CalibrationResult(agent="codex", error="parse failed"))
+    assert out.error == "parse failed; the screen it failed on showed 'Some Dialog' … 'esc close'"
+
+
+def test_codex_hooks_dialog_over_the_picker_is_named_and_the_failure_path_adds_no_key(cfg):
+    """The error names the dialog. The probe's own actions are unchanged (it types /model and
+    presses Esc -- the dialog's own "esc close"); naming it only READS the screen."""
+    before = cfg.read_bytes()
+    t = Recording("\n" * 40 + gap("codex_hooks_review_20261218.txt"))
+    result = calib.calibrate("codex", transport=t)
+    assert not result.ok and not result.stored and cfg.read_bytes() == before
+    assert "picker header" in result.error
+    assert result.error.endswith("showed 'Hooks' … 't trust all · enter review · esc close'")
+    assert t.sent == ["/model"] and t.keys == ["escape"]              # never "t" (trust all)
+
+
+@pytest.mark.parametrize("line", [
+    "Approve in your browser to finish signing in. ABCD-EFGH",
+    "Authorize this device in the browser to sign in",
+    "Confirm in your browser to log in",
+    "Open the link above to complete signing in",
+])
+def test_device_code_sign_in_shapes_are_login_screens(line):
+    assert guard.degraded_reason(line).startswith("degraded login/OAuth screen:")
+
+
+@pytest.mark.parametrize("line", [
+    "Welcome to the Antigravity CLI. You are currently not signed in.",  # agy shows it signed in too
+    "Open the docs in your browser for more",
+    "Approve edits automatically (shift+tab)",
+    "finish signing the release notes",
+    # ordinary sentences the first version of these words matched (audit 2026-12-18, O2)
+    "Confirm in the browser preview that the page renders",
+    "approve this in the browser extension settings",
+    "Complete logging in progress",
+    "Authorize in the browser",
+    "The task will complete signing in 3 steps",
+    "Auto-approve in your browser? no",
+    "I'll confirm it in your browser shortly",
+    "… complete logging in to the dashboard (docs)",
+])
+def test_ordinary_lines_are_not_sign_in_screens(line):
+    assert guard.degraded_reason(line) == ""
+
+
+def test_successful_probe_is_not_reread():
+    t = TallScreen("", "Approve in your browser to finish signing in.")
+    g = guard.GuardedTransport(t, "claude")
+    ok = calib.CalibrationResult(agent="claude", models=["a"], efforts=["low"])
+    assert g.explain_failure(None, ok) is ok and ok.ok and t.whole_reads == 0
+
+
+def test_screen_ends_bounds_and_masks():
+    assert guard.screen_ends("") == "" and guard.screen_ends("\n\n  \n") == ""
+    assert guard.screen_ends("only line") == "'only line'"
+    s = "banner\nuser.name@example.com (Pro)\n\n\n\nDialog title\n" + "x" * 300
+    out = guard.screen_ends(s)
+    assert out.startswith("'Dialog title' … 'xxx") and "@" not in guard.screen_ends("a@b.co\n\n\n\nz")
+    assert len(out) < 230

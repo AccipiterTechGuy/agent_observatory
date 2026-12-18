@@ -1,0 +1,60 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  Hooks
+  Lifecycle hooks from config and enabled plugins.
+
+  ⚠ 1 hook needs review before it can run.
+
+  Issues
+  ⚠ clamping SessionEnd hook timeout to 3s in ~/.codex/hooks.json
+
+  Event                 Installed   Active      Review      Description
+
+  PreToolUse            1           1           0           Before a tool executes
+  PermissionRequest     1           1           0           When permission is requested
+  PostToolUse           1           1           0           After a tool executes
+  PreCompact            0           0           0           Before context compaction
+  PostCompact           0           0           0           After context compaction
+› SessionStart          2           1           1           When a new session starts
+  SessionEnd            1           1           0           Right before a session ends
+  UserPromptSubmit      1           1           0           When the user submits a prompt
+↓
+
+  t trust all · enter review · esc close

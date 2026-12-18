@@ -131,7 +131,9 @@ def _calibrate_via_pane(agent: str, *, transport=None) -> CalibrationResult:  # 
         # probe command (claude/antigravity) — confirm it before typing the model command.
         guarded = GuardedTransport(transport, agent)
         _dismiss_trust_prompt(guarded, handle)
-        return guarded.finish(probe(guarded, handle))
+        # a failed probe says what the pane showed (a sign-in anywhere on it, else the frame
+        # it failed on) -- read only, before the pane is closed
+        return guarded.finish(guarded.explain_failure(handle, probe(guarded, handle)))
     except DegradedScreen as exc:
         return CalibrationResult(agent=agent, error=str(exc), evidence=exc.screen)
     finally:
