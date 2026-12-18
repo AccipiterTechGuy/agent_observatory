@@ -125,6 +125,14 @@ class Popup:
     #: the menu must match ``options``, and the active block must be anchored directly under its
     #: identity lines and above ``bottom`` with a cursor and no busy line below.
     exact_answer: bool = False
+    #: (row-answered entries) OPT-IN: the CLI draws this pop-up IN PLACE OF its input box and keeps
+    #: only its own hint footer below it (antigravity's ``? for shortcuts``, 2026-12-16) — a hint
+    #: :func:`_composer_below` otherwise reads as a ready composer, making the pop-up "transcript".
+    #: With footers given, require a single bracket row with the complete heading and choice row
+    #: from ``match`` immediately together (ignoring blank lines), followed only by a full match of one of these
+    #: footer regexes, with no input box below (:func:`_only_footer_below`).
+    #: Empty (the default): the composer check is exactly as before.
+    footer_below: tuple = ()
 
 
 # ============================================================================ THE CATALOGUE
@@ -252,6 +260,23 @@ CATALOGUE: tuple = (
           first_seen="antigravity (run 2026-07-29_0001)",
           evidence="loop_engine/cli_quirks.py (the survey-over-banner quirk)",
           note="a one-line BRACKET menu: '[1] Good  [2] Fine  [3] Bad  [0] Skip'"),
+    Popup(id="antigravity-cli-survey-over-footer", runtimes=("antigravity",),
+          match=("How's the CLI experience so far? Help us improve:",
+                 "[1] Good  [2] Fine  [3] Bad  [0] Skip"),
+          options=("Good", "Fine", "Bad", "Skip"),
+          answer="Skip", kind=DECLINE_UPSELL, changes_settings=False,
+          first_seen="antigravity (train run 2026-12-16_0001, after its quota banner)",
+          evidence="tests/fixtures/popups/antigravity_2026-12-17_survey_over_footer.txt",
+          note="the same survey drawn IN PLACE of the input box, only the '? for shortcuts' hint "
+               "under it — read as a ready composer, so 'antigravity-cli-survey' did not match and a "
+               "QUOTA WAIT never answered it (8 h). Pressing '0' closed it and brought the empty box "
+               "back, the '0' not typed into it (operator, 2026-12-17).",
+          # Whole status line, using the known Antigravity model labels from train/agent_config.json.
+          # Free-form model text could include a busy hint (e.g. "esc to cancel").
+          footer_below=(r"\? for shortcuts(?:[ \t]{2,}auto · (?:"
+                        r"Gemini 4 (?:Neon|Argon|Hydrogen|Carbon)|Gemini 3\.8 Flash|"
+                        r"Claude (?:Opus|Sonnet) 5\.5|GPT-OSS 120B \(Medium\)|Orchestrator)"
+                        r" · (?:low|medium|high|xhigh))?",)),
     # ------------------------------------------------------------- pickers (opened on purpose)
     Popup(id="claude-model-picker", runtimes=("claude",),
           match=("select model", "switch between claude models"), options=(), answer="",
@@ -1241,6 +1266,27 @@ def _composer_below(win: list, at: int) -> bool:
     return False
 
 
+def _only_footer_below(win: list, at: int, p: Popup) -> bool:
+    """Verify the complete adjacent heading, bracket row and footer of an opted-in entry.
+
+    Matching entire lines prevents an old heading from authorising the Skip key of another menu.
+    Blank lines and differences in heading/row spacing are allowed. The footer must match a
+    complete configured pattern, including any right-aligned model and effort status.
+    """
+    live = _live_box(win)
+    if live is not None and live[0] > at:
+        return False
+
+    above = [" ".join(ln.lower().split()) for ln in win[:at + 1] if ln.strip()]
+    expected = [" ".join(ln.lower().split()) for ln in p.match]
+    if above[-len(expected):] != expected:
+        return False
+
+    below = [ln.strip() for ln in win[at + 1:] if ln.strip()]
+    return len(below) == 1 and any(re.fullmatch(pattern, below[0])
+                                   for pattern in p.footer_below)
+
+
 def _numbered_rows(win: list):
     """The LAST run of consecutively numbered option rows in ``win``: [(win_index, label, cursor)]."""
     found = []
@@ -1414,8 +1460,10 @@ def _match_rows_entry(win: list, p: Popup) -> Optional[View]:
     anchor = p.answer or (p.options[-1] if p.kind == DISMISS and p.options else "")
     if not anchor:
         return None
-    rows = _numbered_rows(win)
-    if not any(_answer_row_matches(lbl, p) for _i, lbl, _c in rows):
+    # The opted-in layout is a bracket menu. Older numbered or bare Skip rows in the transcript
+    # cannot take precedence over the live bracket row at the bottom of the screen.
+    rows = [] if p.footer_below else _numbered_rows(win)
+    if not p.footer_below and not any(_answer_row_matches(lbl, p) for _i, lbl, _c in rows):
         rows = _option_rows(win, p.options, prefix_option=p.answer if p.answer_prefix else "")
     keys: list = []
     if not any(_answer_row_matches(lbl, p) for _i, lbl, _c in rows):
@@ -1426,7 +1474,10 @@ def _match_rows_entry(win: list, p: Popup) -> Optional[View]:
     if not any(_answer_row_matches(lbl, p) for _i, lbl, _c in rows):
         return None                       # the words are there, the menu is not — text, not a pop-up
     top, bottom = min(i for i, _l, _c in rows), max(i for i, _l, _c in rows)
-    if not p.over_composer and _composer_below(win, bottom):
+    if p.footer_below:
+        if not keys or top != bottom or not _only_footer_below(win, bottom, p):
+            return None                   # the complete bracket-menu block must be live
+    elif not p.over_composer and _composer_below(win, bottom):
         return None                       # transcript above a ready prompt
     block_end = len(win) - 1
     if p.kind == DISMISS:

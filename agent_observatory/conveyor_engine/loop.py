@@ -163,7 +163,11 @@ _MIDTURN_ANSWER_IDS = frozenset({"codex-rate-limit-model-switch",
                                  # and wait for limit to reset", cursor verified) — then its
                                  # banner's reset time drives the QUOTA WAIT (card send-gate-
                                  # finish-the-train-s-own-send)
-                                 "claude-limit-panel"})
+                                 "claude-limit-panel",
+                                 # antigravity's rating survey drawn in place of its input box
+                                 # after its quota banner: answered "Skip" (key 0) — then the
+                                 # banner drives the QUOTA WAIT (train run 2026-12-16_0001)
+                                 "antigravity-cli-survey-over-footer"})
 
 
 seat_model_label = panes.seat_model_label
