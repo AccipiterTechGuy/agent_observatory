@@ -123,6 +123,29 @@ def test_a_survey_left_above_a_real_input_box_is_not_answered(monkeypatch):
     "? for shortcuts  auto · Gemini 4 Neon esc to cancel · high",
     "? for shortcuts  auto · Gemini 4 Neon esc to interrupt · high",
     "? for shortcuts\n? for shortcuts",
+    "? for shortcutsauto · Gemini 4 Neon · high",              # the hint's words run on
+    "? for shortcuts  ⣷ Working",                              # a spinner in the status
+    "? for shortcuts  Do you want to continue? (y/n)",         # a y/n prompt
+    "? for shortcuts  Enter to confirm · Esc to cancel",       # a chooser footer
+    "? for shortcuts  auto · Gemini 5 Pro · high · ESC TO INTERRUPT",
+    # another menu, a cursor row, a question or a busy sign IN the status (audit 3, B1)
+    "? for shortcuts                                        1. Yes  2. No",
+    "? for shortcuts                                        ❯ 1. Allow",
+    "? for shortcuts                                        ❯ Yes",
+    "? for shortcuts                                        Enter to select · Tab to switch",
+    "? for shortcuts                                        Press enter to continue",
+    "? for shortcuts                                        ↑↓ navigate",
+    "? for shortcuts                                        Keyboard: ↑/↓ Navigate  enter Select",
+    "? for shortcuts                                        Do you want to proceed?",
+    "? for shortcuts                                        Approve? 1/2/3",
+    "? for shortcuts                                        ✻ Thinking… (12s)",
+    "? for shortcuts                                        ◐ Working (3s)",
+    "? for shortcuts                                        * Generating… (4s)",
+    "? for shortcuts                                        ⬝⬝⬝■■■  esc interrupt",
+    # a short line that is not the hint (audit 3, O1) and a 1-space run-on (O2)
+    "agy > hello",
+    "kimi >",
+    "? for shortcuts are listed here",
 ])
 def test_anything_but_the_footer_below_the_survey_is_not_this_entry(below, monkeypatch):
     screen = "\n".join(_survey_lines() + ["", below])
@@ -195,17 +218,26 @@ def test_live_answer_path_sends_one_zero_for_the_complete_survey(earlier, monkey
     assert sent == [b"0"]
 
 
-@pytest.mark.parametrize("model, effort", [
-    ("Gemini 4 Neon", "high"), ("Gemini 4 Argon", "low"),
-    ("Gemini 4 Hydrogen", "medium"), ("Gemini 4 Neon", "xhigh"),
-    ("Gemini 3.8 Flash", "high"), ("Claude Opus 5.5", "high"),
-    ("Claude Sonnet 5.5", "medium"),
+@pytest.mark.parametrize("status", [
+    "",                                                        # the bare hint
+    "auto · Gemini 4 Neon · high",                             # the incident's footer
+    "auto · Gemini 4 Carbon · high",                           # seen live
+    "auto · Gemini 4 Neon · high · 1 task(s) · /tasks",        # seen live: extra fields
+    "auto · Claude Opus 5.5 · low",
+    "auto · Orchestrator",                                     # a model without an effort
+    "auto · GPT-OSS 120B (Medium)",
+    "auto · Gemini 5 Pro · high",                              # a model that does not exist yet
+    "auto · Gemini 4 Neon · max",                              # an effort that does not exist yet
+    "plan · Some Future Model 9 · ultra · 3 task(s)",          # a new mode, model, effort, field
 ])
-def test_known_model_status_footer_is_recognised(model, effort):
-    screen = "\n".join(_survey_lines() + ["", f"? for shortcuts  auto · {model} · {effort}"])
-    view = popups.gate_detect(screen, "antigravity")
-    assert view.id == NEW_ID and view.keys[view.target] == "0"
-
+def test_any_model_effort_or_status_after_the_hint_is_recognised(status):
+    """The footer is never matched by model or effort NAME (owner, 2026-12-18: "models change,
+    footer will change later"): whatever the status says, the survey reads and Skip is 0."""
+    foot = "? for shortcuts" + (" " * 40 + status if status else "")
+    screen = "\n".join(_survey_lines() + ["", foot])
+    for view in (popups.detect(screen, "antigravity"), popups.gate_detect(screen, "antigravity")):
+        assert view.id == NEW_ID and getattr(view, "blocks", view.showing), (status, view.state, view.id)
+        assert view.keys[view.target] == "0"
 
 
 def test_only_on_antigravity():

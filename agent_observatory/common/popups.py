@@ -128,9 +128,10 @@ class Popup:
     #: (row-answered entries) OPT-IN: the CLI draws this pop-up IN PLACE OF its input box and keeps
     #: only its own hint footer below it (antigravity's ``? for shortcuts``, 2026-12-16) — a hint
     #: :func:`_composer_below` otherwise reads as a ready composer, making the pop-up "transcript".
-    #: With footers given, require a single bracket row with the complete heading and choice row
-    #: from ``match`` immediately together (ignoring blank lines), followed only by a full match of one of these
-    #: footer regexes, with no input box below (:func:`_only_footer_below`).
+    #: With hints given, require a single bracket row with the complete heading and choice row
+    #: from ``match`` immediately together (ignoring blank lines), then ONE line that starts with
+    #: one of these hints and is not a menu, a busy sign or an input box (:func:`_only_footer_below`).
+    #: The rest of that line (model, effort, extra status fields) is never matched by name.
     #: Empty (the default): the composer check is exactly as before.
     footer_below: tuple = ()
 
@@ -271,12 +272,11 @@ CATALOGUE: tuple = (
                "under it — read as a ready composer, so 'antigravity-cli-survey' did not match and a "
                "QUOTA WAIT never answered it (8 h). Pressing '0' closed it and brought the empty box "
                "back, the '0' not typed into it (operator, 2026-12-17).",
-          # Whole status line, using the known Antigravity model labels from train/agent_config.json.
-          # Free-form model text could include a busy hint (e.g. "esc to cancel").
-          footer_below=(r"\? for shortcuts(?:[ \t]{2,}auto · (?:"
-                        r"Gemini 4 (?:Neon|Argon|Hydrogen|Carbon)|Gemini 3\.8 Flash|"
-                        r"Claude (?:Opus|Sonnet) 5\.5|GPT-OSS 120B \(Medium\)|Orchestrator)"
-                        r" · (?:low|medium|high|xhigh))?",)),
+          # The idle hint the footer line starts with. What follows it (the right-aligned
+          # "auto · <model> · <effort> · …" status) is NEVER matched by name: any model, effort or
+          # extra field reads — only a menu, a busy sign or an input box below refuses
+          # (:func:`_only_footer_below`).
+          footer_below=("? for shortcuts",)),
     # ------------------------------------------------------------- pickers (opened on purpose)
     Popup(id="claude-model-picker", runtimes=("claude",),
           match=("select model", "switch between claude models"), options=(), answer="",
@@ -1270,8 +1270,11 @@ def _only_footer_below(win: list, at: int, p: Popup) -> bool:
     """Verify the complete adjacent heading, bracket row and footer of an opted-in entry.
 
     Matching entire lines prevents an old heading from authorising the Skip key of another menu.
-    Blank lines and differences in heading/row spacing are allowed. The footer must match a
-    complete configured pattern, including any right-aligned model and effort status.
+    Blank lines and differences in heading/row spacing are allowed. Below the row: exactly one
+    line, starting with one of the entry's hints, then nothing or a right-aligned status. The
+    status is checked by what it must NOT be — a menu (``[n]`` items, numbered rows, y/n, a chooser
+    footer), a busy sign (``esc to …``, a spinner, a busy status row) — never by model or effort
+    names, so new models, efforts or extra fields keep reading.
     """
     live = _live_box(win)
     if live is not None and live[0] > at:
@@ -1283,8 +1286,25 @@ def _only_footer_below(win: list, at: int, p: Popup) -> bool:
         return False
 
     below = [ln.strip() for ln in win[at + 1:] if ln.strip()]
-    return len(below) == 1 and any(re.fullmatch(pattern, below[0])
-                                   for pattern in p.footer_below)
+    if len(below) != 1:
+        return False
+    line = below[0]
+    hint = next((h for h in p.footer_below if line.lower().startswith(h.lower())), None)
+    if hint is None:
+        return False
+    rest = line[len(hint):]
+    if rest and not re.match(r"[ \t]{2,}\S", rest):
+        return False                      # the hint's own words go on: not the hint
+    # The checks read the STATUS after the hint: menu rows, chooser footers, cursor rows and busy
+    # rows are matched at the START of a line, so on the whole line (it starts with the hint) they
+    # could never fire.
+    status = rest.strip()
+    if not status:
+        return True                       # the bare hint
+    return not ("?" in status or _menu_mark(status) or _is_cursor_line(status)
+                or activity_row(status) or re.match(rf"[{_SPIN_GLYPHS}]\s", status)
+                or _SPINNER_RE.search(status) or re.search(r"\[\d\]", status)
+                or re.search(r"(?i)\besc to\b", status))
 
 
 def _numbered_rows(win: list):
