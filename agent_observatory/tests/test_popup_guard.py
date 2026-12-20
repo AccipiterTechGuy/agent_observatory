@@ -34,6 +34,10 @@ import pytest
 
 from common import popups
 
+#: Written for the guard's STRICT mode (every unknown screen refuses and holds); the default
+#: owner rule of 2026-12-15 is tested in test_popup_guard_owner_rule.py.
+pytestmark = pytest.mark.usefixtures("strict_unknown")
+
 _FIX = pathlib.Path(__file__).resolve().parent / "fixtures"
 RAW = (_FIX / "popups" / "claude_2.1.322_trust_then_upsell.ansi").read_bytes()
 _COLS, _ROWS = 120, 50                # the incident pane's width (its rules are 119 cells wide)

@@ -26,6 +26,8 @@ SAFETY_WINDOW_LINES = 80
 # older scrollback (e.g. an agent DISCUSSING "timeout"/"rate limit" 100 lines ago) must NOT trigger a
 # nudge; only a keyword on the pane's current screen counts. (The safety scan still uses 80 lines.)
 MATCH_WINDOW_LINES = 20
+# The window counts only rows that HOLD TEXT (safety.last_text_rows): a tall pane's empty rows
+# between the last output and the input box at the bottom must not push the banner out of it.
 # A wait-for-reset rule whose reset time is NOT on screen (e.g. the quota line scrolled out of the
 # tail) must never fire immediately — fall back to this long wait so a limited pane is never hammered.
 DEFAULT_RESET_FALLBACK_S = 3600.0
@@ -38,7 +40,7 @@ def fingerprint(text: str) -> str:
 def screen_fingerprint(tail: str) -> str:
     """Anti-retrigger id keyed on the CURRENT screen (last MATCH_WINDOW_LINES) — the same region the
     matcher triggers on. Runner uses this after a send so it matches what evaluate_pane compares."""
-    return fingerprint(safety.last_lines(tail, MATCH_WINDOW_LINES))
+    return fingerprint(safety.last_text_rows(tail, MATCH_WINDOW_LINES))
 
 
 def _reset_wait_seconds(rule: Rule, tail: str, *, roll_past: bool = True,
@@ -381,7 +383,7 @@ def evaluate_pane(pane: PaneSnapshot, tail: Optional[str], rec: PaneRecord,
         # through the same prompt gate as the text-level check below, which may arm a schedule and
         # (Claude only) press the one key that clears the panel. Every other pane still just skips.
         if tail is not None and cli_quirks.may_arm_through_prompt(pane):
-            return _prompt_gate(pane, "asking", safety.last_lines(tail, MATCH_WINDOW_LINES),
+            return _prompt_gate(pane, "asking", safety.last_text_rows(tail, MATCH_WINDOW_LINES),
                                 tail, rec, ruleset, now)
         return Decision.skip(sid, "asking")
     if pane.is_busy:
@@ -404,7 +406,7 @@ def evaluate_pane(pane: PaneSnapshot, tail: Optional[str], rec: PaneRecord,
         return Decision.skip(sid, "unchanged")
 
     # CURRENT SCREEN ONLY — trigger matching sees the last MATCH_WINDOW_LINES, never old scrollback.
-    screen = safety.last_lines(tail, MATCH_WINDOW_LINES)
+    screen = safety.last_text_rows(tail, MATCH_WINDOW_LINES)
 
     # 1 — ALWAYS_BLOCKING: a hit STOPS, never sends. Checked BEFORE the armed schedule, because a
     # dangerous command on screen must be able to break even a standing promise.

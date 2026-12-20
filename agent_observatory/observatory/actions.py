@@ -1858,7 +1858,7 @@ def _finishing_refusal(target, data: bytes, pol: dict) -> str:
         return "refused: no final look at the pane before the Enter"
     rt = decl.get("runtime") or pol.get("runtime") or ""
     view = popups.gate_detect(screen, rt)
-    if view.showing and not (view.state == "unknown" and view.draft and not view.rows):
+    if view.blocks and not (view.state == "unknown" and view.draft and not view.rows):
         return f"refused: the pane is showing {view.describe()}"
     rows = _own_box_rows(screen, rt)
     if rows is None:
@@ -2470,7 +2470,7 @@ def _look_for_own(pid: str, want: str, stamp: Optional[dict], rt: str) -> tuple:
     if screen is None:
         return "", f"the screen read {why}", "unread"
     view = popups.gate_detect(screen, rt)
-    if view.showing and not (view.state == "unknown" and view.draft and not view.rows):
+    if view.blocks and not (view.state == "unknown" and view.draft and not view.rows):
         return "", f"pop-up: {view.describe()}", "popup"
     rows = _own_box_rows(screen, rt)
     if rows is None:
@@ -2585,7 +2585,7 @@ def pane_ready(pane_id, runtime: str = "") -> tuple:
         return False, f"the screen read {why}", None
     rt = runtime or _runtime_of_pane(pid)
     view = popups.gate_detect(screen, rt)
-    if view.showing and not view.draft:
+    if view.blocks and not view.draft:
         return False, f"pop-up: {view.describe()}", view
     if not _box_ready(screen, rt):
         return False, "its input box is not empty (or none is drawn)", None

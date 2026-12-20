@@ -22,6 +22,10 @@ import pytest
 
 from observatory import config
 
+#: Written for the guard's STRICT mode (every unknown screen refuses and holds); the default
+#: owner rule of 2026-12-15 is tested in test_popup_guard_owner_rule.py.
+pytestmark = pytest.mark.usefixtures("strict_unknown")
+
 _FAKE = Path(__file__).resolve().parent / "fixtures" / "popups" / "fake_popup_cli.py"
 _CFG = {"agents": {"claude": {"setup_template": ["/model {model}", "/effort {effort}"]}}}
 _CARD = {"slug": "pop", "loadout": {"CO": {"agent": "claude", "model": "opus", "effort": "high"}}}

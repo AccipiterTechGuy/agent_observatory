@@ -1,8 +1,8 @@
 # Pop-up guard: ENGINE ERROR and new pop-ups
 
-The train never types into a screen it does not understand. Before every line it
-sends (setup, briefing, turn, ruling) it reads the pane and asks the pop-up guard
-(`common/popups.py`):
+**Owner rule (2026-12-15): only a RECOGNISED pop-up changes what the engine does.** Before
+every line it sends (setup, briefing, turn, ruling) the train reads the pane and asks the pop-up
+guard (`common/popups.py`):
 
 ```
 pane screen --> popups.detect(screen, runtime)
@@ -10,10 +10,22 @@ pane screen --> popups.detect(screen, runtime)
                  +-- none     : nothing waits for a key       -> type the line
                  +-- known    : a CATALOGUE entry             -> answer it by text (a dismiss
                                                                  entry: Esc), then type
-                 +-- unknown  : a menu nobody catalogued,     -> type NOTHING
-                                or text in the input box          (unless the train itself
-                                                                   typed exactly that text)
+                 +-- unknown  : anything else (an odd box,    -> NO ERROR, NO HOLD: type the
+                                a half-redrawn screen, text       line and press Enter as normal;
+                                in the box the suite did          the delivery gate (AND, then
+                                not type)                         OR) judges whether it went
 ```
+
+Every gate asks `View.blocks`, not `View.showing`. `blocks` is True for a `known` pop-up, for the
+train's OWN text in the box that the guard no longer counts as its own (`own_text`), and for a
+screen that could not be read. An `unknown` sighting is still written to the pop-up log.
+`popups.UNKNOWN_BLOCKS = True` brings back strict mode, where every unknown screen refuses and
+holds. The tests for strict mode use the `strict_unknown` fixture; the default rule is tested in
+`tests/test_popup_guard_owner_rule.py`. Why: run 2026-12-15_0001 was held 40 minutes because
+antigravity's redraw painted a reply fragment (`> sed; CHECKL`) into its input-box row
+(`tests/fixtures/popups/antigravity_2026-12-15_redraw_tear_in_box.txt`). The rest of this page
+describes the guard's reading of the screen; where it says an unknown screen gets nothing, that
+now holds only in strict mode.
 
 **The box's own completion menu.** A menu drawn under the box that only completes what the box
 holds is the box's echo, not a pop-up (`popups._without_own_completion`): a bare `/command` whose
@@ -402,21 +414,25 @@ aside, even when it also states an amount; an upsell beside an amount (`18% left
 for more usage`) is not such evidence. Every other banner a
 waiting rule of the loop engine recognises does — codex,
 Claude, OpenCode's subscription quota, Antigravity's Starter Quota, Gemini's RESOURCE_EXHAUSTED, an
-HTTP 429/402 usage limit, Grok, Kimi, Hermes. It is checked when a send to the pane is refused or
-not delivered, and mid-turn on a quiet screen while the turn is not handed off and no pop-up is
-up. The lane stays held
+HTTP 429/402 usage limit, Grok, Kimi, Hermes. It is checked only when a send to the pane is refused
+or not delivered. A role whose CLI runs out of quota MID-TURN is not the train's business (operator
+rule 2026-12-19): the train holds nothing there — the turn keeps waiting for the role's entry, the
+loop engine (which watches train panes) sends the keep-going word at the reset, and the role's
+verdict or handoff ends the turn as ever, bounded only by the turn timeout. On a send-time wait the
+lane stays held
 (panes alive, no turn timeout); at the reset plus the buffer the run goes on by itself, with the
 usual pop-up checks first: one Enter on its own (stamped) message if that is what the box holds, or
 the turn message typed again if the box is empty — and one run-log line. No reset time on screen:
 it waits the rule's back-off (3 h, 6 h, 12 h; else the loop engine's 1 h) and says so. A banner it
 already waited out, still on screen, never starts a second wait. Claude's session-limit menu stays
-a pop-up answered `Stop and wait for limit to reset` by the catalogue — mid-turn too, and at the
-reset if it shows again — never by a recovery Enter; its banner's reset time then drives the same
-wait. A quota wait whose one Enter was already pressed is pinned for the operator. A used-up quota
+a pop-up answered `Stop and wait for limit to reset` by the catalogue — mid-turn too (the turn
+then just waits), and at the reset of a send-time wait if it shows again — never by a recovery
+Enter. A quota wait whose one Enter was already pressed is pinned for the operator. A used-up quota
 whose rule STOPS for a person (Kimi's weekly 7-day window, a credit balance too low, a model change
-with no reset time) is a quota hold too — `WAITING FOR QUOTA: kimi on the CO pane, usage limit, no
+with no reset time), met by a send, is a quota hold too — `WAITING FOR QUOTA: kimi on the CO pane, usage limit, no
 reset the train can wait for — it needs you` — that only a ruling ends: never an ENGINE ERROR or a
-turn timeout; the /train card says so (`hold.quota.auto` false), never "goes on by itself". The guard's notice rule excuses the hard-limit line too (`hit … limit`,
+turn timeout (mid-turn the train holds nothing: the loop engine stops for a person there too, and
+the turn ends in its turn timeout if nobody acts); the /train card says so (`hold.quota.auto` false), never "goes on by itself". The guard's notice rule excuses the hard-limit line too (`hit … limit`,
 `limit reached`, `try again at <time>`, purchase / upgrade wording, and the rows it wraps onto), so
 the banner appearing above the box no longer makes the train's own text "a draft the suite did not
 type"; a limit line that ASKS anything is never excused.

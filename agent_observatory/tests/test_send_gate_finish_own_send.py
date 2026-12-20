@@ -33,6 +33,10 @@ import pytest
 from common import popup_log, popups, turn_stamp
 from test_popup_guard import env_loop  # noqa: F401 — the loop-level tests' environment
 
+#: Written for the guard's STRICT mode (every unknown screen refuses and holds); the default
+#: owner rule of 2026-12-15 is tested in test_popup_guard_owner_rule.py.
+pytestmark = pytest.mark.usefixtures("strict_unknown")
+
 _FIX = Path(__file__).resolve().parent / "fixtures" / "popups"
 OWN_TURN_SCREEN = (_FIX / "codex_0.171.0_usage_limit_own_turn.txt").read_text(encoding="utf-8")
 MIDTURN_EXCERPT = (_FIX / "codex_0.171.0_usage_limit_midturn_excerpt.txt").read_text(
@@ -1573,48 +1577,6 @@ class TestEveryExhaustedRuleIsAQuotaWait:
         from conveyor_engine import quota
         assert quota.used_up_quota(f"{line}\n› ", "kimi", now=AT_1642) is not None
 
-    def test_the_end_to_end_wait_for_an_opencode_subscription_quota(self, env_loop):
-        """A rule other than codex's, through the loop: mid-turn, a quiet OpenCode pane showing
-        its subscription-quota error is a QUOTA WAIT with the rule's back-off."""
-        import train_store as ts
-        from conveyor_engine import loop, runs
-        from test_conveyor_hold_resume import HoldDriver, operator_rules
-        from test_conveyor_loop import FakeSensor, _ctx, _depart, _write_card
-        _write_card(ts, "qoc")
-        rid = "2026-11-28_2501"
-        _depart(env_loop, "qoc", rid)
-        screen = "  ┃ Error: 429 subscription-quota: try later\n\n  ┃ \n"
-
-        class _Drv(HoldDriver):
-            sent = False
-
-            def nudge(self, role, text):
-                if role == "AU" and not _Drv.sent:
-                    _Drv.sent = True
-                    self.calls.append((role, text))
-                    return {"ok": True, "sent": True, "delivery": {"delivered": True}}
-                return super().nudge(role, text)
-
-            def screen(self, role):
-                return screen if role == "AU" and _Drv.sent else ""
-
-        holds: list = []
-
-        def _sleep(*_a):
-            if runs.is_held(rid):
-                holds.append((runs.get_hold(rid), ts.read_card("qoc").get("verdict")))
-                if len(holds) == 2:
-                    operator_rules(rid, "OPERATOR RULING: switched the plan")
-        drv = _Drv(rid, {"CO": [("done", "v1")], "AU": [("verdict", "PASS")],
-                         "SU": [("verdict", "PASS", "ok")]})
-        eng = loop.ConveyorLoop(card=ts.read_card("qoc"), ctx=_ctx(env_loop, rid), driver=drv,
-                                sensor=FakeSensor(), clock=lambda: AT_1642, sleep=_sleep)
-        assert eng.run() == loop.SHIPPED
-        hold, verdict = holds[0]
-        assert hold["source"] == "quota" and hold["quota"]["rule"] == "opencode_subscription_quota_429"
-        assert str(verdict).startswith("WAITING FOR QUOTA:") and "3 h (back-off)" in str(verdict)
-
-
 # the Claude limit panel, verbatim from loop_engine/tests/test_claude_limit_panel.py
 CLAUDE_PANEL = (
     "● Confirmed a real defect in the at HH:MM path. Let me now run the full e2e myself.\n\n"
@@ -1644,20 +1606,6 @@ class TestClaudesLimitPanel:
         v = popups.detect(CLAUDE_PANEL, "claude")
         assert (v.state, v.id) == ("known", "claude-limit-panel")
         assert v.rows[v.target].startswith("stop and wait")
-
-    def test_no_quota_wait_while_the_panel_is_up_then_its_banner_drives_it(self, env_loop):
-        from test_conveyor_loop import ScriptDriver
-        screens = {"SU": CLAUDE_PANEL}
-
-        class _D(ScriptDriver):
-            def screen(self, role):
-                return screens.get(role, "")
-        eng = self._loop(env_loop, "cpanel", "2026-11-28_2601", _D("2026-11-28_2601", {}))
-        eng.card["loadout"]["SU"]["agent"] = "claude"
-        assert eng._quota_now("SU") is None              # the panel first ("Stop and wait")
-        screens["SU"] = CLAUDE_BANNER
-        q = eng._quota_now("SU")
-        assert q is not None and q.kind == "session limit" and q.from_reset
 
     def test_at_the_reset_the_panel_gets_the_catalogue_answer_never_a_recovery_enter(
             self, env_loop):
@@ -1887,60 +1835,6 @@ class TestKimisWeeklyWindowIsAQuotaHold:
         assert q is not None and q.rule == "kimi_weekly_7day_limit" and q.auto is False
         assert q.label("CO") == ("kimi on the CO pane, usage limit, no reset the train can wait "
                                  "for — it needs you")
-
-    def test_mid_turn_it_holds_for_the_operator_never_an_engine_error_or_a_timeout(
-            self, env_loop):
-        import train_store as ts
-        from conveyor_engine import loop, runs
-        from loop_engine.tests.test_kimi_weekly_7day_limit import LIVE_SCREEN
-        from test_conveyor_hold_resume import HoldDriver, operator_rules
-        from test_conveyor_loop import FakeSensor, _ctx, _depart, _write_card
-        _write_card(ts, "kimi7")
-        rid = "2026-11-28_2901"
-        _depart(env_loop, "kimi7", rid)
-
-        class _Drv(HoldDriver):
-            sent = False
-
-            def nudge(self, role, text):
-                if role == "AU" and not _Drv.sent:
-                    _Drv.sent = True
-                    self.calls.append((role, text))
-                    return {"ok": True, "sent": True, "delivery": {"delivered": True}}
-                return super().nudge(role, text)
-
-            def screen(self, role):
-                return LIVE_SCREEN if role == "AU" and _Drv.sent else ""
-
-            def finish_send(self, *_a, **_k):
-                raise AssertionError("an operator quota hold must not look for a finish")
-
-            def pane_ready(self, *_a, **_k):
-                raise AssertionError("an operator quota hold must not resume by itself")
-        clock = _Clock(AT_1642, step=3600.0)
-        holds: list = []
-
-        def _sleep(*_a):
-            clock.sleep()
-            if runs.is_held(rid):
-                holds.append((runs.get_hold(rid), ts.read_card("kimi7").get("verdict")))
-                if len(holds) == 5:
-                    operator_rules(rid, "OPERATOR RULING: bought more quota")
-        drv = _Drv(rid, {"CO": [("done", "v1")], "AU": [("verdict", "PASS")],
-                         "SU": [("verdict", "PASS", "ok")]})
-        eng = loop.ConveyorLoop(card=ts.read_card("kimi7"), ctx=_ctx(env_loop, rid), driver=drv,
-                                sensor=FakeSensor(), clock=clock.now, sleep=_sleep)
-        assert eng.run() == loop.SHIPPED
-        hold, verdict = holds[0]
-        assert hold["source"] == "quota" and hold["quota"]["auto"] is False
-        assert str(verdict).startswith("WAITING FOR QUOTA: codex on the AU pane, usage limit, "
-                                       "no reset the train can wait for — it needs you")
-        assert "goes on only when you rule" in str(verdict)
-        log = runs.log_path(rid).read_text(encoding="utf-8")
-        assert "ENGINE ERROR" not in log, "an exhausted quota is never an engine error"
-        assert "turn timeout for" not in log and "failed to" not in log
-        assert "OPERATOR RULING: bought more quota" in log
-
 
 # ============================================ audit rework #3 — its four findings
 class TestAuditRework3:

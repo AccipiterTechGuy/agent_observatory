@@ -160,13 +160,13 @@ _DISMISS_PER_TURN = 2
 #: Scoped to explicit entries so unrelated ``DECLINE_UPSELL`` pop-ups keep their existing behavior.
 _MIDTURN_ANSWER_IDS = frozenset({"codex-rate-limit-model-switch",
                                  # Claude's session-limit panel: answered by the catalogue ("Stop
-                                 # and wait for limit to reset", cursor verified) — then its
-                                 # banner's reset time drives the QUOTA WAIT (card send-gate-
-                                 # finish-the-train-s-own-send)
+                                 # and wait for limit to reset", cursor verified) — mid-turn the
+                                 # turn then just waits (the loop engine sends the keep-going word
+                                 # at the reset); a send-time QUOTA WAIT answers it the same way
                                  "claude-limit-panel",
                                  # antigravity's rating survey drawn in place of its input box
-                                 # after its quota banner: answered "Skip" (key 0) — then the
-                                 # banner drives the QUOTA WAIT (train run 2026-12-16_0001)
+                                 # after its quota banner: answered "Skip" (key 0) — then the turn
+                                 # just waits for the reset like any other (train run 2026-12-16_0001)
                                  "antigravity-cli-survey-over-footer"})
 
 
@@ -177,8 +177,9 @@ rate_limit_popup_log_line = panes.rate_limit_popup_log_line
 def _tail_fingerprint(tail: str) -> str:
     """Stable id of a pane tail's last ~20 lines, whitespace-normalized (CLI-agnostic liveness).
 
-    Mirrors ``loop_engine/supervisor.py::screen_fingerprint`` (last ``_TAIL_WINDOW_LINES`` lines,
-    trimmed, sha1) but also collapses internal whitespace RUNS to single spaces so a spinner that
+    Modelled on ``loop_engine/supervisor.py::screen_fingerprint`` but takes the last
+    ``_TAIL_WINDOW_LINES`` RAW lines (that one now counts only rows that hold text), trimmed, sha1; it
+    also collapses internal whitespace RUNS to single spaces so a spinner that
     only changes its indentation/padding still counts as a change while cosmetic re-renders of the
     identical content don't churn the id. A CHANGED fingerprint between polls = the pane is alive.
     Empty / unreadable tail → ``""`` (an absent read path degrades to today's behavior)."""
@@ -591,8 +592,6 @@ class ConveyorLoop:
         self._quota_waited: dict = {}
         #: seat -> consecutive QUOTA WAITs with no reset time on screen (the back-off step)
         self._quota_attempts: dict = {}
-        #: role -> the screen the turn loop's pop-up read just took (the quota check reuses it)
-        self._poll_screen: dict = {}
         #: a RESUMED run's outstanding self-finish (the last driver's hold record, run.json): its
         #: step, cause, text, kind, CLI, pane and whether its one Enter was already pressed
         self._pending_finish: Optional[dict] = None
@@ -781,7 +780,6 @@ class ConveyorLoop:
         except Exception:  # noqa: BLE001 — a read hiccup is no pop-up; the next poll looks again
             return None
         agent = str(((self.card.get("loadout") or {}).get(role) or {}).get("agent") or "")
-        self._poll_screen[role] = screen
         self._note_input_seen(role, screen)
         view = popups.detect(screen, agent)
         if view.draft:
@@ -794,8 +792,8 @@ class ConveyorLoop:
                                read_ok=bool(str(screen).strip()))
         except Exception:  # noqa: BLE001 — a log line is never worth a failed turn
             pass
-        if not view.showing:
-            return None          # no pop-up, or the train's OWN unsubmitted typing
+        if not view.blocks:
+            return None          # no RECOGNISED pop-up (owner rule 2026-12-15), or the train's OWN typing
         if view.state == "unknown" or (
             view.state == "known"
             and (view.entry.kind in (popups.UPDATE_PREFLIGHT_ONLY, popups.DISMISS)
@@ -1244,14 +1242,6 @@ class ConveyorLoop:
                 return self._terminal_block(f"role {runs.ROLE_TOKEN[seat]} failed to join in time")
 
             outcome, payload = self._run_turn(role)
-            if outcome == "quota":                           # a USED-UP quota: a WAIT, by itself
-                resume_at = self._hold_for_operator(self._quota_hold(
-                    payload, step=role, screen=self._read_screen(seat)))
-                if resume_at is None:
-                    return self.status                       # terminal ⛔ (cap / ⏹ STOP)
-                self._coder_trigger = None
-                i = ORDER.index(resume_at)
-                continue
             if outcome in ("handoff", "verdict"):
                 self._quota_attempts.pop(seat, None)         # the back-off starts over
             if outcome in ("popup", "not_delivered"):        # a send met a pop-up, or its text
@@ -1857,15 +1847,11 @@ class ConveyorLoop:
             v = sensing.newest_verdict_after(self._log(), frozenset({tok}), grant)  # T4a.4: scope to the ACTING gate — another role's newer verdict must never mask it
             if is_gate and v and v["role"] == tok:
                 return ("verdict", (v["kind"], v["text"], v["index"]))
-            # A USED-UP QUOTA (card send-gate-finish-the-train-s-own-send): the CLI stopped on its
-            # limit banner and will do no more work until it resets — a QUOTA WAIT, never the
-            # turn's timeout nor an ENGINE ERROR. Read on a quiet screen only (never mid-render),
-            # and only while the turn is not handed off.
-            if pstate != "PROCESSING" and not (tail_alive or status_alive):
-                qn = self._quota_now(role)
-                if qn is not None and (is_gate or not sensing.newest_done_after(
-                        self._log(), grant, roles=frozenset({tok}))):
-                    return ("quota", qn)
+            # A USED-UP QUOTA mid-turn is NOT the train's business (operator 2026-12-19): the turn
+            # simply goes on waiting for the role's entry, and the loop engine — which watches
+            # crew/train panes too — sends the keep-going word at the reset. The train used to
+            # HOLD here (⛔ WAITING FOR QUOTA) and, held, never looked at the log: a verdict the
+            # role filed after a manual continue sat unread until a ruling (run 2026-12-18_0001).
             ne = sensing.newest_entry_after(self._log(), grant, roles=frozenset({tok}))
             if ne:
                 if is_gate:
@@ -2621,7 +2607,7 @@ class ConveyorLoop:
 
     # ---- A USED-UP QUOTA: a WAIT, never an ENGINE ERROR (card send-gate-finish-the-train-s-own-send)
     def _banner_count(self, seat: str, line: str) -> int:
-        screen = self._poll_screen.get(seat) or self._read_screen(seat)
+        screen = self._read_screen(seat)
         return popups.flat(screen).count(popups.flat(line)) if line else 0
 
     def _quota_of(self, seat: str, screen: Optional[str] = None):
@@ -2681,20 +2667,6 @@ class ConveyorLoop:
         qh = self._quota_hold(q, step=hold.to, screen=screen)
         hold.question, hold.source, hold.what, hold.quota = (qh.question, "quota", qh.what, q)
         hold.screen = screen or hold.screen
-
-    def _quota_now(self, role: str):
-        """A NEW used-up quota on ``role``'s pane, read off the screen the turn loop's pop-up read
-        just took (or a fresh read)."""
-        screen = self._poll_screen.pop(role, None)
-        if screen is None:
-            screen = self._read_screen(role)
-        if not screen:
-            return None
-        view = popups.detect(screen, self._runtime_of(role))
-        if view.showing and not view.draft:
-            return None     # a pop-up first: the turn loop answers a catalogued one (Claude's
-            #                 limit panel: "Stop and wait"), holds on any other — never a wait over it
-        return self._quota_of(role, screen)
 
     # ---- T4a: SU blocker adjudication ----------------------------------------
     def _settle_blocker(self, blocker: Optional[dict] = None, *,

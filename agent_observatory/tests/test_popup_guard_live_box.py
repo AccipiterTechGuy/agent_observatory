@@ -30,6 +30,10 @@ import pytest
 from common import popup_log, popups
 from test_popup_guard import env_loop  # noqa: F401 — the loop-level HOLD test's environment
 
+#: Written for the guard's STRICT mode (every unknown screen refuses and holds); the default
+#: owner rule of 2026-12-15 is tested in test_popup_guard_owner_rule.py.
+pytestmark = pytest.mark.usefixtures("strict_unknown")
+
 _FIX = Path(__file__).resolve().parent / "fixtures" / "popups"
 SCREEN_0006 = (_FIX / "antigravity_2026-11-28_stale_empty_box_own_text.txt").read_text(
     encoding="utf-8")

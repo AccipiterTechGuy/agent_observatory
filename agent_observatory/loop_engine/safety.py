@@ -68,6 +68,25 @@ def last_lines(text: str, n: int) -> str:
     return "\n".join(text.splitlines()[-n:])
 
 
+def last_text_rows(text: str, n: int) -> str:
+    """The end of ``text`` from the row where its last ``n`` rows THAT HOLD TEXT begin.
+
+    Blank rows are kept where they stand (a wrapped run never glues onto the next row) but they do
+    not count toward ``n``. A tall pane draws its input box at the bottom of the grid and leaves the
+    rows between it and the last output empty: counting those, a 300-row codex screen's last 20
+    rows held only its box, and its usage-limit banner 232 rows up was never matched (2026-12-18)."""
+    if not text or n <= 0:
+        return ""
+    rows = text.splitlines()
+    seen = 0
+    for i in range(len(rows) - 1, -1, -1):
+        if rows[i].strip():
+            seen += 1
+            if seen == n:
+                return "\n".join(rows[i:])
+    return "\n".join(rows)
+
+
 def danger_scan(text: str) -> Optional[str]:
     """Name of the first inline danger pattern present in ``text``, else None."""
     hay = text or ""
@@ -80,10 +99,12 @@ def danger_scan(text: str) -> Optional[str]:
 def is_safe_to_send(ruleset: RuleSet, tail: str, *, window_lines: int = 80) -> Optional[str]:
     """Return None if it is safe to send, else a short reason token naming what blocked it.
 
-    Runs ALWAYS_BLOCKING + the inline danger list over the last ``window_lines``. The supervisor only
-    sends when this returns None.
+    Runs ALWAYS_BLOCKING + the inline danger list over the last ``window_lines`` rows THAT HOLD TEXT
+    (:func:`last_text_rows`), counted exactly like the trigger window: a banner matched far up a tall
+    pane must never be sent past a dangerous command beside it that a raw-row window left unread. The
+    supervisor only sends when this returns None.
     """
-    window = last_lines(tail, window_lines)
+    window = last_text_rows(tail, window_lines)
     blocking = first_text_match(ruleset.always_blocking, window)
     if blocking is not None:
         return f"always_blocking:{blocking.name}"

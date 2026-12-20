@@ -2108,9 +2108,9 @@ class LiveTransport:
             if look:
                 view = _gate_view(sid, self.read_tail(handle, lines=_POPUP_READ_LINES),
                                   handle.runtime, by="the boot gate")
-                if not view.showing and state == "IDLE":
+                if not view.blocks and state == "IDLE":
                     return True
-                if view.showing:
+                if view.blocks:
                     res = _answer_popups(sid, runtime=handle.runtime, ready=lambda _s: True)
                     self._record_answered(sid, res)
                     if res.blocked is not None:
@@ -2121,7 +2121,7 @@ class LiveTransport:
             time.sleep(0.5)
         last = self.read_tail(handle, lines=_POPUP_READ_LINES)
         view = _gate_view(sid, last, handle.runtime, by="the boot gate")
-        if view.showing:
+        if view.blocks:
             self.blocked[sid] = view          # the timeout is NOT "proceed anyway" over a pop-up
             self.blocked_screen[sid] = last
         return False
@@ -2138,7 +2138,7 @@ class LiveTransport:
         self._send_answered.pop(handle.session_id, None)
         screen = self.read_tail(handle, lines=_POPUP_READ_LINES)
         self._gate_screen[handle.session_id] = screen     # the "before" a delivery is judged by
-        if not _gate_view(handle.session_id, screen, handle.runtime).showing:
+        if not _gate_view(handle.session_id, screen, handle.runtime).blocks:
             return None                       # the common case: one read, no wait
         res = _answer_popups(handle.session_id, runtime=handle.runtime, ready=lambda _s: True,
                              first_screen=screen)
@@ -2148,7 +2148,7 @@ class LiveTransport:
             return res.blocked
         if not res.ok:                        # still not clear after every try — never guess
             view = _gate_view(handle.session_id, res.screen, handle.runtime)
-            return view if view.showing else None
+            return view if view.blocks else None
         return None
 
     def send(self, handle: PaneHandle, text: str, *, kind: str = "brief",

@@ -34,6 +34,10 @@ import pytest
 from common import popups
 from test_popup_guard import env_loop  # noqa: F401 — the loop-level HOLD test's environment
 
+#: Written for the guard's STRICT mode (every unknown screen refuses and holds); the default
+#: owner rule of 2026-12-15 is tested in test_popup_guard_owner_rule.py.
+pytestmark = pytest.mark.usefixtures("strict_unknown")
+
 _FIX = pathlib.Path(__file__).parent / "fixtures" / "popups"
 _CONFIG = pathlib.Path(__file__).parent.parent / "train" / "agent_config.json"
 

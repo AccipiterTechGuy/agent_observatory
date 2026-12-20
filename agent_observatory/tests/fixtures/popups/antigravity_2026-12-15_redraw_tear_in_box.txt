@@ -1,0 +1,43 @@
+  4. Bit-exact float round-trip (Cargo.tomengine/memorengine/memory/splitter.rs, engine/memory/canonical_json.rs
+  survive JSON round-trip bit-for-bit with identical Sengine/memory/splitter.rs, engine/memory/canonical_json.rs
+engine/memory/splitter.rsavigation & overflow-safe pagengine/memory/splitter.rs, engine/memory/canonical_json.rs, engine/m
+emory/fts_queries.rsalls query page-sized engine/memorengine/memory/splitter.rs, engine/memory/canonical_json.rs, engine/m
+emory/fts_queries.rs safely handles usize:engine/memorengine/memory/splitter.rs, engine/memory/canonical_json.rs, engine/m
+emory/fts_queries.rsr & pengine/memory/ftsengine/memorengine/memory/splitter.rs, engine/memory/canonical_json.rs, engine/m
+emory/fts_queries.rsengine/memory/schema.rengine/memorengine/memory/splitter.rs, engine/memory/canonical_json.rs, engine/m
+emory/fts_queries.Cargo.tomlemory/schema.rengine/memorengine/memory/splitter.rs, engine/memory/canonical_json.rs, engine/m
+emory/fts_queries.rsengine/memory/schema.rengine/memorengine/memory/splitter.rs, engine/memory/canonical_json.rs
+  engine/memory/storengine/memory/schema.rengine/memorengine/memory/splitter.rs, engine/memory/canonical_json.rs
+  engine/memory/storengine/memory/schema.rengine/memory/splitter.rsengine/memory/fts_search.rsne/memory/store.rs, engine/m
+emory/fts_queries.rsengine/memory/schema.rengine/memory/splitter.rsengine/memory/fts_search.rsne/memory/store.rs, engine/m
+emory/fts_queries.rse.rsdded tests/memory_engine/memory/splitter.rsengine/memory/fts_search.rsne/memory/store.rs, engine/m
+emory/fts_queries.rslt_ops.rstests/memory_rework_regressengiCargo.tengine/memory/fts_search.rsne/memory/store.rs, engine/m
+emory/fts_queries.rsengine/memory/schema.rs, engine/memory/vCargo.tengine/memory/fts_search.rsne/memory/store.rs, engine/m
+emory/fts_queries.rsengine/memory/schema.rs, engine/memory/vCargo.tengine/memory/fts_search.rsne/memory/store.rs, engine/m
+emory/fts_queries.rsengine/memory/schema.rs, engine/memory/vCargo.tomlsated tests/memory_vengine/memory/store.rs, engine/m
+emory/fts_queries.rsengine/memory/schema.rs, engine/memory/vCargo.tomlstore.rs, engine/memengine/memory/store.rs, engine/m
+emory/fts_queries.rsengine/memory/schema.rs, engine/memory/vault_ops.rstore.rs, engine/memengine/memory/store.rs, engine/m
+emory/fts_queries.rsengine/memory/schema.rs, engine/memory/vault_ops.rstore.rs, engine/memengine/memory/store.rs, engine/m
+emory/fts_queries.rsengine/memory/schema.rs, engine/memory/vault_ops.rstore.rs, engine/memory/fts_index.rs────────────────
+  engine/memory/storengine/memory/schema.rs, engine/memory/vault_ops.rstore.rs, engine/memory/fts_index.rs
+  engine/memory/storengine/memory/schema.rs, engine/memory/vault_ops.rstore.rs, engine/memory/fts_index.rs────────────────
+  engine/memory/storengine/memory/schema.rs, engine/memory/vault_ops.rstore.rs, engine/memory/fts_index.rsni 4 Neon · high
+  engine/memory/store.rsing  tests/memory_rework_regressengine/memory/store.rs, engine/memory/fts_index.rsO
+  engine/memory/error.rs     tests/memory_rework_regressengine/memory/store.rs, engine/memory/fts_index.rs
+  engine/memory/error.rs     tests/memory_rework_regressengine/memory/store.rs, engine/memory/fts_index.rs
+  engine/memory/error.rs     tests/memory_rework_regressengine/memory/store.rs, engine/memory/fts_index.rs
+  engine/memory/error.rs     tests/memory_rework_regressions.rs and updated tests/memory_vault.rs,
+⣯  ✓ 6/6 steps · Generating. tests/memory_rework_regressions.rs and updated tests/memory_vault.rs 000 LOC).
+  •                          tests/memory_rework_regressions.rs and updated tests/memory_vault.rs
+⣯  ✓Isolated temp-dir CLI smoke & rewor
+───────────────────────ting..──────────k checks pas───────────────────────────────────────────────────────────────────────
+>                                                  sed; CHECKL
+──────────────────────────────────────────────────────────────IST.md unto─────────────────────────────────────────────────
+⣟ c to cancel                                                            uched and wo          auto · Gemini 4 Neon · high
+                                                                                     rking tree c
+                        ing...                                                                   lean.
+
+
+
+
+? for shortcuts

@@ -521,3 +521,13 @@ def pytest_sessionfinish(session, exitstatus):
             pass
     if left:
         psutil.wait_procs(left, timeout=5)
+
+
+@pytest.fixture
+def strict_unknown(monkeypatch):
+    """The pop-up guard's STRICT mode: every unknown screen refuses and holds, as it did before
+    the owner rule of 2026-12-15 (``popups.UNKNOWN_BLOCKS``). The tests written for that mode use
+    it, so the switch back stays tested; the default rule is tested in
+    ``test_popup_guard_owner_rule.py``."""
+    from common import popups
+    monkeypatch.setattr(popups, "UNKNOWN_BLOCKS", True)

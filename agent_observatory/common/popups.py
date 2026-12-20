@@ -58,6 +58,14 @@ KINDS = (TRUST, DECLINE_UPSELL, SAFE_CHOICE, UPDATE_PREFLIGHT_ONLY, PICKER, DISM
 ANSWERABLE = (TRUST, DECLINE_UPSELL, SAFE_CHOICE, DISMISS)
 #: The one key that answers a ``dismiss`` pop-up (the funnel's key label).
 DISMISS_KEY = "Escape"
+#: Owner rule (2026-12-15): ONLY A RECOGNISED POP-UP changes what an automated sender does. A
+#: screen the guard does not recognise (``unknown``: an odd box, a half-redrawn screen, text in
+#: the box the suite did not type) is no error and no hold: the engine sends its message and
+#: presses Enter as normal, and the delivery gate (AND, then OR) judges whether it went. The
+#: sighting is still written to the pop-up log. Run 2026-12-15_0001 was held 40 min because
+#: antigravity's redraw painted a reply fragment (``> sed; CHECKL``) into its input-box row.
+#: Set True to go back to refusing every unknown screen.
+UNKNOWN_BLOCKS = False
 
 
 @dataclass(frozen=True)
@@ -611,6 +619,17 @@ class View:
     @property
     def showing(self) -> bool:
         return self.state != "none"
+
+    @property
+    def blocks(self) -> bool:
+        """True when this view must change what an automated sender does: a RECOGNISED pop-up
+        (``known``), the sender's own text it no longer counts as its own (``own_text``), or a
+        screen that could not be read. An ``unknown`` view is NOT a blocker (owner rule
+        2026-12-15, :data:`UNKNOWN_BLOCKS`): the engine sends its message and presses Enter as
+        normal, and the delivery gate judges whether it went."""
+        if self.state == "unknown" and not self.own_text:
+            return UNKNOWN_BLOCKS
+        return self.showing
 
     def describe(self) -> str:
         """``claude-fullscreen-renderer-upsell`` / ``an UNKNOWN pop-up`` — for log lines."""
@@ -2249,7 +2268,7 @@ def delivery_verdict(screen: Optional[str], text: str, runtime: str = "", *,
         return "still", "text still in the box"
     # a pop-up FIRST (audit rework #3): the CLI is waiting on it, whatever else the screen shows
     view = detect(screen, runtime)
-    if view.showing and not view.draft:
+    if view.blocks and not view.draft:      # only a RECOGNISED pop-up (owner rule 2026-12-15)
         return "popup", f"pop-up: {view.describe()}"
     if before is None:
         return "unknown", ("no screen from before the send to compare with, so nothing shows "
@@ -2305,7 +2324,7 @@ def delivery_or_verdict(screen: Optional[str], text: str, runtime: str = "", *,
     if (box is not None and box_holds_text(box, text)) or (box is None and held is True):
         return "still", "text still in the box"
     view = detect(screen, runtime)
-    if view.showing and not view.draft:
+    if view.blocks and not view.draft:      # only a RECOGNISED pop-up (owner rule 2026-12-15)
         return "popup", f"pop-up: {view.describe()}"
     seen = landed is True
     if _turn_started(screen) and (seen or (before is not None and not _turn_started(before))):
@@ -2592,7 +2611,9 @@ def answer(read: Callable[[], str], press: Callable[[str, View], object], *,
             held = None
             nap(enter_pause)
             continue                      # look again: another pop-up may follow
-        if v.showing:                     # unknown, or known but not ours to answer here
+        if v.showing and not v.blocks:    # not a recognised pop-up: nothing to answer, no hold
+            v = View()
+        if v.showing:                     # known but not ours to answer here (or own text)
             held_pre_screen = ""
             if only_id and v.id != only_id:
                 return Answered(ok=False, answered=done, blocked=v, screen=screen,
@@ -2630,7 +2651,8 @@ def automated_send_refusal(view: View, *, text: Optional[str] = None, keys: tupl
     senders that are not a person:
 
     * no pop-up → allowed;
-    * an UNKNOWN pop-up → nothing at all (no text, no Enter, no Esc, no digit);
+    * an UNKNOWN screen → allowed like no pop-up (owner rule 2026-12-15, :data:`UNKNOWN_BLOCKS`);
+      the box holding the machine's OWN text it no longer counts (``own_text``) is still refused;
     * a known pop-up → never text (a typed line's digits and Enter would pick rows); arrows only
       move the cursor; Enter only when the cursor — after this call's own arrows — sits on the
       catalogue's answer row (a picker: any row, the navigator chose it by name); Esc only on a
@@ -2658,6 +2680,8 @@ def automated_send_refusal(view: View, *, text: Optional[str] = None, keys: tupl
         return (f"refused: the input box holds the suite's own typed text, but the guard no "
                 f"longer counts it as its own: {view.own_text}{where}")
     if view.state == "unknown":
+        if not view.blocks:
+            return ""                     # owner rule 2026-12-15: only a recognised pop-up stops it
         return f"refused: the pane is showing {view.describe()}{where}"
     p = view.entry
     if p.kind == UPDATE_PREFLIGHT_ONLY and answering != p.id:

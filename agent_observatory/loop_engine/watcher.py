@@ -39,10 +39,14 @@ def read_screen(sid: str, n: int = DEFAULT_SCREEN_LINES) -> str:
 
     This is what the trigger matcher sees. ``capture`` with ``scrollback=None`` asks ptyd for
     ``render=screen``, i.e. the pyte-emulated grid — NOT the ANSI-stripped byte history.
+
+    The bound ``n`` counts rows that HOLD TEXT (:func:`safety.last_text_rows`): a tall pane's empty
+    rows above its input box must not cut its last output — a usage-limit banner — off the read.
     """
     try:
         from observatory import holo_terminal  # lazy: the pure core must not import observatory
-        return holo_terminal.capture(sid, lines=n) or ""
+        from .safety import last_text_rows
+        return last_text_rows(holo_terminal.capture(sid) or "", n)
     except Exception as exc:  # noqa: BLE001 — a read must never break a tick
         log.debug("loop_engine: screen read failed for %s (%s)", sid, exc)
         return ""

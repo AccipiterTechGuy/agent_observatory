@@ -382,21 +382,26 @@ def _run_turn_on_the_survey(env_loop, slug, rid):
     return seen, state["answers"], runs.log_path(rid).read_text(encoding="utf-8")
 
 
-def test_mid_turn_the_train_skips_the_survey_then_waits_for_the_quota(env_loop):
-    """The incident end to end: the train answers the survey Skip itself (the operator's manual
-    ``0``), then the quota banner arms the QUOTA WAIT — not a stall, not a blocked run."""
+def test_mid_turn_the_train_skips_the_survey_then_just_waits(env_loop):
+    """The incident end to end under the no-hold rule: the train answers the survey Skip itself
+    (the operator's manual ``0``), then holds NOTHING for the quota banner above it. A usage limit
+    mid-turn is not the train's business (the loop engine sends the keep-going word at the reset):
+    the turn just keeps waiting for the role, and this scripted coder never hands off, so the run
+    ends only by the turn's ordinary timeout."""
     from conveyor_engine import loop
     assert NEW_ID in loop._MIDTURN_ANSWER_IDS
     seen, answers, log = _run_turn_on_the_survey(env_loop, "agyturn", "2026-12-16_2611")
     assert answers == [("CO", NEW_ID)], answers
-    assert seen == [("held", "quota")], seen
+    assert ("held", "quota") not in seen, seen
+    assert seen == [("returned", "blocked")], seen
     assert f"answered the known pop-up '{NEW_ID}' mid-turn with 'Skip'" in log
-    assert "WAITING FOR QUOTA: antigravity on the CO pane" in log
+    assert "WAITING FOR QUOTA" not in log
+    assert "turn timeout for coder" in log
 
 
 def test_without_the_mid_turn_answer_the_known_survey_would_block_the_run(env_loop, monkeypatch):
-    """Why the survey's id is in ``_MIDTURN_ANSWER_IDS``: a known blocking pop-up stops the quota
-    read ("a pop-up first"), so if nothing answers it the turn runs out and the run is blocked."""
+    """Why the survey's id is in ``_MIDTURN_ANSWER_IDS``: a known blocking pop-up the train does not
+    answer stops the run ("a pop-up first") instead of letting the turn wait."""
     from conveyor_engine import loop
     monkeypatch.setattr(loop, "_MIDTURN_ANSWER_IDS", loop._MIDTURN_ANSWER_IDS - {NEW_ID})
     seen, answers, _log = _run_turn_on_the_survey(env_loop, "agyturn2", "2026-12-16_2612")

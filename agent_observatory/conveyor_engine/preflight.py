@@ -625,7 +625,7 @@ def claude_clean_prompt(screen: str) -> bool:
         return False
     if not (popups.has_composer(screen) or any(t in flat for t in _CLAUDE_PROMPT_TELLS)):
         return False
-    return not (awaiting_choice(screen) or popups.detect(screen, "claude").showing)
+    return not (awaiting_choice(screen) or popups.detect(screen, "claude").blocks)
 
 
 def _press(transport, handle, key: str, view) -> None:  # TRAIN-MODULE: pre-flight catalogue keystroke
@@ -664,8 +664,8 @@ def _await_popups(transport, handle, runtime: str, clean, *, timeout: Optional[f
                 return ("blocked", screen, answered)
             clean_holds = 0
             continue
-        if view.showing:
-            # Unknown (or not ours to answer at boot): NEVER touched. One settle look, then refuse.
+        if view.blocks:
+            # Known but not ours to answer at boot: NEVER touched. One settle look, then refuse.
             key = popups.flat(view.excerpt)
             if key == seen_blocked:
                 _log_refused(handle, view, screen)

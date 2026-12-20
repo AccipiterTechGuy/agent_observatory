@@ -774,7 +774,7 @@ async def _prepare_with_consent(pane_id: str, *, timeout: float, min_boot: float
         # pop-up (trust / consent / upsell) is now answered BY TEXT with the cursor verified; one the
         # catalogue does not know is never typed into (not even the sentinel probe below).
         view = popups.detect(screen, kind)
-        if view.showing:
+        if view.blocks:            # only a RECOGNISED pop-up (owner rule 2026-12-15)
             if not skip_consent_dialogs and view.state == "known" \
                     and view.entry.kind in popups.ANSWERABLE:
                 reason = "consent_dialog_unanswered"
