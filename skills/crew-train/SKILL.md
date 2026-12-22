@@ -122,22 +122,38 @@ TRAINCTL="$SUITE_ROOT/agent_observatory/bin/trainctl"
   trusting the parsed models alone. Never update an agent CLI or hide its warnings just to make
   calibration pass. Reference:
   `$SUITE_ROOT/agent_observatory/docs/reference/TRAIN_CALIBRATION.md`.
-- **Calibrate every agent once at the start of every session**, before you fit or rail the
-  first card. Agent CLIs update themselves, and a short model name moves with them: on
-  2026-12-22 `opus` had become Opus 5.6 and `sonnet` Sonnet 5.6 while the stored list still read
-  `opus, sonnet, fable, haiku`. Run all agents, one at a time (a few minutes; run it in the
-  background):
+- **Calibration at the start of every session: ask the user first.** Before you fit or rail the
+  first card, ask the user: "Calibrate all provider CLIs, or only some?" and give them the list.
+  Agent CLIs update themselves, and a short model name moves with them: on 2026-12-22 `opus` had
+  become Opus 5.6 and `sonnet` Sonnet 5.6 while the stored list still read
+  `opus, sonnet, fable, haiku`. Print the list with each agent's last calibration and models:
   ```bash
-  for a in claude codex opencode antigravity hermes grok kimi qwen; do
+  python3 - "$SUITE_ROOT/agent_observatory/train/agent_config.json" <<'PY'
+  import json, sys
+  agents = json.load(open(sys.argv[1]))["agents"]
+  for name, a in agents.items():
+      when = (a.get("calibrated_at") or "never")[:16].replace("T", " ")
+      print(f"{name:12} {when:16}  {', '.join(a.get('models') or [])[:70]}")
+  PY
+  ```
+  The full agent list is `train_store.VALID_AGENTS` (run
+  `.venv/bin/python -c "import train_store as t; print(t.VALID_AGENTS)"` in `agent_observatory/`);
+  add any agent it lists that the printout lacks, marked `never`. Show that list, the agents the
+  session's cards use, and the question; then calibrate exactly what the user picks (all, some, or
+  none), one at a time.
+  **All agents** (a few minutes; run it in the background), or put only the user's picks in the loop:
+  ```bash
+  for a in claude codex opencode antigravity hermes grok kimi qwen; do   # or only the user's picks
     curl -s -m 900 -X POST "http://127.0.0.1:${OBSERVATORY_PORT:-8131}/api/train/calibrate/$a" \
       | python3 -c "import sys,json; d=json.load(sys.stdin); print(sys.argv[1], 'ok=', d.get('ok'), d.get('models'), d.get('efforts'), (d.get('error') or '')[:160])" "$a"
   done
   ```
-  The agent list is `train_store.VALID_AGENTS` (run
-  `.venv/bin/python -c "import train_store as t; print(t.VALID_AGENTS)"` in `agent_observatory/`);
-  add any agent it lists that the loop above lacks. **When the user asks for one agent only**
-  (or to recalibrate one later), run the same call with just that agent:
-  `curl -s -m 900 -X POST "http://127.0.0.1:${OBSERVATORY_PORT:-8131}/api/train/calibrate/<agent>"`.
+  **One agent only** (the user's pick, or a single agent the user asks for at any later point):
+  ```bash
+  a=claude   # the agent to calibrate: claude codex opencode antigravity hermes grok kimi qwen
+  curl -s -m 900 -X POST "http://127.0.0.1:${OBSERVATORY_PORT:-8131}/api/train/calibrate/$a" \
+    | python3 -c "import sys,json; d=json.load(sys.stdin); print(sys.argv[1], 'ok=', d.get('ok'), d.get('models'), d.get('efforts'), (d.get('error') or '')[:160])" "$a"
+  ```
   Each call opens and closes its own scratch pane. A running lane is not disturbed (the lists
   are read at the next departure), but prefer a moment when no lane is departing.
   **Report the result to the user**, per agent: ok, the models added or removed, and which
@@ -197,7 +213,7 @@ TRAINCTL="$SUITE_ROOT/agent_observatory/bin/trainctl"
 # 0. PRE-CHECK (every session, before step 3)
 python3 "$SUITE_ROOT/suitectl.py" status   # ptyd AND observatory "running"
 $TRAINCTL settings                         # autofeed, merge_on_pass, push_on_merge, ...
-# + calibrate ALL agents once per session, report failures ("Pre-flight, every session")
+# + ask the user: calibrate all provider CLIs or which ones (list them); report failures
 
 # 1. IDEA → DESIGNING (the title makes the slug; the spec is the goal the crew builds from)
 $TRAINCTL add --title "countdown script" --spec-file goal.md
