@@ -122,6 +122,31 @@ TRAINCTL="$SUITE_ROOT/agent_observatory/bin/trainctl"
   trusting the parsed models alone. Never update an agent CLI or hide its warnings just to make
   calibration pass. Reference:
   `$SUITE_ROOT/agent_observatory/docs/reference/TRAIN_CALIBRATION.md`.
+- **Calibrate every agent once at the start of every session**, before you fit or rail the
+  first card. Agent CLIs update themselves, and a short model name moves with them: on
+  2026-12-22 `opus` had become Opus 5.6 and `sonnet` Sonnet 5.6 while the stored list still read
+  `opus, sonnet, fable, haiku`. Run all agents, one at a time (a few minutes; run it in the
+  background):
+  ```bash
+  for a in claude codex opencode antigravity hermes grok kimi qwen; do
+    curl -s -m 900 -X POST "http://127.0.0.1:${OBSERVATORY_PORT:-8131}/api/train/calibrate/$a" \
+      | python3 -c "import sys,json; d=json.load(sys.stdin); print(sys.argv[1], 'ok=', d.get('ok'), d.get('models'), d.get('efforts'), (d.get('error') or '')[:160])" "$a"
+  done
+  ```
+  The agent list is `train_store.VALID_AGENTS` (run
+  `.venv/bin/python -c "import train_store as t; print(t.VALID_AGENTS)"` in `agent_observatory/`);
+  add any agent it lists that the loop above lacks. **When the user asks for one agent only**
+  (or to recalibrate one later), run the same call with just that agent:
+  `curl -s -m 900 -X POST "http://127.0.0.1:${OBSERVATORY_PORT:-8131}/api/train/calibrate/<agent>"`.
+  Each call opens and closes its own scratch pane. A running lane is not disturbed (the lists
+  are read at the next departure), but prefer a moment when no lane is departing.
+  **Report the result to the user**, per agent: ok, the models added or removed, and which
+  version each short name now means (read it from the result's `evidence` screen, e.g.
+  `Opus 5.6` beside `opus`). **List every failure** (`ok=false`) with its reason (sign-in, quota,
+  update or unrecognised screen). A failure changes nothing for that agent: its old list stays.
+  Do not retry in a loop. Refit any sealed or railed card whose model is no longer listed before
+  it departs. Commit a changed `agent_config.json` only when a list changed, not for a new
+  `calibrated_at` alone.
 - **After a Codex CLI upgrade**, the pre-flight can refuse every departure ("codex showed a
   screen the pre-flight does not recognize") while autofeed retries about every 95 seconds,
   opening a Codex pane each time. Move the card back to `loadout` to stop the loop, then look at
@@ -172,6 +197,7 @@ TRAINCTL="$SUITE_ROOT/agent_observatory/bin/trainctl"
 # 0. PRE-CHECK (every session, before step 3)
 python3 "$SUITE_ROOT/suitectl.py" status   # ptyd AND observatory "running"
 $TRAINCTL settings                         # autofeed, merge_on_pass, push_on_merge, ...
+# + calibrate ALL agents once per session, report failures ("Pre-flight, every session")
 
 # 1. IDEA → DESIGNING (the title makes the slug; the spec is the goal the crew builds from)
 $TRAINCTL add --title "countdown script" --spec-file goal.md
