@@ -157,6 +157,16 @@ CATALOGUE: tuple = (
                      "'No, exit' first and under the cursor",
           evidence="run 2026-10-30_0004; tests/fixtures/popups/claude_2.1.322_trust_then_upsell.ansi",
           note="claude records the folder as trusted in ~/.claude.json (projects) — its own bookkeeping"),
+    Popup(id="claude-trust-repository", runtimes=("claude",),
+          match=("yes, i trust this repository", "no, exit"),
+          options=("Yes, I trust this repository", "No, exit"),
+          answer="Yes, I trust this repository", kind=TRUST, changes_settings=True,
+          first_seen="claude 2.1.354: the trust menu says 'repository' when the pane opens in a git "
+                     "WORKTREE or a subfolder (every train role pane), 'folder' at the repo root; "
+                     "'No, exit' first and under the cursor",
+          evidence="run 2026-12-23_0003; tests/fixtures/popups/claude_2.1.358_trust_repository.ansi",
+          note="claude records the repository's main folder as trusted, so its later worktrees do "
+               "not ask again"),
     Popup(id="claude-bypass-consent", runtimes=("claude",),
           match=("yes, i accept", "no, exit"),
           options=("No, exit", "Yes, I accept"),

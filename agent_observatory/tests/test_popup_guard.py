@@ -132,6 +132,22 @@ class TestRealFrames:
         v = popups.detect(TRUST_MOVED, "claude")
         assert (v.id, v.cursor, v.target) == ("claude-trust-folder", 1, 1)
 
+    def test_the_worktree_trust_menu_says_repository_and_is_known(self):
+        """Run 2026-12-23_0003: in a git worktree claude asks about the REPOSITORY. The folder entry
+        missed it, the setup line's Enter hit 'No, exit' and the pane was gone."""
+        from conveyor_engine import preflight
+        raw = (_FIX / "popups" / "claude_2.1.358_trust_repository.ansi").read_bytes()
+        screen = _render(raw)
+        v = popups.detect(screen, "claude")
+        assert (v.state, v.id) == ("known", "claude-trust-repository")
+        assert v.rows == ["no, exit", "yes, i trust this repository"]
+        assert (v.cursor, v.target) == (0, 1)
+        assert preflight.trust_menu(screen)
+        moved = (screen.replace("❯ No, exit", "  No, exit")
+                 .replace("  Yes, I trust this repository", "❯ Yes, I trust this repository"))
+        v = popups.detect(moved, "claude")
+        assert (v.id, v.cursor, v.target) == ("claude-trust-repository", 1, 1)
+
     def test_the_upsell_is_known_and_its_answer_is_NOT_NOW_by_text(self):
         v = popups.detect(UPSELL, "claude")
         assert (v.state, v.id, v.entry.kind) == ("known", "claude-fullscreen-renderer-upsell",
